@@ -42,7 +42,9 @@ handover documentation, and the defects found along the way are recorded in
 
 ```
 centaurus-env/
-├── centaurus.repos                 # pinned upstream sources (see below — not yet created)
+├── setup.sh                        # full environment setup (the deliverable)
+├── centaurus.repos                 # pinned upstream sources (see below)
+├── patches/                        # local changes found in the VM's upstream clones
 ├── config/
 │   └── robot.yaml                  # Clearpath robot description
 ├── packages/
@@ -50,7 +52,8 @@ centaurus-env/
 │   ├── eps_mirror/                 # trajectory mirroring, sim + real
 │   └── moveit_display_bridge/      # MoveIt DisplayTrajectory → unified command topic
 ├── scripts/
-│   └── eps_kinova_connect.sh       # one-click network setup + real-robot bringup
+│   ├── eps_kinova_connect.sh       # one-click network setup + real-robot bringup
+│   └── vnc.sh                      # localhost-only VNC desktop for Gazebo/RViz
 └── docs/
     └── 2026-09-12_handover-recovery-log.md
 ```
@@ -151,8 +154,10 @@ README summarises.
 
 ## `centaurus.repos` — purpose
 
-> **Not yet created.** The pinned commit table it will be built from is in §2.6
-> of the recovery log; generating the file is an open task (§5.2).
+> Generated 2026-09-24 from the clones in the recovered workspace, with full
+> commit hashes. All ten commits were confirmed reachable upstream. Two local
+> modifications in those clones are not covered by it — see
+> [`patches/README.md`](patches/README.md).
 
 `centaurus.repos` is a [vcstool](https://github.com/dirk-thomas/vcstool) manifest:
 a plain YAML list of every **upstream** repository the workspace needs, each with
@@ -176,49 +181,55 @@ Intended use:
 
 ```bash
 mkdir -p ~/clearpath_ws/src
-vcs import ~/clearpath_ws/src < centaurus.repos
+vcs import --recursive --input centaurus.repos ~/clearpath_ws/src
 ```
 
-which reconstructs `src/` exactly as it was in the VM, at which point the three
+(`--recursive` is required: `moveit_task_constructor` uses git submodules), which reconstructs `src/` exactly as it was in the VM, at which point the three
 packages from `packages/` are added alongside and the workspace is built.
 
 ---
 
 ## Rebuilding the environment
 
-> **Not yet validated.** This is the intended procedure; the setup script that
-> will capture it verbatim is itself a deliverable and is not written yet (§5.2 of
-> the recovery log). Treat the steps below as the current best understanding, not
-> as a tested install. Verify the ROS 2 Jazzy installation method against upstream
-> documentation rather than against the June 2026 handover guide, which contains
-> transcription errors in several package names (§3.7).
+> **Not yet validated end to end.** `setup.sh` is written and linted but has not
+> yet completed a full run. Once it has, this note will be replaced by the
+> measured run time.
 
-Host requirements: **x86_64** Ubuntu 24.04, 4 vCPU, 8 GB RAM, and swap — `colcon
-build` over the full MoveIt source tree exceeds 8 GB RAM at default parallelism.
+Host requirements: **x86_64** Ubuntu 24.04, 4 vCPU, 8 GB RAM, at least 4 GB swap.
 
 ```bash
-# 1. Upstream sources
-mkdir -p ~/clearpath_ws/src
-vcs import ~/clearpath_ws/src < centaurus.repos
-
-# 2. This repository's packages
-cp -r packages/* ~/clearpath_ws/src/
-
-# 3. Clearpath configuration
-mkdir -p ~/clearpath && cp config/robot.yaml ~/clearpath/
-
-# 4. Build (limit parallelism — the full tree will otherwise exhaust RAM)
-cd ~/clearpath_ws && colcon build --parallel-workers 2
+git clone git@github.com:jsh2003/centaurus-env.git ~/centaurus-env
+cd ~/centaurus-env
+./setup.sh            # all steps; ./setup.sh --list shows them
 ```
 
-Environment (recovered from the VM's `.bashrc`; `CLEARPATH_CONFIG` is required and
-is **not** mentioned in the handover documentation):
+The script follows the current upstream ROS 2 Jazzy installation procedure
+(`ros2-apt-source` package), not the manual keyring method of the June 2026
+handover guide. It installs ROS 2 and the Clearpath simulation packages,
+imports `centaurus.repos`, links `packages/*` into the workspace, builds with
+limited parallelism (2 colcon workers x 2 make jobs), adds the environment
+block to `~/.bashrc` and prepares an xfce4 desktop for VNC. Every run is logged
+with per-step timings to `~/centaurus-setup-logs/`.
+
+If `~/clearpath_ws` already exists and was not created by `setup.sh` (for
+example the workspace recovered from the VM), it is moved to
+`~/clearpath_ws_handover` and left untouched.
+
+Environment (`CLEARPATH_CONFIG` is required and is **not** mentioned in the
+handover documentation):
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 export CLEARPATH_CONFIG=$HOME/clearpath/robot.yaml
-[ -f /opt/ros/jazzy/setup.bash ] && source /opt/ros/jazzy/setup.bash
-[ -f $HOME/clearpath_ws/install/setup.bash ] && source $HOME/clearpath_ws/install/setup.bash
+```
+
+Desktop access, never exposed publicly:
+
+```bash
+# server
+scripts/vnc.sh start
+# client
+ssh -N -L 5901:localhost:5901 eps@<server-ip>   # then VNC to localhost:5901
 ```
 
 Then, for simulation:

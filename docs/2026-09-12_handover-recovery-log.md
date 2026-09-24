@@ -367,8 +367,8 @@ break commands if copied verbatim:
 | `ros-jazzy-amentcmake-google-benchmark` | `ros-jazzy-ament-cmake-google-benchmark` |
 | `ros-jazzy-py-bindingtools` | `ros-jazzy-py-binding-tools` |
 
-The last three corrections are **unverified** — the package names must
-be checked with `apt-cache search` before use. The consolidated
+The last three corrections were **verified on 2026-09-24** against the
+ROS noble amd64 package index (§7.2). The consolidated
 `apt install` command should be split so that one bad name does not
 abort the whole installation.
 
@@ -440,12 +440,14 @@ can validate the simulation side only.
 
 ### 5.2 Technical next steps
 
-- [ ] Install ROS 2 Jazzy — verify the current installation method
-      against upstream documentation rather than copying the June 2026
-      guide, which predates possible changes to the apt source setup
-- [ ] Verify uncertain apt package names (§3.7)
-- [ ] Write `setup.sh` capturing every step rather than typing commands
-      interactively — the script *is* the deliverable
+- [x] Verify the current ROS 2 Jazzy installation method against
+      upstream documentation (§7.1)
+- [ ] Install ROS 2 Jazzy (by running `setup.sh`)
+- [x] Verify uncertain apt package names (§3.7, §7.2)
+- [x] Write `setup.sh` capturing every step rather than typing commands
+      interactively — the script *is* the deliverable (written and
+      linted; first full run pending)
+- [x] Generate `centaurus.repos` (§7.3)
 - [ ] `vcs import` from `centaurus.repos`, then
       `colcon build --parallel-workers 2`
 - [ ] Read `mirror_node.py` and `moveit_display_bridge` in full
@@ -472,3 +474,92 @@ can validate the simulation side only.
 4. Cost comparison: approx. EUR 29 (native) vs approx. EUR 167
    (VirtualBox on dedicated hardware) for the same 15 weeks — the
    difference is attributable to ENV-01 alone, not to compute.
+
+---
+
+## 7. Update 2026-09-24 — verification and setup script
+
+### 7.1 ROS 2 Jazzy installation method has changed
+
+The upstream Jazzy install page (source: `ros2/ros2_documentation`,
+branch `jazzy`, `_Apt-Repositories.rst`) no longer uses the manual
+keyring method of the handover guide (`curl … ros.key -o
+/usr/share/keyrings/ros-archive-keyring.gpg` plus a hand-written
+`sources.list` entry). It now installs the `ros2-apt-source` package
+from `github.com/ros-infrastructure/ros-apt-source`, which provides the
+key and the apt source and updates both itself.
+
+Upstream fetches the `latest` release through the GitHub API.
+`setup.sh` pins the version instead (`1.3.0`, latest on 2026-09-24) and
+logs the `.deb` checksum, so two runs configure the same thing.
+(docs.ros.org itself blocked automated fetching; the source
+repository was read instead.)
+
+### 7.2 Package names verified
+
+Checked against `packages.ros.org/ros2/ubuntu/dists/noble/main/binary-amd64/Packages.gz`
+(index dated 2026-09-23). All exist:
+
+`ros-jazzy-clearpath-msgs`, `ros-jazzy-ament-cmake-google-benchmark`,
+`ros-jazzy-py-binding-tools`, `ros-jazzy-nav2-bringup`,
+`ros-jazzy-clearpath-simulator`, `ros-jazzy-clearpath-nav2-demos`,
+`ros-jazzy-topic-tools`, `ros-jazzy-rmw-fastrtps-cpp`.
+
+`eps_bringup/package.xml` declares **no run dependencies**, although
+`eps_sim.launch.py` includes `clearpath_gz`, `clearpath_nav2_demos`,
+`tf2_ros` and `topic_tools`. `rosdep` therefore cannot install them;
+`setup.sh` lists them explicitly. Fixing `package.xml` is part of §3.6.
+
+### 7.3 `centaurus.repos` and local modifications
+
+Generated from the recovered clones with full commit hashes; all ten
+commits confirmed reachable on GitHub. `moveit_task_constructor` has
+git submodules (`pybind11`, `scope_guard`) at their recorded commits,
+so the import must use `vcs import --recursive`.
+
+Most `git status` entries in the clones are file-mode changes from the
+`chmod -R 777` (§3.4). Two content changes remain:
+
+1. `moveit2/moveit_ros/tests/COLCON_IGNORE` — excludes
+   `moveit_ros_tests` from the build. Reproduced by `setup.sh`.
+2. `moveit2_tutorials/doc/tutorials/quickstart_in_rviz/launch/demo.launch.py`
+   — switched from fake hardware to the **real** Kinova
+   (`robot_ip 192.168.1.10`, `use_fake_hardware false`). Undocumented.
+   A tutorial launch file that commands real hardware is a safety
+   hazard. Archived in `patches/` and deliberately **not** applied.
+
+The spring team built `moveit2` from `main` (`2.14.1-4-g4cbeb9b97`),
+not the Jazzy release, while the Clearpath binary packages pull in the
+binary MoveIt from `/opt/ros/jazzy`. The source build overlays the
+binary one. Whether that causes ABI trouble will only show at build or
+run time; building MoveIt from source may not be necessary at all.
+This is an open question.
+
+### 7.4 Files in `~/clearpath` that are not used
+
+`eps_sim.launch.py` does not pass a `world` or `map` argument, so the
+upstream defaults apply: world `warehouse` from `clearpath_gz/worlds`
+and map `clearpath_nav2_demos/maps/warehouse.yaml`. The copies in
+`~/clearpath` are not on either lookup path:
+
+- `warehouse.pgm` / `warehouse.yaml` are byte-identical to upstream
+  `clearpath_nav2_demos` (jazzy branch).
+- `warehouse.sdf` is an older variant: `ignition::gazebo` plugin
+  names and `max_step_size` 0.001 instead of upstream's 0.003. It is
+  unused by the current launch. **If it was used when the 10–24 % RTF
+  was measured, that figure is not comparable**, because a 1 ms step
+  costs about three times as much physics per simulated second.
+
+Everything else in `~/clearpath` (`robot.urdf.xacro`, `platform/`,
+`sensors/`, …) is generated by `clearpath_gz` from `robot.yaml`. Only
+`robot.yaml` needs to be versioned. Correction to §1.5: `robot.yaml`
+is 1 KB; the 1.8 MB is the whole `~/clearpath` directory, mostly the
+map image.
+
+### 7.5 Workspace handling
+
+The recovered `~/clearpath_ws` contains a build and install tree from
+the VM, and `~/.bashrc` sources that `install/setup.bash`. `setup.sh`
+moves it to `~/clearpath_ws_handover` before creating a fresh workspace,
+so no stale overlay is sourced and the reference copy stays intact.
+
