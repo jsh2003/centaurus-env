@@ -563,3 +563,22 @@ the VM, and `~/.bashrc` sources that `install/setup.bash`. `setup.sh`
 moves it to `~/clearpath_ws_handover` before creating a fresh workspace,
 so no stale overlay is sourced and the reference copy stays intact.
 
+
+### 7.6 First build result
+
+First `setup.sh` run (2026-09-24, CX33): all steps up to `build`
+succeeded; the build failed in `moveit_task_constructor_core` after
+48 packages / 22 min 37 s (pybind11 conflict from apt version drift,
+see `patches/README.md` §3). With the upstream fix applied,
+`./setup.sh workspace build` completed: **72 packages, 0 failures,
+13 min 21 s** (resumed build; a clean-build time from a fresh host is
+still to be measured for TT-04). Remaining stderr output is warnings
+only (a deprecation in `moveit2_tutorials`, LTO notes, a Qt moc note).
+Peak memory was not recorded; no OOM occurred with 2 workers x 2 jobs.
+
+Verified afterwards: `eps_bringup`, `eps_mirror` and
+`moveit_display_bridge` resolve from the workspace, `clearpath_gz` and
+`clearpath_nav2_demos` from `/opt/ros/jazzy`, and
+`import moveit.task_constructor.core` succeeds.
+
+Not yet run: `shell_env` and `vnc` (the first run stopped at `build`).
