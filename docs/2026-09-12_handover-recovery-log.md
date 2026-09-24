@@ -442,16 +442,17 @@ can validate the simulation side only.
 
 - [x] Verify the current ROS 2 Jazzy installation method against
       upstream documentation (§7.1)
-- [ ] Install ROS 2 Jazzy (by running `setup.sh`)
+- [x] Install ROS 2 Jazzy (by running `setup.sh`) (§7.6)
 - [x] Verify uncertain apt package names (§3.7, §7.2)
 - [x] Write `setup.sh` capturing every step rather than typing commands
       interactively — the script *is* the deliverable (written and
       linted; first full run pending)
 - [x] Generate `centaurus.repos` (§7.3)
-- [ ] `vcs import` from `centaurus.repos`, then
-      `colcon build --parallel-workers 2`
+- [x] `vcs import` from `centaurus.repos`, then
+      `colcon build --parallel-workers 2` (§7.6)
 - [ ] Read `mirror_node.py` and `moveit_display_bridge` in full
-- [ ] Launch the warehouse world, measure RTF, compare against 10–24 %
+- [x] Launch the warehouse world, measure RTF, compare against 10–24 %
+      (§7.7; Nav2 bringup fails on a startup race, still open)
 - [ ] Reproduce the setup on a second fresh instance — this is TT-04,
       satisfied literally
 - [ ] Rebuild the ROS 1 bridge image from its Dockerfile
@@ -596,9 +597,47 @@ brought up xfce4 on display :1, listening on 127.0.0.1/::1:5901 only.
 RViz over VNC works: `rviz2` on `DISPLAY=:1` opened in about 1 s,
 reported OpenGL 4.5, drew the default grid at ~31 fps and showed
 "RViz is ready". The only warning was the expected "No tf data" for
-fixed frame `map`. Gazebo over VNC not yet tested.
+fixed frame `map`. Gazebo over VNC: see §7.7.
 
 The xfce session also brings up a polkit "Authentication is required to
 create a color managed device" dialog. It comes from `colord` when the
 session starts (it was running before RViz launched), not from RViz, and
 Cancel dismisses it.
+
+### 7.7 Simulation over VNC: RTF and Nav2 startup race
+
+`ros2 launch eps_bringup eps_sim.launch.py` with `DISPLAY=:1`
+(2026-09-24, CX33, 4 vCPU / 8 GB), upstream `warehouse` world. Gazebo
+server and GUI came up in about 12 s, and the GUI renders over VNC.
+
+**RTF 0.86** (51.6 s simulated in 60.2 s wall time), measured from the
+`sim_time`/`real_time` deltas on `/world/warehouse/stats` once startup
+had settled. The instantaneous `real_time_factor` field is too noisy
+(0.13–4.1) to quote. This is well above the handover's 10–24 %, but the
+conditions differ (world file and step size, §7.4; host), so it shows
+the sim is usable here, not that anything was fixed. Load average was
+about 12 on 4 vCPU. Most of the CPU went to `gz sim gui` (≈ 227 %,
+software rendering), with the physics server at ≈ 45 %. A headless run
+would likely do better, but `clearpath_gz/simulation.launch.py` exposes no
+`gui`/`headless` argument, so it was not measured.
+
+**Startup cost:** `clearpath_gz` runs `generate_semantic_description`
+→ `moveit_collision_updater --trials 100000` to rebuild
+`~/clearpath/robot.srdf` on every launch. It took about 2 min at
+≈ 200 % CPU, and the robot is not spawned until it finishes.
+
+**Nav2 fails to come up.** `lifecycle_manager_navigation` aborted
+bringup ("Failed to activate local_costmap because transform from
+base_link to odom did not become available before timeout") about
+92 s *before* the robot entity was created. Afterwards
+`odom → base_link` existed on `/r100_0000/tf` and `amcl` was active,
+but `controller_server`, `planner_server` and `bt_navigator` stayed
+`inactive`. So `eps_sim.launch.py` does not produce a working nav
+stack on this host without intervention. Options, none tried yet:
+start Nav2 after the robot has spawned (event handler or a delay), set
+a longer `bond_timeout`/transform timeout, or skip SRDF regeneration
+when `robot.yaml` is unchanged.
+
+**Shutdown:** SIGINT to `ros2 launch` stopped the ROS nodes, but
+`gz sim gui` and its wrapper ignored SIGINT and SIGTERM and had to be
+killed with SIGKILL.
