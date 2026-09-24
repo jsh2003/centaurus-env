@@ -79,7 +79,14 @@ apt_install() {
     apt-cache show "$p" >/dev/null 2>&1 || missing+=("$p")
   done
   [ ${#missing[@]} -eq 0 ] || die "apt packages not found: ${missing[*]}"
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
+  # Only escalate for packages not yet installed, so re-runs need no sudo.
+  local todo=()
+  for p in "$@"; do
+    dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'install ok installed' \
+      || todo+=("$p")
+  done
+  [ ${#todo[@]} -eq 0 ] && { log "apt packages already installed: $*"; return 0; }
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${todo[@]}"
 }
 
 apply_patch() {
@@ -240,7 +247,9 @@ step_vnc() {
   if [ ! -f "$HOME/.vnc/passwd" ]; then
     # VNC passwords are truncated to 8 characters by the protocol.
     local pw
-    pw="$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 8)"
+    # Bounded input: `tr </dev/urandom | head` dies of SIGPIPE, which
+    # pipefail + set -e turn into a silent exit 141.
+    pw="$(head -c 256 /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 8)"
     printf '%s\n' "$pw" | tigervncpasswd -f > "$HOME/.vnc/passwd"
     printf '%s\n' "$pw" > "$HOME/.vnc/passwd.txt"
     chmod 600 "$HOME/.vnc/passwd" "$HOME/.vnc/passwd.txt"

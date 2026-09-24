@@ -581,4 +581,16 @@ Verified afterwards: `eps_bringup`, `eps_mirror` and
 `clearpath_nav2_demos` from `/opt/ros/jazzy`, and
 `import moveit.task_constructor.core` succeeds.
 
-Not yet run: `shell_env` and `vnc` (the first run stopped at `build`).
+`shell_env` had already been applied (block present in `~/.bashrc`).
+`vnc` failed twice before completing:
+
+- `apt_install` always called `sudo`, even when every package was
+  installed, so the step could not run without a TTY. It now escalates
+  only for packages that are missing.
+- Password generation `tr </dev/urandom | head -c 8` exited 141:
+  `tr` dies of SIGPIPE, and `pipefail` + `set -e` made that a silent
+  exit, leaving an empty `~/.vnc`. It now reads a bounded 256 bytes.
+
+After both fixes `./setup.sh vnc` completed, and `scripts/vnc.sh start`
+brought up xfce4 on display :1, listening on 127.0.0.1/::1:5901 only.
+Gazebo/RViz over VNC not yet tested.
