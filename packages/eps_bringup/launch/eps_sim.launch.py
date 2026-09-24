@@ -68,7 +68,8 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch_ros.actions import Node
-from launch.actions import IncludeLaunchDescription
+from launch.actions import IncludeLaunchDescription, LogInfo, RegisterEventHandler
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 
@@ -204,11 +205,37 @@ def generate_launch_description():
         ]
     )
 
+    # -----------------------------------------------------------
+    # F) Start Nav2 only after the robot has spawned
+    # -----------------------------------------------------------
+    # clearpath_gz regenerates robot.srdf (moveit_collision_updater,
+    # ~2 min) before it spawns the robot. Started immediately, Nav2's
+    # lifecycle manager times out waiting for base_link -> odom and
+    # leaves controller/planner/bt_navigator inactive.
+    #
+    # The spawn is done by ros_gz_sim's `create`, which exits once the
+    # entity exists. The action lives inside the included launch file,
+    # so match its exit by executable rather than by action reference.
+    # -----------------------------------------------------------
+    nav2_started = []
+
+    def start_nav2_after_spawn(event, context):
+        if nav2_started or not event.cmd[0].endswith('/ros_gz_sim/create'):
+            return None
+        nav2_started.append(True)
+        if event.returncode != 0:
+            return LogInfo(msg='Robot spawn failed; not starting Nav2.')
+        return [LogInfo(msg='Robot spawned; starting Nav2.'), nav2_launch]
+
+    nav2_after_spawn = RegisterEventHandler(
+        OnProcessExit(on_exit=start_nav2_after_spawn)
+    )
+
     return LaunchDescription([
         sim_launch,
         localization_launch,
         static_tf,
-        nav2_launch,
+        nav2_after_spawn,
         cmd_vel_relay,
     ])
 

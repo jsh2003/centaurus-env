@@ -452,7 +452,7 @@ can validate the simulation side only.
       `colcon build --parallel-workers 2` (§7.6)
 - [ ] Read `mirror_node.py` and `moveit_display_bridge` in full
 - [x] Launch the warehouse world, measure RTF, compare against 10–24 %
-      (§7.7; Nav2 bringup fails on a startup race, still open)
+      (§7.7)
 - [ ] Reproduce the setup on a second fresh instance — this is TT-04,
       satisfied literally
 - [ ] Rebuild the ROS 1 bridge image from its Dockerfile
@@ -633,10 +633,19 @@ base_link to odom did not become available before timeout") about
 `odom → base_link` existed on `/r100_0000/tf` and `amcl` was active,
 but `controller_server`, `planner_server` and `bt_navigator` stayed
 `inactive`. So `eps_sim.launch.py` does not produce a working nav
-stack on this host without intervention. Options, none tried yet:
-start Nav2 after the robot has spawned (event handler or a delay), set
-a longer `bond_timeout`/transform timeout, or skip SRDF regeneration
-when `robot.yaml` is unchanged.
+stack on this host without intervention.
+
+**Fix:** `eps_sim.launch.py` now includes Nav2 from an `OnProcessExit`
+handler that fires when `ros_gz_sim create` (the spawner, inside the
+included `clearpath_gz` launch) exits successfully. Re-run: robot
+spawned about 155 s after launch, Nav2 reported "Managed nodes are
+active" 9 s later, and `controller_server`, `planner_server` and
+`bt_navigator` were `active`. With an initial pose at the origin, a
+`navigate_to_pose` goal 1 m ahead returned `SUCCEEDED` and platform
+odometry moved to x = 1.24 m, which confirms the `cmd_vel` relay path.
+The roughly 2 min SRDF regeneration on every launch remains. Skipping
+it when `robot.yaml` is unchanged would be an upstream `clearpath_gz`
+change.
 
 **Shutdown:** SIGINT to `ros2 launch` stopped the ROS nodes, but
 `gz sim gui` and its wrapper ignored SIGINT and SIGTERM and had to be
