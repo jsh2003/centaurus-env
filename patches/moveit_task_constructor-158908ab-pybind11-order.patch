@@ -1,0 +1,59 @@
+From 158908aba9156afb3cd58aa2a8afbb8f9ffc2f13 Mon Sep 17 00:00:00 2001
+From: Robert Haschke <rhaschke@techfak.uni-bielefeld.de>
+Date: Thu, 3 Sep 2026 10:00:00 +0200
+Subject: [PATCH] Fix ordering of pybind11 and py-binding-tools
+
+Latest release of py-binding-tools correctly calls find_package(pybind11).
+However, this breaks building of our custom pybind11.
+Thus, we need to build pybind11 first, then find_package(py_binding_tools).
+---
+ core/CMakeLists.txt          | 1 -
+ core/cmake/pybind11.cmake.in | 9 ---------
+ core/python/CMakeLists.txt   | 3 +++
+ 3 files changed, 3 insertions(+), 10 deletions(-)
+ delete mode 100644 core/cmake/pybind11.cmake.in
+
+diff --git a/core/CMakeLists.txt b/core/CMakeLists.txt
+index 7b47abc8..d578b7b4 100644
+--- a/core/CMakeLists.txt
++++ b/core/CMakeLists.txt
+@@ -12,7 +12,6 @@ find_package(moveit_core REQUIRED)
+ find_package(moveit_ros_planning REQUIRED)
+ find_package(moveit_ros_planning_interface REQUIRED)
+ find_package(moveit_task_constructor_msgs REQUIRED)
+-find_package(py_binding_tools REQUIRED)
+ find_package(rclcpp REQUIRED)
+ find_package(rviz_marker_tools REQUIRED)
+ find_package(tf2_eigen REQUIRED)
+diff --git a/core/cmake/pybind11.cmake.in b/core/cmake/pybind11.cmake.in
+deleted file mode 100644
+index 15326d7d..00000000
+--- a/core/cmake/pybind11.cmake.in
++++ /dev/null
+@@ -1,9 +0,0 @@
+-# pybind11 must use the ROS python version
+-set(PYBIND11_PYTHON_VERSION ${PYTHON_VERSION})
+-
+-if(@INSTALLSPACE@)
+-	include(${CMAKE_CURRENT_LIST_DIR}/pybind11Config.cmake)
+-else()
+-	# in build space, directly include pybind11 directory
+-	add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../pybind11 ${CMAKE_CURRENT_BINARY_DIR}/pybind11)
+-endif()
+diff --git a/core/python/CMakeLists.txt b/core/python/CMakeLists.txt
+index 181e1a42..4507e4d5 100644
+--- a/core/python/CMakeLists.txt
++++ b/core/python/CMakeLists.txt
+@@ -23,6 +23,9 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/pybind11/CMakeLists.txt")
+ endif()
+ add_subdirectory(pybind11)
+ 
++# Process only after building custom pybind11 to avoid conflicts with system pybind11
++find_package(py_binding_tools REQUIRED)
++
+ # C++ wrapper code
+ add_subdirectory(bindings)
+ 
+-- 
+2.43.0
+

@@ -82,6 +82,16 @@ apt_install() {
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
 }
 
+apply_patch() {
+  local repo="$WS/src/$1" patch="$REPO_DIR/patches/$2"
+  if git -C "$repo" apply --reverse --check "$patch" 2>/dev/null; then
+    log "patch $2 already applied"
+  else
+    git -C "$repo" apply "$patch"
+    log "patch $2 applied"
+  fi
+}
+
 # ---------------------------------------------------------------------
 step_preflight() {
   [ "$(id -u)" -ne 0 ] || die "run as the normal user, not root"
@@ -169,6 +179,10 @@ step_workspace() {
   # Reproduces the one local change in the VM clones that affects the
   # build (patches/README.md §1).
   touch "$WS/src/moveit2/moveit_ros/tests/COLCON_IGNORE"
+
+  # Upstream build fixes needed because the apt packages are newer than
+  # in June 2026 (patches/README.md §3). Skipped if already applied.
+  apply_patch moveit_task_constructor moveit_task_constructor-158908ab-pybind11-order.patch
 
   # Project packages are linked, not copied: the repo stays the single
   # source of truth.

@@ -41,3 +41,37 @@ Safety Guidelines:
 git -C ~/clearpath_ws/src/moveit2_tutorials apply \
   ~/centaurus-env/patches/moveit2_tutorials-quickstart-real-kinova.patch
 ```
+
+## 3. `moveit_task_constructor-158908ab-pybind11-order.patch` (applied)
+
+Not a local change from the VM, but an **upstream** fix that the pinned
+commit needs on today's package versions. Applied by `setup.sh`.
+
+**Symptom** (first `setup.sh` run, 2026-09-24):
+
+```
+CMake Error at python/pybind11/CMakeLists.txt:236 (add_library):
+  add_library cannot create ALIAS target "pybind11::pybind11_headers" because
+  another target with the same name already exists.
+```
+
+**Cause:** version drift in an apt package. The VM built against
+`ros-jazzy-py-binding-tools` **2.0.1** (see the VM's colcon logs); apt now
+ships **2.1.4**, whose CMake config calls `find_package(pybind11)` and finds the
+system `pybind11-dev` 2.11. `moveit_task_constructor_core` then adds its
+vendored pybind11 submodule, and the two collide. `pybind11-dev` itself cannot
+be avoided: the Gazebo vendor packages depend on it.
+
+**Fix:** upstream commit
+[`158908ab`](https://github.com/moveit/moveit_task_constructor/commit/158908aba9156afb3cd58aa2a8afbb8f9ffc2f13)
+("Fix ordering of pybind11 and py-binding-tools", 2026-09-03, still with
+Jazzy support), unchanged. It moves `find_package(py_binding_tools)` after the
+vendored pybind11 and deletes an unused template.
+
+Alternative considered: building `py_binding_tools` 2.0.1 from source to
+match the VM exactly. Rejected because it would shadow a system library that
+binary packages link against.
+
+**Lesson for ENV-01:** `centaurus.repos` pins source, but apt packages are
+not pinned. packages.ros.org keeps only the latest version, so the June 2026
+apt state cannot be reproduced from it.
