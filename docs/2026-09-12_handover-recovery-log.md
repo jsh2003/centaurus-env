@@ -593,4 +593,12 @@ Verified afterwards: `eps_bringup`, `eps_mirror` and
 
 After both fixes `./setup.sh vnc` completed, and `scripts/vnc.sh start`
 brought up xfce4 on display :1, listening on 127.0.0.1/::1:5901 only.
-Gazebo/RViz over VNC not yet tested.
+RViz over VNC works: `rviz2` on `DISPLAY=:1` opened in about 1 s,
+reported OpenGL 4.5, drew the default grid at ~31 fps and showed
+"RViz is ready". The only warning was the expected "No tf data" for
+fixed frame `map`. Gazebo over VNC not yet tested.
+
+The xfce session also brings up a polkit "Authentication is required to
+create a color managed device" dialog. It comes from `colord` when the
+session starts (it was running before RViz launched), not from RViz, and
+Cancel dismisses it.
