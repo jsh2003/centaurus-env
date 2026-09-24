@@ -1,0 +1,56 @@
+# vcstool manifest: upstream sources of the CENTAURUS workspace.
+#
+# Generated 2026-09-24 from the git clones in clearpath_ws/src recovered
+# from the spring 2026 handover VM (EPS_Robot_Simulator.ova). Every
+# version is the full commit hash checked out in the VM; all ten were
+# confirmed reachable on GitHub on 2026-09-24.
+#
+# Import with --recursive: moveit_task_constructor uses git submodules
+# (core/python/pybind11, core/src/scope_guard), which were at their
+# recorded commits in the VM.
+#
+#   vcs import --recursive --input centaurus.repos ~/clearpath_ws/src
+#
+# Local modifications found in the VM clones (content, not file mode)
+# are NOT reproduced by this file. See patches/README.md.
+repositories:
+  moveit2:
+    type: git
+    url: https://github.com/moveit/moveit2.git
+    version: 4cbeb9b972223fae8482c8081c8600de6132defe
+  moveit2_tutorials:
+    type: git
+    url: https://github.com/moveit/moveit2_tutorials.git
+    version: 27b5ed0232cd08de9631d26e823dccc6e8766513
+  moveit_msgs:
+    type: git
+    url: https://github.com/moveit/moveit_msgs.git
+    version: a76e0d67f356735b0a59313eca2c9a3fe2e17da7
+  moveit_resources:
+    type: git
+    url: https://github.com/moveit/moveit_resources.git
+    version: 595f04ee736c9547ab1e7253e46005107277e36c
+  moveit_task_constructor:
+    type: git
+    url: https://github.com/moveit/moveit_task_constructor.git
+    version: 44d6e1a1c21f1a302f98b0352047075a2c0a404a
+  moveit_visual_tools:
+    type: git
+    url: https://github.com/moveit/moveit_visual_tools.git
+    version: 89aa0b65d842bd55f12f77760cfe97b8407745c0
+  ros2_kortex:
+    type: git
+    url: https://github.com/Kinovarobotics/ros2_kortex.git
+    version: cafe348144f223cecbbaeee29f6ad38ade011336
+  ros2_robotiq_gripper:
+    type: git
+    url: https://github.com/PickNikRobotics/ros2_robotiq_gripper.git
+    version: 12e623212e6891a5fcc9af94d67b07e640916394
+  rviz_visual_tools:
+    type: git
+    url: https://github.com/PickNikRobotics/rviz_visual_tools.git
+    version: 8ff8cf3ae7460be88a847d31797fb02fbac1327f
+  serial:
+    type: git
+    url: https://github.com/tylerjw/serial.git
+    version: d8d160678aa0b31cdf467c052b954fa287cc6cdf

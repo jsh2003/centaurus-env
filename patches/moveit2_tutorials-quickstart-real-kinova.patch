@@ -1,0 +1,17 @@
+diff --git a/doc/tutorials/quickstart_in_rviz/launch/demo.launch.py b/doc/tutorials/quickstart_in_rviz/launch/demo.launch.py
+index 169e1b4..0ae119d 100644
+--- a/doc/tutorials/quickstart_in_rviz/launch/demo.launch.py
++++ b/doc/tutorials/quickstart_in_rviz/launch/demo.launch.py
+@@ -12,8 +12,10 @@ def generate_launch_description():
+ 
+     # Define xacro mappings for the robot description file
+     launch_arguments = {
+-        "robot_ip": "xxx.yyy.zzz.www",
+-        "use_fake_hardware": "true",
++        #"robot_ip": "xxx.yyy.zzz.www",
++        "robot_ip": "192.168.1.10",
++        #"use_fake_hardware": "true",
++        "use_fake_hardware": "false",
+         "gripper": "robotiq_2f_85",
+         "dof": "7",
+     }
