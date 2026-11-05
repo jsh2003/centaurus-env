@@ -1,0 +1,48 @@
+# CENTAURUS - DRAFT robot.yaml for the REAL Ridgeback R100-0135 (ROS 2 Jazzy)
+# Destination on the robot: /etc/clearpath/robot.yaml
+# Based on: centaurus-env/config/robot.yaml (inherited simulation config) and the
+# Clearpath robot.yaml docs (system, serial, platform, sensors pages).
+# Lines marked TODO must be checked before use. Not yet tested on the robot.
+
+serial_number: r100-0135
+version: 0                        # as in the inherited config; TODO confirm against a Clearpath sample
+
+system:
+  username: robot                 # default user after the Clearpath Jazzy install
+  hosts:
+    - hostname: cpr-r100-0135
+      ip: 192.168.131.1
+    - hostname: offboard-computer # our workstation / laptop on the robot network
+      ip: 192.168.131.5
+  ros2:
+    namespace: r100_0135
+    domain_id: 0                  # TODO team choice; must match the workstation
+    middleware:
+      implementation: rmw_fastrtps_cpp
+    workspaces: []
+
+platform:
+  type: r100                      # as in the inherited config
+  controller: ps4                 # a PS4 controller is paired today (ps4 -> js0)
+  # battery: TODO check the Battery page for the R100 battery model, if required
+
+sensors:
+  # The IMU is built into the platform (published by ridgeback_node today),
+  # so there is NO separate imu entry. The inherited microstrain_imu entry is removed.
+  lidar2d:
+    - model: hokuyo_ust           # Hokuyo UST-10LX ("Smart-URG mini")
+      urdf_enabled: true
+      launch_enabled: true
+      parent: base_link           # TODO check the mount link name in the R100 description
+      xyz: [0.0, 0.0, 0.0]        # TODO real position: run "rosrun tf tf_echo base_link front_laser" on Noetic
+      rpy: [0.0, 0.0, 0.0]        # TODO idem
+      ros_parameters:
+        urg_node:
+          laser_frame_id: lidar2d_0_laser
+          ip_address: 192.168.131.20
+          ip_port: 10940
+          angle_min: -2.356
+          angle_max: 2.356
+
+# No manipulators section for the real robot yet: the Kinova is not mounted.
+# The simulation config keeps the kinova_gen3_7dof entry; it is added here at D7.
