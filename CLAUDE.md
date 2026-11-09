@@ -1,0 +1,292 @@
+# CLAUDE.md — CENTAURUS software (EPS Autumn 2026, ENIT Tarbes, LGP)
+
+This file gives a Claude Code session the project context it would otherwise lack.
+Keep it in the repository root. Update it when a decision below changes.
+
+## 1. Project in one paragraph
+
+CENTAURUS integrates a **Kinova Gen3 7-DOF arm** and a **Clearpath Ridgeback R100-0135**
+(omnidirectional, mecanum wheels) into one mobile manipulator under **ROS 2 Jazzy**.
+Goal: a target position for the end effector is given once; the system moves the arm to a
+transport posture, drives the base, then moves the arm until the end effector reaches the target.
+**Plan A is the target**: it must work in the Digital Twin (Gazebo + RViz) *and* on the physical robot
+with the arm mounted on the platform. Same code for both, selected by one launch argument.
+Specification V1.4 (being drafted) records Plan A, the router and the physical tests; until it is
+signed, V1.3 still lists physical work as conditional.
+
+Team: Joshua Lartey (software, Digital Twin), Melanie Hof (Ridgeback ROS 2 migration, network,
+sequencer), Jean Gielen (mounting plate), Manuel Rico (safety, verification, docs, PM).
+
+### Deliverables (WBS) and milestones
+
+| Deliverable | Objective | Milestone | Date |
+|---|---|---|---|
+| D4 Common ROS 2 environment | O-2 | M4 | 6 Nov 2026 |
+| **D5 Coordination software** (SD5.1–SD5.6, 197 h) | O-3 | **M6 Software** | **20 Nov 2026** |
+| D6 Digital Twin | O-4 | M7 | 27 Nov 2026 |
+| D7 Physically integrated system (plate fitted week 47) | O-5 | M8 Mounted robot | 4 Dec 2026 |
+| D8 Documentation and handover | O-6 | M9 | 10 Dec (report), 17 Dec (handover) |
+
+D5 sub-deliverables: SD5.1 architecture and interface specification · SD5.2 arm motion layer ·
+SD5.3 base motion layer (incl. odometry assessment + decision record) · SD5.4 target decomposition
+module · SD5.5 sequencer and status reporting (incl. cancel, connection-loss stop, lifted-platform test) ·
+SD5.6 coordination software repository (Git, READMEs, build instructions, CI).
+Name commits/PRs after the SD and requirement, e.g. `SD5.3: limit base speed (SR-3)`.
+
+## 2. Hard rules — never break these
+
+- **Safety first.** Nothing in this repo may move real hardware without a human starting it.
+  Software limits: Ridgeback **max 0.1 m/s**, Kinova **min 8 s per movement**. Requests above a limit
+  are **refused with a reason**, never silently clipped. The Kinova has **no mechanical brakes**:
+  on power loss the arm drops.
+- **Never run** `eps_kinova.launch.py` or `scripts/eps_kinova_connect.sh` (they target the real arm /
+  rewrite network config and disable the firewall). This machine has no hardware access anyway.
+- **Never deploy to a robot from CI.** CI only builds, tests and packages.
+- **Do not invent** ROS topic, action, package or parameter names. Verify with `ros2 topic list`,
+  `ros2 action list`, `ros2 pkg list`, or by reading the code. If unverifiable, say so and ask.
+- **Do not** `apt upgrade` / install ROS packages (the workspace overlay is built against the current
+  versions; ~400 packages are upgradable and a mass upgrade can break it). Ask first.
+- **Ask before launching the simulation.** The VM is small (4 vCPU, 7.6 GiB); Gazebo loads it heavily.
+  Shut the sim down cleanly afterwards (SIGINT may leave processes; check with `ps`).
+- No `git push --force`, no rewriting published history. Work on branches, merge via PR.
+- Code, comments, commit messages and docs in **English**.
+
+## 3. Scope (Specification V1.3, signed 23 Sep 2026)
+
+Excluded (§6.3): **navigation with Nav2 or LiDAR**, obstacle avoidance, SLAM, object detection,
+grasping (gripper unusable), repairing Ridgeback R100-0136, firmware changes, tests outside the lab.
+→ The coordinator must **not depend on Nav2/AMCL**, even though `eps_sim.launch.py` currently starts them.
+The base is positioned by our own controller on `cmd_vel`. Keep the motion backend swappable so a
+Nav2 action client can replace it later (recommendation for the next team).
+
+### Requirements the code must meet
+
+| ID | Requirement (short) |
+|---|---|
+| FR-1 | Control both robots, show both in one RViz, from one ROS 2 workstation; different commands at the same time 5× in a row, no node crash |
+| FR-2 | Same coordination software on Digital Twin and physical robots, no code changes; one launch parameter selects the target |
+| FR-3 | Accept an end-effector target, split into base goal and arm goal; reject unreachable targets **with a reason** |
+| FR-4 | Drive base to goal; report arrival only within **10 cm and 5°** |
+| FR-5 | Move arm to goal; report completion only after the arm controller confirms |
+| FR-6 | (Should) Collision-free arm planning vs platform, plate, known obstacles (e.g. MoveIt) |
+| FR-7 | Step by step: arm → transport posture, base → goal, arm → goal. Each step starts only after the previous one completes. **Arm goal recomputed from where the base actually stopped** |
+| FR-8 | Task status at least 1 Hz; operator can cancel any time; cancel stops both robots within **1 s** |
+| SR-3 | Software refuses commands above the limits (0.1 m/s, ≥ 8 s per arm move) |
+| SR-4 | After a stop, discard pending commands; nothing moves until an operator restarts |
+| SR-5 | On connection loss or software failure: platform stops within 1 s, no new arm moves |
+| SR-6 | Platform drives only when the arm is in the transport posture; no arm motion may hit platform/plate |
+| NFR-2 | Repeated tasks for 30 min without crash |
+| VR-1 | Every command runs in the Digital Twin with the same settings before it is used on hardware |
+| VR-2 | Repeatable functions tested ≥ 10×, pass rate ≥ 80 %; coordinated task passes if end effector within 10 cm in ≥ 8 of 10 trials |
+| DR-2 | One repository, README per package, English comments |
+
+Owners: Lartey — FR-3, FR-4, FR-5, FR-6, SR-6, MR-6, NFR-1. Hof — FR-1, FR-2, FR-7, FR-8, SR-3, SR-5,
+NFR-2, DR-2. Rico — SR-1, SR-2, SR-4, VR-1, VR-2, DR-1, DR-3.
+Priority if time is short: all Musts first; FR-6 (MoveIt collision planning) is a Should and may slip.
+
+## 4. Environment (this machine: Hetzner cloud VM `centaurus-poc`, verified 5 Nov 2026)
+
+- Ubuntu 24.04, x86_64, simulation only, **no access to the real robots**. VNC desktops on `:1`–`:3`.
+- ROS 2 **Jazzy** only. `RMW_IMPLEMENTATION=rmw_fastrtps_cpp` (set in `.bashrc`; CycloneDDS breaks).
+  `ROS_DOMAIN_ID` unset (0). A second user (`melanie`) exists on this machine — mind domain collisions.
+- Workspace `~/clearpath_ws` (72 packages, built with `--symlink-install`), sourced by `.bashrc`.
+  Clearpath config `~/clearpath/robot.yaml` (`CLEARPATH_CONFIG`). Reference copy `~/clearpath_ws_handover` (do not build or edit).
+- Repo `~/centaurus-env` (`git@github.com:jsh2003/centaurus-env.git`); our packages are symlinked from
+  `packages/` into `~/clearpath_ws/src`. SSH key needs `ssh-add ~/.ssh/github` (passphrase) before push.
+- Sim launch: `ros2 launch eps_bringup eps_sim.launch.py` (Gazebo warehouse world, Clearpath stack,
+  plus Nav2/AMCL that we do not use). Ready after ~2.6 min. RTF ~0.9 idle.
+- MoveIt: built from source (2.14.1) **overlaying** apt 2.12.4 — known ABI risk. `move_group` does not run yet.
+
+### Verified sim interfaces (namespace `/r100_0000/` in sim)
+
+| Purpose | Name | Type |
+|---|---|---|
+| Arm motion | `/r100_0000/arm_0_joint_trajectory_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` |
+| Arm joints | `arm_0_joint_1` … `arm_0_joint_7` | position + velocity command interfaces |
+| Base command | `/r100_0000/cmd_vel` | `geometry_msgs/msg/TwistStamped` (goes through `twist_mux`) |
+| Base odometry | `/r100_0000/platform/odom/filtered` (also `platform/odom`) | read type with `ros2 topic info` |
+| Controllers | `arm_0_joint_trajectory_controller`, `platform_velocity_controller` (mecanum), `joint_state_broadcaster` | |
+
+### Real Ridgeback R100-0135 (migrated to ROS 2 Jazzy, verified on the robot 9 Nov 2026)
+
+Source: `docs/Ridgeback_R100-0135_ROS2_Interface.md` (put a copy of the interface document there).
+Not reachable from this VM. Ubuntu 24.04, ROS 2 Jazzy, namespace `r100_0135`, `ROS_DOMAIN_ID=0`,
+`rmw_fastrtps_cpp`, robot IP 192.168.131.1, planned offboard computer 192.168.131.5. No ROS 1, no bridge.
+
+| Purpose | Name (relative to `/r100_0135/`) | Type | Notes |
+|---|---|---|---|
+| **Base command (ours)** | `cmd_vel` | `geometry_msgs/msg/TwistStamped` | Through `twist_mux`. `linear.x` forward, `linear.y` left, `angular.z` yaw |
+| Reset EKF pose | `set_pose` | `geometry_msgs/msg/PoseWithCovarianceStamped` | Possibly to zero odometry at task start — **to verify** |
+| **Base pose (FR-4)** | `platform/odom/filtered` | `nav_msgs/msg/Odometry` | EKF of wheel odometry + IMU |
+| Raw wheel odometry | `platform/odom` | `nav_msgs/msg/Odometry` | Comparison / system identification |
+| E-stop state | `platform/emergency_stop` | `std_msgs/msg/Bool` | Subscribe **best-effort QoS**; abort task when true |
+| Safety stop | `platform/safety_stop` | `std_msgs/msg/Bool` | Meaning not yet checked |
+| Controller feedback | `platform_velocity_controller/controller_state` | `control_msgs/msg/MecanumDriveControllerState` | Mecanum drive controller |
+| IMU | `sensors/imu_0/data`, `data_raw` | `sensor_msgs/msg/Imu` | |
+| TF | `tf`, `tf_static` | `tf2_msgs/msg/TFMessage` | **Namespaced** — remap `/tf` → `/r100_0135/tf` |
+| Wi-Fi link | `platform/wifi_connected` | `std_msgs/msg/Bool` | Candidate input for the SR-5 watchdog |
+| Lidar | `sensors/lidar2d_0/scan` | `sensor_msgs/msg/LaserScan` | ~40 Hz; not used (Nav2 out of scope) |
+
+Rules for the real base:
+- **Never publish on `platform/cmd_vel`** — it is the `twist_mux` output; publishing there bypasses the mux
+  and the stop logic. (The sim's `eps_sim.launch.py` relay does exactly that; do not copy it.)
+- Wait for the full bringup: right after `systemctl start` some topics (`cmd_vel`, Wi-Fi) are missing.
+- Not yet checked on the robot: controller hard velocity limit (A300-style keys may not exist for the
+  mecanum controller), `twist_mux` priorities/timeouts, e-stop topic behaviour, role of 172.27.161.34,
+  which inputs `ekf_node` fuses. Do not rely on any of these until checked.
+- Sim namespace is `r100_0000`, real is `r100_0135`: every name is a parameter from the target YAML.
+
+### Kinova Gen3 on hardware (TO VERIFY)
+
+- Kortex driver (`kortex_bringup`) via `eps_kinova.launch.py`, robot IP 192.168.1.10, offboard 192.168.1.11.
+- Real controller/action name and namespace unverified (check with `ros2 action list` on the lab machine).
+
+### Network and compute
+
+- Router plan (Melanie) still open; the robot also has 172.27.161.34 on `br0`. DDS discovery over Wi-Fi
+  via unicast peers or a Fast DDS discovery server. The cloud VM can never reach the lab network.
+- **Compute location for the mounted arm is undecided** (lab laptop vs Ridgeback PC; decided after tests on
+  CPU load, latency, Wi-Fi-loss behaviour, power). Nodes must therefore not assume where they run: talk only
+  via ROS 2 topics/actions/services, no shared files or localhost assumptions.
+
+## 5. Target architecture
+
+```
+Operator / test script ──ExecuteTask action──▶ task_server (centaurus_coordinator)
+                                                 │ splits target, runs 3 steps, status 2 Hz, cancel ≤ 1 s
+                    ┌────────────────────────────┼─────────────────────────────┐
+                    ▼                            ▼ IK request                  ▼
+          arm_interface (centaurus_arm)   move_group (MoveIt 2)     base_interface (centaurus_base)
+          named poses, ≥ 8 s, transport   IK, reachability,         pose goal, ≤ 0.1 m/s, watchdog,
+          posture check                   collision-aware planning  swappable motion backend
+                    │                                                          │
+          target:=sim → arm_0_ controller                          target:=sim → mecanum controller
+          target:=real → Kortex driver                             target:=real → /r100_0135 (ROS 2)
+```
+
+Packages (names **decided 9 Nov**, Python/rclpy unless noted; team repository on Josh's account,
+Melanie is a collaborator). `eps_mirror` and `moveit_display_bridge` are retired; `eps_bringup` stays only
+until `centaurus_bringup` can start the sim. If you rename or add a package, tell the user so the team is informed:
+
+| Package | WBS | Content |
+|---|---|---|
+| `centaurus_interfaces` (ament_cmake) | SD5.1 | `ExecuteTask.action` (goal: target pose — position + orientation — in the task frame; feedback: state, step, remaining distance; result: success, reason, final end-effector error), `TaskStatus.msg`. **Build this first** — all mocks and tests depend on it. |
+| `centaurus_arm` | SD5.2 | `arm_interface` node: FollowJointTrajectory client, joint prefix from config, named poses from YAML, refuses < 8 s, success only on controller result; transport-posture check; MoveIt `move_group` for IK/collision (fallback: numerical IK if MoveIt not running by 13 Nov) |
+| `centaurus_base` | SD5.3 | `base_interface` node: "move base to x, y, yaw"; P-controller on the pose from `PoseSource`; success only within 10 cm / 5°; limits; watchdog (zero velocity on cancel, stale pose, shutdown) |
+| `centaurus_coordinator` | SD5.4, SD5.5 | `task_server` = task coordinator (state machine) + target splitter + safety supervisor |
+| `centaurus_bringup` | D4 / SD5.6 | one launch: `target:=sim|real`, `mount:=attached|unattached`; `config/sim.yaml`, `config/real.yaml` (namespace, topic/action names, joint prefix, limits); RViz config with both robots |
+| `centaurus_tests` | D6, SD5.3 | scenario scripts: `test_arm_poses`, `test_base_goals`, `test_task`, `test_cancel`, `test_parallel`, `test_soak`; gap-measurement and system-identification scripts (section 6); each writes CSV + Markdown summary like `results/test3/` |
+
+### State machine (agreed names, Intermediate Review slide 25)
+
+`IDLE → VALIDATE → ARM_TRANSPORT → BASE_MOVE → ARM_REACH → DONE → IDLE`
+
+- `FAILED` (target out of reach, base too slow / time limit, arm cannot reach from where the base stopped):
+  robot already stands still → returns to `IDLE` **by itself**, no retry.
+- `STOP` (operator cancel, safety limit exceeded, connection lost; only from the three moving states):
+  both robots stop within 1 s, pending goals discarded, **manual reset required**.
+- Status (`TaskStatus`) published at ≥ 1 Hz (plan: 2 Hz) in every state.
+
+### Target splitter (geometric baseline, appendix B10)
+
+- Reachability check first (height band and radius); refuse with a reason.
+- Base heading θ_B = atan2(u_y, u_x), u = approach direction.
+- Base goal p_B = p_T − d·u − R(θ_B)·t_mount (d = stand-off, t_mount = arm mount offset on the plate).
+- Base control: e = R(θ)ᵀ(p_B − p), e_θ = wrap(θ_B − θ); v = sat(K_p·e, 0.1 m/s), ω = sat(K_θ·e_θ, ω_max);
+  stop at ‖e‖ ≤ 10 cm and |e_θ| ≤ 5°.
+- After the stop: arm goal = (T_map→base · T_base→arm)⁻¹ · p_T, using the **measured** base pose → IK → 7 joint
+  angles → check joint limits and clearance to platform and plate.
+- Parameters (all in the target YAML, never in code):
+
+  | Parameter | Value | Status |
+  |---|---|---|
+  | t_mount, arm base offset | 25 mm | given; **direction (x / y / z) to confirm** |
+  | d, stand-off arm base → target | 0.5 m start value, tune in sim (Gen3 reach 902 mm) | proposal |
+  | u, approach direction | start pose → target floor projection | proposal |
+  | ω_max, base rotation limit | 0.1 rad/s (≤ 0.1 m/s at 1 m radius) | proposal for SR-2 extension |
+  | base time limit | 2·(dist / 0.1 m/s + angle / ω_max) + 10 s | proposal |
+  | IK solver | MoveIt IK service (`moveit_msgs/srv/GetPositionIK`), default solver | pending MoveIt gate 13 Nov |
+- Extension F2 (sample candidate base poses on a ring, minimise cost J) is research, **not** committed scope;
+  only after M6.
+
+### Two seams that must stay swappable
+
+1. **`PoseSource`** — where is the base? First implementation: odometry. The sim-to-real gap
+   measurement (below) may require replacing it (external reference / localization). The coordinator
+   must only talk to the interface.
+2. **Base motion backend** — first: own controller on `cmd_vel`; later possibly a Nav2 action client.
+
+### Design rules
+
+- **Core logic in plain Python modules without ROS imports** (splitting, limit checks, state machine,
+  controller law, config validation). ROS nodes are thin wrappers. This makes unit tests fast.
+- No topic/action/frame names in code — all from the target YAML.
+- Only `arm_interface` sends arm trajectories; only `base_interface` sends base velocities.
+- **Retire** `eps_mirror/mirror_node` and `moveit_display_bridge/display_to_eps_cmd`: today a MoveIt
+  *plan* (not execute) can move the arm, one plan can arrive twice, and every trajectory goes to the
+  sim and real topics at once. Do not build on them.
+
+## 6. Odometry, sim-to-real gap, system identification, acceptance
+
+**Decision:** the base controller closes the loop on `platform/odom/filtered` (EKF of wheel odometry + IMU).
+Never "send `cmd_vel` for N seconds" — that was the old test style. The IMU mostly steadies heading;
+position still integrates wheel speeds, so mecanum slip still drifts. Gazebo odometry is nearly perfect,
+so the Digital Twin hides this.
+
+**Gap measurement + system identification (running now):** same command profiles in sim and on R100-0135,
+recorded with `ros2 bag` (`cmd_vel`, `platform/odom`, `platform/odom/filtered`, IMU, controller state):
+S1 steps per axis (0.05 / 0.1 m/s in x, y; 0.05 / 0.1 rad/s yaw) → gain, time constant, dead time ·
+S2 cross-coupling (pure x / y / yaw) · S3 odometry drift vs external measurement · S4 latency · S5 arm
+commanded vs reached. The per-axis model sets the controller gains. Results → SD5.3 decision record.
+If the measured error is too large, a correction is added behind `PoseSource` later; there is no separate
+error budget — the acceptance test decides.
+
+**Acceptance measurement (agreed 9 Nov, details open):**
+- Task frame: origin at the **front tip of the Ridgeback at the start pose**; x forward, y left, z up.
+  Height of z = 0 still open (floor / plate top / Kinova joint 1).
+- Target = x, y, z + three angles; one angle is the rotation about the tool axis (joint 7).
+- Position: end-effector centre inside a **sphere of 10 cm diameter** around the target (open: diameter
+  or radius — diameter means ±5 cm, stricter than VR-2's 10 cm).
+- Orientation: tool axis inside a **5° cone** around the target axis (open: whether the joint-7 twist also
+  counts).
+- Base (FR-4): base reference point within 10 cm and 5° of the base goal, in the same task frame.
+- Hardware acceptance is always measured externally, **never from odometry**. The code must still log
+  its own estimate (odometry + forward kinematics) so both can be compared.
+
+**Consequence for code:** `ExecuteTask` goals carry a full pose (position + orientation) in the task frame;
+the task frame is fixed at task start (from the base pose + known base→front-tip offset in the URDF).
+Measurement and sysid tooling belongs in `centaurus_tests`.
+
+## 7. Test-driven development and CI
+
+Workflow: write the test for the "done when" criterion first → red → green → refactor. PR to `main`
+only with green CI.
+
+| Level | Covers | Tools | Runs on | When |
+|---|---|---|---|---|
+| L1 Unit | pure-Python logic | `pytest`, no ROS | GitHub Actions, ROS 2 Jazzy container | every push |
+| L2 Node | one node vs fake action servers / fake odometry (e.g. refuse a 5 s arm move, watchdog zero within 1 s) | `launch_testing` + `pytest` | GitHub Actions | every PR |
+| L3 Scenario | headless Digital Twin: `test_task`, `test_cancel`, `test_soak` | `centaurus_tests`, Gazebo without GUI | self-hosted runner on this VM | nightly, before release tags |
+| L4 Hardware | same scenario scripts with `target:=real` | manual, safety guidelines | lab | per session, **never from CI** |
+
+Every CI run: `colcon build` of our packages + ament linters + tests. CD = on a version tag, build the
+handover Docker image and publish it with a test summary. Headless Gazebo on this VM is not yet verified.
+
+## 8. Known issues (from the 5 Nov 2026 inventory)
+
+- `eps_bringup/package.xml` declares no run dependencies (needs `clearpath_gz`, `clearpath_nav2_demos`,
+  `kortex_bringup`, `tf2_ros`, `topic_tools`, `eps_mirror`).
+- Committed `build/`, `install/`, `log/` folders under `packages/eps_bringup/launch/` (COLCON_IGNORE).
+- Arm mount: `robot.yaml` says `parent_link: top_link`, running model uses `default_mount` (0.28 m higher).
+  The correct height comes from the mounting plate design (Jean).
+- `cmd_vel_relay` in `eps_sim.launch.py` publishes into `platform/cmd_vel`, bypassing `twist_mux` and
+  `collision_monitor` — on the real robot this would bypass the stop logic.
+- ros2_control logs `Error parsing the limits ... {-2*pi}`; effect on joint limits unknown.
+- Lidar is commented out in `robot.yaml` (fine: navigation is out of scope).
+
+## 9. How to work in this repo
+
+- Before coding: state which requirement/test you are addressing.
+- Small PRs, one work package each, with tests in the same PR.
+- When a fact above turns out wrong, fix this file in the same PR.
+- When unsure about scope, safety or a real-robot name: stop and ask the user.
