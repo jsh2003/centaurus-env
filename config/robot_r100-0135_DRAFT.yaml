@@ -24,6 +24,8 @@ system:
 platform:
   type: r100                      # as in the inherited config
   controller: ps4                 # a PS4 controller is paired today (ps4 -> js0)
+  mcu:
+    protocol: proton              # REQUIRED: MCU flashed with clearpath_firmware 3.0.5 (>= 3.0.0 uses Proton;
   # battery: left out on purpose - type unknown (no label found); the field is only needed
   #          for Clearpath smart batteries that get their own driver node
   wireless:
