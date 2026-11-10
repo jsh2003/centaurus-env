@@ -96,6 +96,8 @@ def valid_params():
         'base.estop_topic': '',
         'base.max_linear_speed_mps': 0.1,
         'base.max_angular_speed_radps': 0.1,
+        'splitter.ridgeback_top_height_m': 0.375,
+        'splitter.front_tip_offset_m': 0.5,
     }
 
 
@@ -120,9 +122,9 @@ def coordinator_params(valid_params):
         nested['task'] = {'status_rate_hz': 2.0, 'heartbeat_rate_hz': 10.0,
                           'status_timeout_s': 1.0, 'arm_transport_duration_s': 8.0,
                           'arm_reach_duration_s': 8.0, 'arm_step_timeout_s': 30.0}
-        nested['splitter'] = {'standoff_m': 0.5, 'arm_base_x_m': 0.0, 'arm_base_y_m': 0.0,
-                              'arm_base_height_m': 0.40, 'reach_m': 0.902, 'z_min_m': 0.2,
-                              'z_max_m': 1.1, 'front_tip_offset_m': 0.5}
+        nested['splitter'].update({'standoff_m': 0.5, 'arm_base_x_m': 0.0, 'arm_base_y_m': 0.0,
+                                   't_mount_m': 0.025, 'reach_m': 0.902, 'z_min_m': 0.2,
+                                   'z_max_m': 1.1})
         nested['base'].update({'time_limit_factor': 2.0, 'time_limit_margin_s': 10.0})
         return nested
     return make

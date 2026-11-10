@@ -69,6 +69,13 @@ def test_refuses_platform_cmd_vel(valid_params):
 
 
 @tdd_red
+def test_refuses_placeholder_geometry(valid_params):
+    """Refuse 0.0 placeholders for URDF geometry (ridgeback_top_height_m, front_tip_offset_m)."""
+    result = validate_config({**valid_params, 'splitter.front_tip_offset_m': 0.0}, 'sim')
+    assert isinstance(result, Refused) and 'splitter.front_tip_offset_m' in result.reason
+
+
+@tdd_red
 def test_refuses_unknown_target(valid_params):
     """Refuse targets other than sim and real."""
     assert isinstance(validate_config(valid_params, 'hardware'), Refused)

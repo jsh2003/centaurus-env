@@ -76,7 +76,8 @@ class SplitterConfig:
     arm_base_y_m
         Arm base y on the plate relative to the base centre [m] (open).
     arm_base_height_m
-        Arm base height above the floor [m] = Ridgeback top + t_mount (0.025).
+        Arm base height above the floor [m] = splitter.ridgeback_top_height_m +
+        splitter.t_mount_m (0.025); task_server computes it from the two parameters.
     reach_m
         Arm reach from the arm base [m] (Gen3 0.902, given).
     z_min_m

@@ -61,6 +61,10 @@ HARD_LIMITS = {  # dotted key -> (comparison, hard value); SR-3
     'base.max_angular_speed_radps': ('<=', 0.1),
     'arm.min_move_duration_s': ('>=', 8.0),
 }
+POSITIVE_GEOMETRY = (  # geometry from the URDF: 0.0 in common.yaml is a TODO VERIFY placeholder
+    'splitter.ridgeback_top_height_m',
+    'splitter.front_tip_offset_m',
+)
 # platform/cmd_vel is the twist_mux OUTPUT: publishing there bypasses the mux and the stop logic
 FORBIDDEN_SUFFIXES = {'base.cmd_vel_topic': 'platform/cmd_vel'}
 
@@ -88,7 +92,8 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
     #              REQUIRED_ON_REAL; message for empty values mentions TODO VERIFY
     # TODO(SD5.1): 3. every HARD_LIMITS key present, numeric, and satisfies the comparison
     # TODO(SD5.1): 4. FORBIDDEN_SUFFIXES: refuse values ending in the suffix
-    # TODO(SD5.1): 5. collect all problems; Refused('\n'.join(problems)) or Ok(params)
+    # TODO(SD5.1): 5. POSITIVE_GEOMETRY: refuse values <= 0 ('placeholder, TODO VERIFY: URDF')
+    # TODO(SD5.1): 6. collect all problems; Refused('\n'.join(problems)) or Ok(params)
     raise NotImplementedError('SD5.1: validate_config')
 
 
