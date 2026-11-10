@@ -1,0 +1,256 @@
+# Copyright 2026 CENTAURUS team, ENIT Tarbes (EPS Autumn 2026)
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""
+Self-tests of the L2 test doubles and the harness (SD5.6).
+
+The doubles are the only implemented logic in the SD5.1 skeleton, so they are tested for real here
+(no
+xfail). If one of these tests fails, the node tests of arm, base and coordinator cannot be trusted.
+Each test runs a double in an in-process RosHarness with unique names (no interference with other
+users on ROS_DOMAIN_ID 0).
+"""
+
+import time
+
+from centaurus_interfaces.action import MoveArm, MoveBase
+from centaurus_interfaces.msg import ArmStatus, BaseStatus, Heartbeat
+from centaurus_interfaces.srv import ComputeArmGoal
+from centaurus_tests.doubles.fake_estop import FakeEstop
+from centaurus_tests.doubles.fake_odometry import FakeOdometry
+from centaurus_tests.doubles.fake_trajectory_server import FakeTrajectoryServer
+from centaurus_tests.doubles.harness import flatten_parameters, RosHarness, unique_prefix
+from centaurus_tests.doubles.mock_arm_server import MockArmServer
+from centaurus_tests.doubles.mock_base_server import MockBaseServer
+from centaurus_tests.mocks import fake_odometry as mocks_fake_odometry
+from control_msgs.action import FollowJointTrajectory
+from geometry_msgs.msg import TwistStamped
+from nav_msgs.msg import Odometry
+import pytest
+from rclpy.action import ActionClient
+from rclpy.qos import QoSProfile, ReliabilityPolicy
+from sensor_msgs.msg import JointState
+from std_msgs.msg import Bool
+from trajectory_msgs.msg import JointTrajectoryPoint
+
+
+@pytest.fixture
+def ros():
+    """Provide a running RosHarness and shut it down afterwards."""
+    harness = RosHarness()
+    yield harness
+    harness.shutdown()
+
+
+def _send_goal(ros, client, goal, timeout_s=5.0):
+    """Send an action goal, wait for acceptance and return (goal_handle, result_future)."""
+    assert client.wait_for_server(timeout_sec=timeout_s)
+    handle = ros.wait_future(client.send_goal_async(goal), timeout_s)
+    assert handle.accepted
+    return handle, handle.get_result_async()
+
+
+def test_flatten_parameters_uses_dotted_names():
+    """Flatten nested YAML-like dicts into dotted ROS parameter names."""
+    params = flatten_parameters({'base': {'limits': {'max': 0.1}}, 'target': 'sim'})
+    assert {p.name: p.value for p in params} == {'base.limits.max': 0.1, 'target': 'sim'}
+
+
+def test_unique_prefix_differs_between_calls():
+    """Give every test its own name prefix."""
+    assert unique_prefix() != unique_prefix()
+    assert unique_prefix().startswith('/test_')
+
+
+def test_mocks_alias_points_to_doubles():
+    """Keep exactly one implementation: mocks/ re-exports doubles/."""
+    assert mocks_fake_odometry.FakeOdometry is FakeOdometry
+
+
+def test_fake_trajectory_server_succeeds_and_publishes_positions(ros):
+    """Succeed after the delay, record the goal and publish the reached joint positions."""
+    prefix = unique_prefix()
+    server = ros.add(FakeTrajectoryServer(
+        action_name=f'{prefix}/fjt', joint_states_topic=f'{prefix}/joint_states', delay_s=0.2,
+        context=ros.context))
+    client_node = ros.make_node('fjt_client')
+    states = []
+    client_node.create_subscription(
+        JointState,
+        f'{prefix}/joint_states', states.append, 10)
+    client = ActionClient(client_node, FollowJointTrajectory, f'{prefix}/fjt')
+    goal = FollowJointTrajectory.Goal()
+    goal.trajectory.joint_names = server.joint_names
+    goal.trajectory.points = [JointTrajectoryPoint(positions=[0.5] * 7)]
+    start = time.monotonic()
+    _, result_future = _send_goal(ros, client, goal)
+    result = ros.wait_future(result_future)
+    assert time.monotonic() - start >= 0.2
+    assert result.result.error_code == FollowJointTrajectory.Result.SUCCESSFUL
+    assert len(server.goals) == 1
+    assert ros.wait_for(lambda: states and list(states[-1].position) == [0.5] * 7, 2.0)
+
+
+def test_fake_trajectory_server_scripted_failure(ros):
+    """Abort with PATH_TOLERANCE_VIOLATED when scripted to fail."""
+    prefix = unique_prefix()
+    ros.add(FakeTrajectoryServer(action_name=f'{prefix}/fjt', succeed=False,
+                                 context=ros.context))
+    client = ActionClient(ros.make_node('fjt_client'), FollowJointTrajectory, f'{prefix}/fjt')
+    _, result_future = _send_goal(ros, client, FollowJointTrajectory.Goal())
+    result = ros.wait_future(result_future)
+    assert result.result.error_code == FollowJointTrajectory.Result.PATH_TOLERANCE_VIOLATED
+
+
+def test_fake_odometry_integrates_command_and_goes_stale(ros):
+    """Integrate body-frame velocity into odometry; stop publishing when stale."""
+    prefix = unique_prefix()
+    fake = ros.add(FakeOdometry(cmd_vel_topic=f'{prefix}/cmd_vel', odom_topic=f'{prefix}/odom',
+                                context=ros.context))
+    node = ros.make_node('odom_client')
+    odoms = []
+    node.create_subscription(Odometry, f'{prefix}/odom', odoms.append, 10)
+    pub = node.create_publisher(TwistStamped, f'{prefix}/cmd_vel', 10)
+    cmd = TwistStamped()
+    cmd.twist.linear.x = 0.1
+    assert ros.wait_for(lambda: pub.get_subscription_count() > 0, 3.0)
+    pub.publish(cmd)
+    assert ros.wait_for(lambda: fake.x > 0.02, 3.0)
+    t_zero = time.monotonic()
+    pub.publish(TwistStamped())
+    assert ros.wait_for(lambda: fake.first_zero_command_after(t_zero) is not None, 2.0)
+    assert fake.last_command() == (0.0, 0.0, 0.0)
+    assert ros.wait_for(lambda: len(odoms) > 5, 2.0)
+    fake.go_stale()
+    time.sleep(0.1)
+    count = len(odoms)
+    time.sleep(0.3)
+    assert len(odoms) == count
+    fake.resume()
+    assert ros.wait_for(lambda: len(odoms) > count, 2.0)
+
+
+def test_fake_odometry_set_pose_and_yaw_wrap(ros):
+    """Teleport the robot and keep yaw wrapped to (-pi, pi] while turning."""
+    prefix = unique_prefix()
+    fake = ros.add(FakeOdometry(cmd_vel_topic=f'{prefix}/cmd_vel', odom_topic=f'{prefix}/odom',
+                                context=ros.context))
+    fake.set_pose(1.0, 2.0, 3.1)
+    node = ros.make_node('odom_client')
+    pub = node.create_publisher(TwistStamped, f'{prefix}/cmd_vel', 10)
+    cmd = TwistStamped()
+    cmd.twist.angular.z = 0.5
+    assert ros.wait_for(lambda: pub.get_subscription_count() > 0, 3.0)
+    pub.publish(cmd)
+    assert ros.wait_for(lambda: fake.yaw < 0.0, 3.0)
+    assert -3.1416 < fake.yaw <= 3.1416
+    assert (fake.x, fake.y) == (1.0, 2.0)
+
+
+def test_fake_estop_publishes_best_effort(ros):
+    """Publish the e-stop state with best-effort QoS; press and release change it."""
+    prefix = unique_prefix()
+    estop = ros.add(FakeEstop(topic=f'{prefix}/estop', context=ros.context))
+    node = ros.make_node('estop_client')
+    values = []
+    qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+    node.create_subscription(Bool, f'{prefix}/estop', lambda m: values.append(m.data), qos)
+    assert ros.wait_for(lambda: values and values[-1] is False, 3.0)
+    estop.press()
+    assert ros.wait_for(lambda: values[-1] is True, 2.0)
+    estop.release()
+    assert ros.wait_for(lambda: values[-1] is False, 2.0)
+
+
+def test_mock_arm_server_move_ik_and_status(ros):
+    """Serve MoveArm, ComputeArmGoal and ArmStatus as scripted."""
+    prefix = unique_prefix()
+    mock = ros.add(MockArmServer(
+        move_arm_action=f'{prefix}/move_arm', compute_arm_goal_service=f'{prefix}/ik',
+        arm_status_topic=f'{prefix}/status', move_delay_s=0.1, ik_joints=[0.2] * 7,
+        context=ros.context))
+    node = ros.make_node('arm_client')
+    statuses = []
+    node.create_subscription(ArmStatus, f'{prefix}/status', statuses.append, 10)
+    client = ActionClient(node, MoveArm, f'{prefix}/move_arm')
+    goal = MoveArm.Goal(named_pose='transport', duration_s=8.0)
+    _, result_future = _send_goal(ros, client, goal)
+    assert ros.wait_future(result_future).result.success
+    assert mock.move_goals[0].named_pose == 'transport'
+    assert ros.wait_for(lambda: statuses and statuses[-1].in_transport_posture, 2.0)
+    ik = node.create_client(ComputeArmGoal, f'{prefix}/ik')
+    assert ik.wait_for_service(timeout_sec=3.0)
+    response = ros.wait_future(ik.call_async(ComputeArmGoal.Request()))
+    assert response.success and list(response.joint_positions) == [0.2] * 7
+    mock.ik_joints = []
+    response = ros.wait_future(ik.call_async(ComputeArmGoal.Request()))
+    assert not response.success and response.reason == 'scripted IK refusal'
+
+
+def test_mock_arm_server_records_cancel(ros):
+    """Cancel a running move and record the cancel time."""
+    prefix = unique_prefix()
+    mock = ros.add(MockArmServer(move_arm_action=f'{prefix}/move_arm',
+                                 compute_arm_goal_service=f'{prefix}/ik',
+                                 arm_status_topic=f'{prefix}/status', move_delay_s=10.0,
+                                 context=ros.context))
+    client = ActionClient(ros.make_node('arm_client'), MoveArm, f'{prefix}/move_arm')
+    handle, result_future = _send_goal(ros, client, MoveArm.Goal(named_pose='home'))
+    ros.wait_future(handle.cancel_goal_async())
+    result = ros.wait_future(result_future, 2.0)
+    assert not result.result.success
+    assert mock.cancel_requests == 1 and len(mock.cancel_times) == 1
+
+
+def test_mock_base_server_reports_stop_offset_and_heartbeats(ros):
+    """Report goal + stop_offset as the measured stop pose and record heartbeats."""
+    prefix = unique_prefix()
+    mock = ros.add(MockBaseServer(
+        move_base_action=f'{prefix}/move_base', base_status_topic=f'{prefix}/status',
+        heartbeat_topic=f'{prefix}/hb', move_delay_s=0.1, stop_offset=(0.03, -0.02, 0.01),
+        context=ros.context))
+    node = ros.make_node('base_client')
+    statuses = []
+    node.create_subscription(BaseStatus, f'{prefix}/status', statuses.append, 10)
+    qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+    hb_pub = node.create_publisher(Heartbeat, f'{prefix}/hb', qos)
+    client = ActionClient(node, MoveBase, f'{prefix}/move_base')
+    goal = MoveBase.Goal(frame_id='task', x=1.0, y=0.5, yaw=0.2)
+    _, result_future = _send_goal(ros, client, goal)
+    result = ros.wait_future(result_future).result
+    assert result.success
+    assert (result.final_x, result.final_y) == pytest.approx((1.03, 0.48))
+    assert result.final_yaw == pytest.approx(0.21)
+    assert result.error_m == pytest.approx((0.03 ** 2 + 0.02 ** 2) ** 0.5)
+    assert ros.wait_for(lambda: statuses and statuses[-1].x == pytest.approx(1.03), 2.0)
+    assert ros.wait_for(lambda: hb_pub.get_subscription_count() > 0, 3.0)
+    hb_pub.publish(Heartbeat(seq=7))
+    assert ros.wait_for(lambda: 7 in mock.heartbeats, 2.0)
+
+
+def test_mock_base_server_failure_and_cancel(ros):
+    """Abort when scripted to fail; cancel a hanging drive and record the cancel."""
+    prefix = unique_prefix()
+    mock = ros.add(MockBaseServer(move_base_action=f'{prefix}/move_base',
+                                  base_status_topic=f'{prefix}/status',
+                                  heartbeat_topic=f'{prefix}/hb', move_delay_s=0.05,
+                                  move_succeed=False, context=ros.context))
+    client = ActionClient(ros.make_node('base_client'), MoveBase, f'{prefix}/move_base')
+    _, result_future = _send_goal(ros, client, MoveBase.Goal())
+    assert not ros.wait_future(result_future).result.success
+    mock.move_delay_s = 30.0
+    handle, result_future = _send_goal(ros, client, MoveBase.Goal())
+    ros.wait_future(handle.cancel_goal_async())
+    assert not ros.wait_future(result_future, 2.0).result.success
+    assert mock.cancel_requests == 1
