@@ -25,6 +25,9 @@ starts Nav2/AMCL or connects to the Kinova. **Never run it from CI.**
 | `config/real.yaml` | Verified R100-0135 names (`/r100_0135/...`, 9 Nov); Kinova names empty + TODO VERIFY on the lab machine |
 | `config/named_poses.yaml` | `transport` and `home` placeholders (TODO), `named_poses_verified: false` |
 | `rviz/centaurus.rviz` | Minimal placeholder (grid + TF); robot models TODO once topics are verified |
+| `test/test_bringup_config.py` | Active config tests: files load as ROS 2 parameter files, sim/real have the same keys (FR-2), hard limits, cmd_vel is the twist_mux input, named poses gated, launch declares target and mount |
+| `test/test_flake8.py`, `test/test_pep257.py`, `test/test_copyright.py` | ament linters (active) |
+| `test/conftest.py` | Sets multiprocessing start method `spawn` for the flake8 linter |
 | `setup.py`, `setup.cfg`, `package.xml`, `resource/centaurus_bringup` | Packaging: installs launch, config and rviz into `share/` |
 | `README.md` | This file |
 

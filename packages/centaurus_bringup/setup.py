@@ -37,4 +37,5 @@ setup(
     maintainer_email='josh.lartey24.6@gmail.com',
     description='CENTAURUS bringup: one launch file with target:=sim|real and mount argument.',
     license='Apache-2.0',
+    tests_require=['pytest'],
 )

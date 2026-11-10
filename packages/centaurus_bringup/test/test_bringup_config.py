@@ -1,0 +1,96 @@
+# Copyright 2026 CENTAURUS team, ENIT Tarbes (EPS Autumn 2026)
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""
+Configuration tests of centaurus_bringup (SD5.1 / D4, FR-2, SR-3, CLAUDE.md §2).
+
+These tests check data and wiring that already exist in the skeleton, so they are active (no
+xfail): the parameter files must load as ROS 2 parameter files, sim and real must define the same
+keys (one launch parameter selects the target, FR-2), the hard limits must be the given values,
+the cmd_vel topic must be the twist_mux input, and the launch file must declare target and mount.
+"""
+
+from pathlib import Path
+
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.launch_description_sources import get_launch_description_from_python_launch_file
+import pytest
+from rclpy.parameter import parameter_dict_from_yaml_file
+
+PKG = Path(__file__).resolve().parents[1]
+CONFIG = PKG / 'config'
+
+
+def load(name: str) -> dict:
+    """Load one parameter file (wildcard node name) as {dotted key: value}."""
+    raw = parameter_dict_from_yaml_file(str(CONFIG / name), use_wildcard=True)
+    return {key: param.value for key, param in raw.items()}
+
+
+def value(parameter_value):
+    """Return the Python value of an rcl_interfaces ParameterValue."""
+    fields = ('bool_value', 'integer_value', 'double_value', 'string_value',
+              'double_array_value', 'string_array_value')
+    kinds = {1: 0, 2: 1, 3: 2, 4: 3, 8: 4, 9: 5}
+    return getattr(parameter_value, fields[kinds[parameter_value.type]])
+
+
+@pytest.mark.parametrize('name', ['common.yaml', 'sim.yaml', 'real.yaml', 'named_poses.yaml'])
+def test_parameter_files_load(name):
+    """Load every config file as a ROS 2 parameter file."""
+    assert load(name)
+
+
+def test_sim_and_real_define_the_same_keys():
+    """Define identical keys in sim.yaml and real.yaml so only the target differs (FR-2)."""
+    assert set(load('sim.yaml')) == set(load('real.yaml'))
+
+
+def test_hard_limits_have_the_given_values():
+    """Keep the SR-3 limits: 0.1 m/s base speed and 8 s minimum arm move."""
+    common = {k: value(v) for k, v in load('common.yaml').items()}
+    assert common['base.max_linear_speed_mps'] == pytest.approx(0.1)
+    assert common['arm.min_move_duration_s'] == pytest.approx(8.0)
+    assert common['base.position_tolerance_m'] == pytest.approx(0.10)
+    assert common['base.yaw_tolerance_deg'] == pytest.approx(5.0)
+    assert common['splitter.t_mount_m'] == pytest.approx(0.025)
+
+
+@pytest.mark.parametrize('name, namespace', [('sim.yaml', '/r100_0000/'),
+                                             ('real.yaml', '/r100_0135/')])
+def test_cmd_vel_is_twist_mux_input(name, namespace):
+    """Use <namespace>cmd_vel, never the twist_mux output .../platform/cmd_vel."""
+    topic = value(load(name)['base.cmd_vel_topic'])
+    assert topic == namespace + 'cmd_vel'
+    assert not topic.endswith('platform/cmd_vel')
+
+
+def test_named_poses_are_gated():
+    """Keep named_poses_verified false until the poses were checked in sim (VR-1)."""
+    poses = {k: value(v) for k, v in load('named_poses.yaml').items()}
+    assert poses['arm.named_poses_verified'] is False
+    assert len(poses['arm.named_poses.transport']) == 7
+    assert len(poses['arm.named_poses.home']) == 7
+
+
+def test_launch_declares_target_and_mount():
+    """Declare target (sim|real) and mount (attached|unattached) in centaurus.launch.py."""
+    description = get_launch_description_from_python_launch_file(
+        str(PKG / 'launch' / 'centaurus.launch.py'))
+    assert isinstance(description, LaunchDescription)
+    arguments = {e.name: e for e in description.entities if isinstance(e, DeclareLaunchArgument)}
+    assert arguments['target'].choices == ['sim', 'real']
+    assert arguments['mount'].choices == ['attached', 'unattached']
+    assert arguments['target'].default_value[0].text == 'sim'
