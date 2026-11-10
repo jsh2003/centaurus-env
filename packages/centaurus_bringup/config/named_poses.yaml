@@ -1,0 +1,12 @@
+# named_poses.yaml — named Kinova Gen3 joint poses [rad], joint order joint_1 .. joint_7 (SD5.2).
+# ALL VALUES ARE PLACEHOLDERS (TODO): they must be chosen and checked in the Digital Twin first (VR-1),
+# with the arm mounted on the plate (SR-6: the transport pose must keep the arm clear while driving).
+# arm_interface refuses every named pose while named_poses_verified is false.
+/**:
+  ros__parameters:
+    arm:
+      named_poses_verified: false                            # set true ONLY after both poses were checked in sim (VR-1); TODO
+      named_pose_names: [transport, home]                    # poses defined below; transport is required (SR-6)
+      named_poses:
+        transport: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]       # TODO placeholder: compact pose for driving (SR-6) [rad]
+        home: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]            # TODO placeholder: start pose [rad]

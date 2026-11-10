@@ -1,0 +1,21 @@
+# real.yaml — physical robots: Ridgeback R100-0135 (ROS 2 Jazzy, namespace /r100_0135) + Kinova Gen3.
+# Loaded after common.yaml when target:=real. Ridgeback names verified on the robot 9 Nov
+# (Ridgeback_R100-0135_ROS2_Interface.md in the repo root). Kinova names are NOT verified yet: '' + TODO VERIFY,
+# so the coordinator refuses to start with target:=real until they are filled in on the lab machine.
+# TF on the robot is namespaced: remap /tf -> /r100_0135/tf and /tf_static -> /r100_0135/tf_static.
+/**:
+  ros__parameters:
+    arm:
+      trajectory_action: ''                                  # Kortex driver FollowJointTrajectory action; TODO VERIFY on lab machine (ros2 action list)
+      joint_prefix: ''                                       # Kortex joint name prefix; TODO VERIFY on lab machine
+      joint_states_topic: ''                                 # Kortex JointState topic; TODO VERIFY on lab machine
+      base_frame: ''                                         # arm base link frame; TODO VERIFY on lab machine
+      ik_service: ''                                         # MoveIt GetPositionIK service; TODO VERIFY on lab machine
+      moveit_group: ''                                       # MoveIt planning group; TODO VERIFY on lab machine
+      tip_link: ''                                           # end-effector link; TODO VERIFY on lab machine
+    base:
+      cmd_vel_topic: /r100_0135/cmd_vel                      # twist_mux INPUT, TwistStamped; verified on the robot 9 Nov (never platform/cmd_vel)
+      cmd_frame_id: ''                                       # header.frame_id of TwistStamped commands; TODO VERIFY on the robot
+      odom_topic: /r100_0135/platform/odom/filtered          # EKF wheel odometry + IMU, nav_msgs/Odometry; verified 9 Nov
+      estop_topic: /r100_0135/platform/emergency_stop        # e-stop Bool, best-effort QoS; verified 9 Nov (behaviour still to check)
+      wifi_topic: /r100_0135/platform/wifi_connected         # Wi-Fi Bool, candidate SR-5 input; verified 9 Nov (appears late after bringup)
