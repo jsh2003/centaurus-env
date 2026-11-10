@@ -1,0 +1,11 @@
+# ComputeArmGoal — task_server -> arm_interface (centaurus_arm). SD5.2 / SD5.4, FR-3, FR-6, FR-7.
+# Server: /centaurus/arm/compute_arm_goal (config key centaurus.compute_arm_goal_service).
+# Inverse kinematics lives only in centaurus_arm (MoveIt GetPositionIK or the numeric fallback).
+# The caller transforms the target with the MEASURED base pose before calling (FR-7).
+# ---------------------------------------------------------------- Request
+geometry_msgs/PoseStamped target  # end-effector target; header.frame_id = arm base frame (config arm.base_frame); tool axis = local +z
+---
+# ---------------------------------------------------------------- Response
+bool success                      # true if a joint solution within joint limits and without platform/plate collision exists
+string reason                     # reason if no solution, e.g. 'IK failed: target 0.95 m from arm base > reach 0.90 m'
+float64[] joint_positions         # 7 joint angles [rad], joint order joint_1..joint_7; empty when success is false

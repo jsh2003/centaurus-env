@@ -1,0 +1,22 @@
+# MoveBase — task_server -> base_interface (centaurus_base). SD5.3, FR-4, SR-3, SR-5, SR-6.
+# Server: /centaurus/base/move_base (config key centaurus.move_base_action).
+# base_interface is the ONLY node that publishes base velocities. It refuses to start unless the arm
+# reports in_transport_posture (SR-6) and zeroes the velocity within 1 s on cancel (FR-8).
+# ---------------------------------------------------------------- Goal
+string frame_id                   # frame of the goal; must be the task frame name (config centaurus.task_frame_id)
+float64 x                         # base reference point goal x [m] in frame_id
+float64 y                         # base reference point goal y [m] in frame_id
+float64 yaw                       # base heading goal [rad] in frame_id, any value (wrapped to (-pi, pi] internally)
+---
+# ---------------------------------------------------------------- Result
+bool success                      # true only if the base stopped within the tolerance (10 cm and 5 deg, FR-4)
+string reason                     # reason for refusal/failure, e.g. 'time limit 42.0 s exceeded'; empty on success
+float64 final_x                   # measured base x where the base stopped [m] in frame_id (from PoseSource, used for FR-7)
+float64 final_y                   # measured base y where the base stopped [m] in frame_id
+float64 final_yaw                 # measured base heading where the base stopped [rad] in frame_id
+float64 error_m                   # remaining position error at the stop [m]
+float64 error_deg                 # remaining heading error at the stop [deg]
+---
+# ---------------------------------------------------------------- Feedback
+float64 remaining_distance_m      # current distance to the goal [m]
+float64 remaining_angle_deg       # current absolute heading error [deg]
