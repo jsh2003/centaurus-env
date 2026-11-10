@@ -18,6 +18,12 @@ L1 TDD tests for centaurus_coordinator.core.safety_supervisor (SD5.5, SR-4, SR-5
 TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
 green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
 and strict=True fails until the owner removes the marker (red -> green -> refactor).
+
+Called by: pytest (colcon test). Calls: centaurus_coordinator.core.safety_supervisor.
+Units and frames: status ages [s].
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+
+Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 """
 
 from centaurus_coordinator.core.result import Ok, Refused

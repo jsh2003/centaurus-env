@@ -46,6 +46,8 @@ Node interfaces (names are parameters from the target YAML; never hard-coded):
                    QoS reliable, depth 10
 
 Deliberately NOT done here: no trajectories, no velocities, no IK (motion layers), no Nav2/AMCL.
+
+Units and frames: targets in the task frame [m]; rates [Hz]; timeouts [s].
 """
 
 from centaurus_coordinator.core.clients import (ArmClient, ArmSnapshot, BaseClient, BaseSnapshot,

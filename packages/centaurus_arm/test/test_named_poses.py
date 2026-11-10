@@ -16,6 +16,11 @@
 L1 TDD tests for centaurus_arm.core.named_poses (SD5.2, SR-6, VR-1).
 
 xfail(raises=NotImplementedError, strict=True) until implemented (see test_limits.py docstring).
+
+Owner role: arm motion layer (Lartey) (module under test), reviewed by verification (Rico).
+Called by: pytest (colcon test). Calls: centaurus_arm.core.named_poses.
+Units and frames: joint angles [rad].
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
 """
 
 import math

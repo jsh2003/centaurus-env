@@ -19,6 +19,13 @@ TDD: written before the implementation. xfail(raises=NotImplementedError, strict
 green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
 and strict=True fails until the owner removes the marker (red -> green -> refactor).
 Edge cases: angle wrap at +-pi (half-open interval), errors across +-pi.
+
+Called by: pytest (colcon test). Calls: centaurus_base.core.geometry.
+Units and frames: m, rad; world frame vs body frame.
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+
+Owner role: base motion layer (Lartey; system identification with Hof) (module under test),
+    reviewed by verification (Rico).
 """
 
 import math

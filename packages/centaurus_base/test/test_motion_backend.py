@@ -19,6 +19,13 @@ TDD: written before the implementation. xfail(raises=NotImplementedError, strict
 green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
 and strict=True fails until the owner removes the marker (red -> green -> refactor). Uses the
 RecordingPublisher double instead of a ROS publisher (constructor injection).
+
+Called by: pytest (colcon test). Calls: centaurus_base.motion_backend (CmdVelBackend).
+Units and frames: m, rad, m/s, rad/s.
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+
+Owner role: base motion layer (Lartey; system identification with Hof) (module under test),
+    reviewed by verification (Rico).
 """
 
 import math

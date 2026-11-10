@@ -17,6 +17,12 @@ Self-tests of the L1 doubles of centaurus_coordinator (implemented, must pass, n
 
 File name *_test.py on purpose: test_*.py files hold the TDD logic tests (xfail until implemented).
 Also checks the implemented data part of the state machine (the agreed TRANSITIONS table).
+
+Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
+Requirements: VR-1 (test infrastructure), FR-7 / SR-4 (transition table).
+Called by: pytest (colcon test). Calls: test/doubles.py, centaurus_coordinator.core.state_machine.
+Units and frames: m, rad in the task frame.
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
 """
 
 from centaurus_coordinator.core.clients import ArmClient, BaseClient, StepStatus

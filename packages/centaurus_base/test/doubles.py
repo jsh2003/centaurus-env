@@ -25,6 +25,9 @@ Called by: test/conftest.py and all centaurus_base tests.
 Calls: centaurus_base.pose_source, centaurus_base.motion_backend, centaurus_base.core.*.
 
 Deliberately NOT done here: no control law, no physics (L2 uses centaurus_tests FakeOdometry).
+
+Owner role: base motion layer (Lartey; system identification with Hof).
+Units and frames: m, rad, m/s, rad/s; time in s (FakeClock).
 """
 
 from centaurus_base.core.controller import Twist2D, ZERO_TWIST

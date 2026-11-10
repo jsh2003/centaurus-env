@@ -24,6 +24,11 @@ process that still runs DDS threads from the node tests (fork after threads can 
 
 Deliberately NOT done here: no node or stub construction — stubs are called inside the tests so
 NotImplementedError becomes an xfail, not a fixture error.
+
+Owner role: base motion layer (Lartey; system identification with Hof).
+Called by: pytest (colcon test). Calls: test/doubles.py, centaurus_tests.doubles.harness,
+    multiprocessing.
+Units and frames: m/s, rad/s, m, deg, s (values of common.yaml).
 """
 
 import multiprocessing

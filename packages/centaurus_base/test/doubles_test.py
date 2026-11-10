@@ -16,6 +16,12 @@
 Self-tests of the L1 doubles of centaurus_base (implemented, must pass — no xfail) (SD5.3).
 
 File name *_test.py on purpose: test_*.py files hold the TDD logic tests (xfail until implemented).
+
+Owner role: base motion layer (Lartey; system identification with Hof) (module under test),
+    reviewed by verification (Rico).
+Called by: pytest (colcon test). Calls: test/doubles.py, centaurus_base.motion_backend.
+Units and frames: none (no physical quantities in this file).
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
 """
 
 from centaurus_base.core.controller import Twist2D, ZERO_TWIST

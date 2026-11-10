@@ -23,6 +23,9 @@ centaurus_tests.doubles.
 Called by: code that imports centaurus_tests.mocks.mock_arm_server.
 Calls: centaurus_tests.doubles.mock_arm_server.
 Deliberately NOT done here: any logic.
+
+Owner role: verification (Rico).
+Units and frames: none (no physical quantities in this file).
 """
 
 from centaurus_tests.doubles.mock_arm_server import main, MockArmServer

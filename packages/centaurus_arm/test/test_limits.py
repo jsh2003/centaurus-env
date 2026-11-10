@@ -19,6 +19,12 @@ Written before the implementation. xfail(raises=NotImplementedError, strict=True
 stub raises NotImplementedError; a wrong implementation fails (AssertionError); a correct one
 XPASSes and strict=True fails the run until the owner removes the marker (red -> green ->
 refactor).
+
+Called by: pytest (colcon test). Calls: centaurus_arm.core.limits.
+Units and frames: durations [s], joint angles [rad].
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+
+Owner role: arm motion layer (Lartey) (module under test), reviewed by verification (Rico).
 """
 
 import math

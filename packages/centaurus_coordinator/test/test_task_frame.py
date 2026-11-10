@@ -18,6 +18,12 @@ L1 TDD tests for centaurus_coordinator.core.task_frame (SD5.4).
 TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
 green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
 and strict=True fails until the owner removes the marker (red -> green -> refactor).
+
+Called by: pytest (colcon test). Calls: centaurus_coordinator.core.task_frame.
+Units and frames: m, rad; odometry frame and task frame.
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+
+Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 """
 
 import math

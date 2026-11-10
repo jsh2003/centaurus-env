@@ -33,6 +33,9 @@ Writes:
 Deliberately NOT done here:
     Not collected by colcon test (pytest testpaths = test). No external measurement — on hardware
     the script pauses and asks the operator to type the externally measured error (CLAUDE.md §6).
+
+Called by: a human via ros2 run. Calls: centaurus_tests.report and ROS action clients.
+Units and frames: m, deg, s; CSV columns carry the unit suffix (_m, _deg, _s).
 """
 
 from centaurus_tests.report import ScenarioReport

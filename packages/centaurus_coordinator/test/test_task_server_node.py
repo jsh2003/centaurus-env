@@ -20,6 +20,12 @@ Requirements: FR-7 (step order), FR-8 (status >= 1 Hz in every state, cancel sto
 Runs in-process with centaurus_tests.doubles (RosHarness, MockArmServer, MockBaseServer) and unique
 names. The node is created inside each test so the stub's NotImplementedError makes it xfail.
 xfail(raises=NotImplementedError, strict=True) until implemented (red -> green -> refactor).
+
+Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
+Called by: pytest (colcon test). Calls: centaurus_coordinator.task_server_node,
+    centaurus_tests.doubles.
+Units and frames: m in the task frame; rates [Hz]; wall-clock waits [s].
+Deliberately NOT done here: no robot, no simulator, no launch files (in-process doubles only).
 """
 
 import time

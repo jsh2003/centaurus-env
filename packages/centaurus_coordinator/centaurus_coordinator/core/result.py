@@ -27,6 +27,8 @@ data type, not logic, and therefore implemented.
 
 Deliberately NOT done here: no logging, no ROS message conversion (the node maps Refused.reason to
 the 'reason' field of ExecuteTask).
+
+Units and frames: none (no physical quantities in this file).
 """
 
 from dataclasses import dataclass

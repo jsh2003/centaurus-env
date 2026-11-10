@@ -12,7 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Setup script of centaurus_base (SD5.3): base motion layer."""
+"""
+Setup script of centaurus_base (SD5.3): base motion layer.
+
+Owner role: base motion layer (Lartey; system identification with Hof).
+Called by: colcon / setuptools (build). Calls: setuptools.
+Units and frames: none (no physical quantities in this file).
+Deliberately NOT done here: no build logic beyond packaging and console scripts.
+"""
 
 from setuptools import find_packages, setup
 

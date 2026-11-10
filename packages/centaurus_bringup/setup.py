@@ -12,7 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Setup script of centaurus_bringup (SD5.1 / D4): launch file, parameter files, RViz config."""
+"""
+Setup script of centaurus_bringup (SD5.1 / D4): launch file, parameter files, RViz config.
+
+Owner role: bringup / common ROS 2 environment (Hof; Lartey for the Digital Twin).
+Called by: colcon / setuptools (build). Calls: setuptools.
+Units and frames: none (no physical quantities in this file).
+Deliberately NOT done here: no build logic beyond packaging and console scripts.
+"""
 
 from glob import glob
 

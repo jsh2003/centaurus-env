@@ -19,6 +19,13 @@ TDD: written before the implementation. xfail(raises=NotImplementedError, strict
 green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
 and strict=True fails until the owner removes the marker (red -> green -> refactor).
 Edge cases: no input yet, stale odometry, timeout boundary, latch until reset.
+
+Called by: pytest (colcon test). Calls: centaurus_base.core.watchdog.
+Units and frames: seconds on the FakeClock.
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+
+Owner role: base motion layer (Lartey; system identification with Hof) (module under test),
+    reviewed by verification (Rico).
 """
 
 from centaurus_base.core.watchdog import Watchdog, WatchdogConfig

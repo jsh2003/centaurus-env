@@ -27,6 +27,9 @@ process that still runs DDS threads from the node tests (fork after threads can 
 
 Deliberately NOT done here: no node construction — nodes under test are created inside the test
 body so a NotImplementedError of a stub becomes an xfail instead of a fixture error.
+
+Owner role: arm motion layer (Lartey).
+Units and frames: joint angles [rad], durations [s].
 """
 
 import multiprocessing

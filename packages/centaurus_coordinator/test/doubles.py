@@ -27,6 +27,9 @@ Called by: test/conftest.py and all centaurus_coordinator L1 tests.
 Calls: centaurus_coordinator.core.clients, centaurus_coordinator.core.task_frame.
 
 Deliberately NOT done here: no robot behaviour beyond the scripts, no ROS.
+
+Owner role: coordinator / sequencer (Hof).
+Units and frames: m, rad (task frame), joint angles [rad], time [s] (FakeClock).
 """
 
 from centaurus_coordinator.core.clients import (ArmClient, ArmSnapshot, BaseClient, BaseSnapshot,

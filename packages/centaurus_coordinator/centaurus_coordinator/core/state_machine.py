@@ -35,6 +35,8 @@ Called by: centaurus_coordinator.core.task_runner, task_server_node (status).
 Calls: nothing.
 
 Deliberately NOT done here: no robot calls, no timing (task_runner), no ROS.
+
+Units and frames: none (no physical quantities in this file).
 """
 
 from dataclasses import dataclass

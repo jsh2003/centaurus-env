@@ -19,6 +19,12 @@ TDD: written before the implementation. Marked xfail(raises=NotImplementedError,
 today they fail with NotImplementedError (CI green); a wrong implementation fails with
 AssertionError (CI red); a correct implementation XPASSes, which strict=True turns into a failure
 until the owner removes the marker (red -> green -> refactor).
+
+Called by: pytest (colcon test). Calls: centaurus_tests.report.
+Units and frames: column names carry the unit suffix (_m, _s, _deg).
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+
+Owner role: verification (Rico) (module under test), reviewed by verification (Rico).
 """
 
 import csv

@@ -17,6 +17,11 @@ Self-tests of the L1 doubles of centaurus_arm (implemented, must pass — no xfa
 
 File name *_test.py (not test_*.py) on purpose: test_*.py files hold the TDD logic tests that are
 xfail until implemented; this file proves the doubles themselves work.
+
+Owner role: arm motion layer (Lartey) (module under test), reviewed by verification (Rico).
+Called by: pytest (colcon test). Calls: test/doubles.py, centaurus_arm.core.ik_backend.
+Units and frames: none (no physical quantities in this file).
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
 """
 
 from centaurus_arm.core.ik_backend import IkBackend, IkRequest, NumericIkBackend

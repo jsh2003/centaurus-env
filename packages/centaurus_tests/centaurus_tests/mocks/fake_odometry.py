@@ -23,6 +23,9 @@ centaurus_tests.doubles.
 Called by: code that imports centaurus_tests.mocks.fake_odometry.
 Calls: centaurus_tests.doubles.fake_odometry.
 Deliberately NOT done here: any logic.
+
+Owner role: verification (Rico).
+Units and frames: none (no physical quantities in this file).
 """
 
 from centaurus_tests.doubles.fake_odometry import FakeOdometry, main

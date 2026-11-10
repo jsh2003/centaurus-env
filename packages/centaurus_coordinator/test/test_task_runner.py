@@ -20,6 +20,12 @@ green while the stub raises; a wrong implementation fails (AssertionError); a co
 and strict=True fails until the owner removes the marker (red -> green -> refactor). The
 StubArmClient / StubBaseClient doubles replace the ROS clients (constructor injection) and the
 FakeClock drives time limits.
+
+Called by: pytest (colcon test). Calls: centaurus_coordinator.core.task_runner, test/doubles.py.
+Units and frames: m, rad in the task frame; time in s (FakeClock).
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+
+Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 """
 
 from centaurus_coordinator.core.safety_supervisor import SafetySupervisor

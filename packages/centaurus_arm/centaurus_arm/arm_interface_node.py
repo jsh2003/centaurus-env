@@ -46,6 +46,8 @@ Parameters read: arm.* and centaurus.* from common.yaml, <target>.yaml, named_po
 Deliberately NOT done here: no task sequencing (task_server), no frame transformation from the task
     frame (task_server sends targets already in arm.base_frame), no base commands, and no
     trajectories from MoveIt plans (the retired eps_mirror path).
+
+Units and frames: joint angles [rad], durations [s]; ComputeArmGoal targets in arm.base_frame [m].
 """
 
 from dataclasses import dataclass

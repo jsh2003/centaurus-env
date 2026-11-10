@@ -27,6 +27,8 @@ This is the only implemented module in centaurus_arm.core: it is a data type, no
 
 Deliberately NOT done here: no logging, no ROS message conversion (the node maps Refused.reason to
 the 'reason' field of MoveArm / ComputeArmGoal).
+
+Units and frames: none (no physical quantities in this file).
 """
 
 from dataclasses import dataclass

@@ -25,6 +25,9 @@ Called by: test/conftest.py fixtures, test_ik_backend.py, test_arm_interface_nod
 Calls: centaurus_arm.core.ik_backend, centaurus_arm.core.result.
 
 Deliberately NOT done here: no kinematics.
+
+Owner role: arm motion layer (Lartey).
+Units and frames: joint angles [rad]; IK requests in the arm base frame [m].
 """
 
 from collections import deque

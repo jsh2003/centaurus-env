@@ -19,6 +19,13 @@ TDD: written before the implementation. xfail(raises=NotImplementedError, strict
 green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
 and strict=True fails until the owner removes the marker (red -> green -> refactor).
 Edge cases: exact tolerance boundaries (10 cm, 5 deg) and heading across +-pi.
+
+Called by: pytest (colcon test). Calls: centaurus_base.core.goal_check.
+Units and frames: m, rad; tolerances in m and deg.
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+
+Owner role: base motion layer (Lartey; system identification with Hof) (module under test),
+    reviewed by verification (Rico).
 """
 
 import math

@@ -18,6 +18,11 @@ L2 TDD node tests: arm_interface against the fake trajectory controller (SD5.2, 
 Runs in-process with centaurus_tests.doubles.harness.RosHarness (no launch file, unique names per
 test). The node is created INSIDE each test so the stub's NotImplementedError makes the test xfail.
 xfail(raises=NotImplementedError, strict=True) until implemented (see test_limits.py docstring).
+
+Owner role: arm motion layer (Lartey) (module under test), reviewed by verification (Rico).
+Called by: pytest (colcon test). Calls: centaurus_arm.arm_interface_node, centaurus_tests.doubles.
+Units and frames: durations [s], joint angles [rad], wall-clock waits [s].
+Deliberately NOT done here: no robot, no simulator, no launch files (in-process doubles only).
 """
 
 import time

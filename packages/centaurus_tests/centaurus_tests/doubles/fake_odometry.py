@@ -41,6 +41,8 @@ Units: m, rad, s; pose in the fake 'odom' frame, velocities in the body frame (x
 Deliberately NOT done here:
     No slip, no noise, no acceleration limits, no command timeout. The sim-to-real gap is measured
     in centaurus_tests/sysid, not modelled here.
+
+Owner role: verification (Rico).
 """
 
 import math

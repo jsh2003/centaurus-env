@@ -19,6 +19,11 @@ The doubles are the only implemented logic in the SD5.1 skeleton, so they are te
 (no xfail). If one of these tests fails, the node tests of arm, base and coordinator cannot be
 trusted. Each test runs a double in an in-process RosHarness with unique names (no interference
 with other users on ROS_DOMAIN_ID 0).
+
+Owner role: verification (Rico) (module under test), reviewed by verification (Rico).
+Called by: pytest (colcon test). Calls: centaurus_tests.doubles.*, centaurus_tests.mocks.
+Units and frames: m, rad, m/s, joint angles [rad], wall-clock waits [s].
+Deliberately NOT done here: no robot, no simulator, no launch files (in-process doubles only).
 """
 
 import time

@@ -12,7 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Setup script of centaurus_coordinator (SD5.4, SD5.5): task coordinator."""
+"""
+Setup script of centaurus_coordinator (SD5.4, SD5.5): task coordinator.
+
+Owner role: coordinator / sequencer (Hof).
+Called by: colcon / setuptools (build). Calls: setuptools.
+Units and frames: none (no physical quantities in this file).
+Deliberately NOT done here: no build logic beyond packaging and console scripts.
+"""
 
 from setuptools import find_packages, setup
 

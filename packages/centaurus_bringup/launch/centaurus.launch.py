@@ -33,6 +33,9 @@ Calls: the three console scripts arm_interface, base_interface, task_server.
 Deliberately NOT done here: does NOT start Gazebo or the Clearpath stack (the sim keeps using
     eps_bringup/eps_sim.launch.py for now), does NOT start Nav2/AMCL (out of scope), never connects
     to the Kinova (eps_kinova.launch.py must not be run from here).
+
+Owner role: bringup / common ROS 2 environment (Hof; Lartey for the Digital Twin).
+Units and frames: none (no physical quantities in this file).
 """
 
 from launch import LaunchDescription

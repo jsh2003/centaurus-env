@@ -19,6 +19,12 @@ These tests check data and wiring that already exist in the skeleton, so they ar
 xfail): the parameter files must load as ROS 2 parameter files, sim and real must define the same
 keys (one launch parameter selects the target, FR-2), the hard limits must be the given values,
 the cmd_vel topic must be the twist_mux input, and the launch file must declare target and mount.
+
+Owner role: bringup / common ROS 2 environment (Hof; Lartey for the Digital Twin) (module under
+    test), reviewed by verification (Rico).
+Called by: pytest (colcon test). Calls: config/*.yaml, launch/centaurus.launch.py.
+Units and frames: as in the YAML files (m/s, s, m, deg).
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
 """
 
 from pathlib import Path

@@ -20,6 +20,9 @@ deadlock (observed on the VM as a 300 s hang). 'spawn' starts clean interpreters
 
 Called by: pytest. Calls: multiprocessing.
 Deliberately NOT done here: no fixtures (test_doubles.py defines its own ros fixture).
+
+Owner role: verification (Rico).
+Units and frames: none (no physical quantities in this file).
 """
 
 import multiprocessing

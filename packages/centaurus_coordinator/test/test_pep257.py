@@ -12,7 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Linter test: docstrings must follow PEP 257 as configured by ament_pep257 (DR-2)."""
+"""
+Linter test: docstrings must follow PEP 257 as configured by ament_pep257 (DR-2).
+
+Owner role: coordinator / sequencer (Hof).
+Called by: pytest (colcon test). Calls: ament_pep257 on this package.
+Units and frames: none (no physical quantities in this file).
+Deliberately NOT done here: no project-specific rules (configuration comes from ament).
+"""
 
 from ament_pep257.main import main
 import pytest

@@ -12,7 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Linter test: flake8 with the ament configuration must report no errors (DR-2)."""
+"""
+Linter test: flake8 with the ament configuration must report no errors (DR-2).
+
+Owner role: coordinator / sequencer (Hof).
+Called by: pytest (colcon test). Calls: ament_flake8 on this package.
+Units and frames: none (no physical quantities in this file).
+Deliberately NOT done here: no project-specific rules (configuration comes from ament).
+"""
 
 from ament_flake8.main import main_with_errors
 import pytest

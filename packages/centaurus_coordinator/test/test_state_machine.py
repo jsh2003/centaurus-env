@@ -18,6 +18,12 @@ L1 TDD tests for centaurus_coordinator.core.state_machine (SD5.5, FR-7, FR-8, SR
 TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
 green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
 and strict=True fails until the owner removes the marker (red -> green -> refactor).
+
+Called by: pytest (colcon test). Calls: centaurus_coordinator.core.state_machine.
+Units and frames: none (discrete states and events).
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+
+Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 """
 
 from centaurus_coordinator.core.state_machine import Event, State, TaskStateMachine

@@ -19,6 +19,12 @@ TDD: written before the implementation. xfail(raises=NotImplementedError, strict
 green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
 and strict=True fails until the owner removes the marker (red -> green -> refactor).
 Edge cases: height band boundaries, reach limit, degenerate approach direction, measured stop pose.
+
+Called by: pytest (colcon test). Calls: centaurus_coordinator.core.target_splitter.
+Units and frames: m, rad, deg; task frame and arm base frame.
+Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+
+Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 """
 
 import math

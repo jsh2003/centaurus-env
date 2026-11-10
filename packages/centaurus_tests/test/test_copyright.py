@@ -12,7 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Linter test: every source file must carry a copyright and license header (DR-2)."""
+"""
+Linter test: every source file must carry a copyright and license header (DR-2).
+
+Owner role: verification (Rico).
+Called by: pytest (colcon test). Calls: ament_copyright on this package.
+Units and frames: none (no physical quantities in this file).
+Deliberately NOT done here: no project-specific rules (configuration comes from ament).
+"""
 
 from ament_copyright.main import main
 import pytest

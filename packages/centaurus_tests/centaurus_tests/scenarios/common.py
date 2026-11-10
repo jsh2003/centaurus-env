@@ -20,6 +20,9 @@ Calls: argparse only.
 
 Deliberately NOT done here: no ROS calls. Scenario scripts are run by a human against a running
 system (`target:=sim` first, then `target:=real`, VR-1); they are NOT collected by colcon test.
+
+Owner role: verification (Rico).
+Units and frames: timeouts [s].
 """
 
 import argparse

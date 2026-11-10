@@ -20,6 +20,9 @@ processes, and forking a process that still runs threads (launch / rclpy imports
 
 Called by: pytest. Calls: multiprocessing.
 Deliberately NOT done here: no fixtures (the config tests need none).
+
+Owner role: bringup / common ROS 2 environment (Hof; Lartey for the Digital Twin).
+Units and frames: none (no physical quantities in this file).
 """
 
 import multiprocessing

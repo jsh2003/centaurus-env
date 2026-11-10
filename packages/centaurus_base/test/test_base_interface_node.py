@@ -21,6 +21,13 @@ Requirements: FR-4 (arrival 10 cm / 5 deg), FR-7 (measured stop pose), FR-8 (can
 Runs in-process with centaurus_tests.doubles (RosHarness, FakeOdometry, MockArmServer as the
 ArmStatus source, FakeEstop) and a test heartbeat publisher. The node is created inside each test.
 xfail(raises=NotImplementedError, strict=True) until implemented (red -> green -> refactor).
+
+Owner role: base motion layer (Lartey; system identification with Hof) (module under test),
+    reviewed by verification (Rico).
+Called by: pytest (colcon test). Calls: centaurus_base.base_interface_node,
+    centaurus_tests.doubles.
+Units and frames: m, rad, m/s, rad/s; wall-clock stop times [s]; goals in the task frame.
+Deliberately NOT done here: no robot, no simulator, no launch files (in-process doubles only).
 """
 
 import math

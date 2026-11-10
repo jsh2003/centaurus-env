@@ -42,6 +42,9 @@ Node interfaces:
 Deliberately NOT done here:
     No limit checks (the mock accepts 1 s moves; limit tests belong to centaurus_arm), no
     kinematics.
+
+Owner role: verification (Rico).
+Units and frames: joint angles [rad], durations [s] (wall clock).
 """
 
 import threading

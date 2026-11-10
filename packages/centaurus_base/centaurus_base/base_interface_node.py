@@ -50,6 +50,9 @@ Node interfaces (names are parameters, never hard-coded):
 
 Deliberately NOT done here: no target splitting or task sequencing (task_server), no arm
     commands, no Nav2/AMCL (out of scope), no localisation.
+
+Units and frames: m, rad, m/s, rad/s, s; MoveBase goals in the task frame, poses in the odometry
+    frame, commands in the body frame.
 """
 
 from dataclasses import dataclass

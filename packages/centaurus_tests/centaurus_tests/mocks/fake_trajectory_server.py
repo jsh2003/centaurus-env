@@ -23,6 +23,9 @@ import from centaurus_tests.doubles.
 Called by: code that imports centaurus_tests.mocks.fake_trajectory_server.
 Calls: centaurus_tests.doubles.fake_trajectory_server.
 Deliberately NOT done here: any logic.
+
+Owner role: verification (Rico).
+Units and frames: none (no physical quantities in this file).
 """
 
 from centaurus_tests.doubles.fake_trajectory_server import FakeTrajectoryServer, main

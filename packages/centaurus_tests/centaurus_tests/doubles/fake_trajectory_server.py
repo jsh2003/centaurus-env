@@ -38,6 +38,9 @@ Node interfaces (all names are parameters):
 
 Deliberately NOT done here:
     No interpolation, no tolerance checking, no physics. Reached positions jump to the last point.
+
+Owner role: verification (Rico).
+Units and frames: joint angles [rad], delay [s] (wall clock).
 """
 
 import threading

@@ -39,6 +39,9 @@ Node interfaces:
 
 Deliberately NOT done here:
     No control law, no watchdog, no SR-6 interlock (those are tested in centaurus_base).
+
+Owner role: verification (Rico).
+Units and frames: m, rad, s; poses in the frame of the MoveBase goal.
 """
 
 import math

@@ -32,6 +32,9 @@ Node interfaces (name is a parameter):
 
 Deliberately NOT done here:
     No latching, no hardware semantics beyond true = stop active.
+
+Owner role: verification (Rico).
+Units and frames: none (Bool state); publication rate [Hz].
 """
 
 import threading

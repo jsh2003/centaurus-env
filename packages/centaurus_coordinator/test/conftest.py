@@ -25,6 +25,11 @@ process that still runs DDS threads from the node tests (fork after threads can 
 
 Deliberately NOT done here: no construction of stubs under test (TaskRunner, nodes) — that happens
 inside the tests so NotImplementedError becomes an xfail.
+
+Owner role: coordinator / sequencer (Hof).
+Called by: pytest (colcon test). Calls: test/doubles.py, centaurus_tests.doubles.harness,
+    multiprocessing.
+Units and frames: m, rad, s, Hz (values of common.yaml).
 """
 
 import multiprocessing
