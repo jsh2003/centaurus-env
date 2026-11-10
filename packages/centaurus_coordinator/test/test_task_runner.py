@@ -114,7 +114,11 @@ def test_cancel_during_base_move_stops_both_and_requires_reset(fake_clock, split
 
 @tdd_red
 def test_base_time_limit_fails_task(fake_clock, splitter_config, runner_config):
-    """Fail (not STOP) and cancel the base when the base step exceeds its time limit."""
+    """
+    Fail (not STOP) and cancel the base when the base step exceeds its time limit.
+
+    Requirement: FR-7 (FAILED, no retry).
+    """
     base = StubBaseClient(fake_clock, polls_until_done=HANG)
     runner = make_runner(StubArmClient(fake_clock), base, splitter_config, runner_config,
                          fake_clock)
@@ -128,7 +132,11 @@ def test_base_time_limit_fails_task(fake_clock, splitter_config, runner_config):
 
 @tdd_red
 def test_ik_refusal_fails_with_reason(fake_clock, splitter_config, runner_config):
-    """Fail with the IK reason when the arm cannot reach from where the base stopped."""
+    """
+    Fail with the IK reason when the arm cannot reach from where the base stopped.
+
+    Requirement: FR-3, FR-7.
+    """
     arm = StubArmClient(fake_clock, ik_joints=None, ik_reason='no IK solution')
     runner = make_runner(arm, StubBaseClient(fake_clock), splitter_config, runner_config,
                          fake_clock)

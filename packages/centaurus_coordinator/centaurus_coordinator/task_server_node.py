@@ -86,24 +86,77 @@ class RosArmClient(ArmClient):
         raise NotImplementedError('SD5.5: RosArmClient.__init__')
 
     def move_named(self, name: str, duration_s: float) -> StepHandle:
-        """Send MoveArm(named_pose=name, duration_s) and return a handle wrapping the futures."""
+        """
+        Send MoveArm(named_pose=name, duration_s) and return a handle wrapping the futures.
+
+        Parameters
+        ----------
+        name
+            Named pose from named_poses.yaml, e.g. 'transport'.
+        duration_s
+            Movement duration [s]; must be >= arm.min_move_duration_s (8 s, SR-3).
+
+        Returns
+        -------
+        StepHandle
+            Handle of the started MoveArm step.
+
+        """
         # TODO(SD5.5): 1. send_goal_async; handle maps goal response + result to StepResult
         raise NotImplementedError('SD5.5: RosArmClient.move_named')
 
     def move_joints(self, joints: tuple[float, ...], duration_s: float) -> StepHandle:
-        """Send MoveArm(joint_positions=joints, duration_s) and return a handle."""
+        """
+        Send MoveArm(joint_positions=joints, duration_s) and return a handle.
+
+        Parameters
+        ----------
+        joints
+            7 joint angles [rad], joint order joint_1 .. joint_7.
+        duration_s
+            Movement duration [s]; must be >= arm.min_move_duration_s (8 s, SR-3).
+
+        Returns
+        -------
+        StepHandle
+            Handle of the started MoveArm step.
+
+        """
         # TODO(SD5.5): 1. as move_named with named_pose = ''
         raise NotImplementedError('SD5.5: RosArmClient.move_joints')
 
     def compute_arm_goal(self, position_m: tuple[float, float, float],
                          tool_axis: tuple[float, float, float]) -> StepHandle:
-        """Call ComputeArmGoal; the handle's payload is the joint tuple on success."""
+        """
+        Call ComputeArmGoal; the handle's payload is the joint tuple on success.
+
+        Parameters
+        ----------
+        position_m
+            Target end-effector position (x, y, z) [m] in the arm base frame.
+        tool_axis
+            Desired tool axis, unit vector, arm base frame.
+
+        Returns
+        -------
+        StepHandle
+            Handle of the started IK request; payload = joint tuple on success.
+
+        """
         # TODO(SD5.5): 1. PoseStamped in arm_base_frame, orientation with z axis = tool_axis
         # TODO(SD5.5): 2. call_async; handle maps the response to StepResult
         raise NotImplementedError('SD5.5: RosArmClient.compute_arm_goal')
 
     def snapshot(self) -> ArmSnapshot:
-        """Return the latest ArmStatus with its age (inf if none)."""
+        """
+        Return the latest ArmStatus with its age (inf if none).
+
+        Returns
+        -------
+        ArmSnapshot
+            Latest status snapshot including its age [s].
+
+        """
         # TODO(SD5.5): 1. build ArmSnapshot from the stored message and receive time
         raise NotImplementedError('SD5.5: RosArmClient.snapshot')
 
@@ -129,12 +182,35 @@ class RosBaseClient(BaseClient):
         raise NotImplementedError('SD5.5: RosBaseClient.__init__')
 
     def move_to(self, goal: Pose2D, frame_id: str) -> StepHandle:
-        """Send MoveBase(frame_id, x, y, yaw); payload = Pose2D(final_x, final_y, final_yaw)."""
+        """
+        Send MoveBase(frame_id, x, y, yaw); payload = Pose2D(final_x, final_y, final_yaw).
+
+        Parameters
+        ----------
+        goal
+            Base goal in the task frame [m, rad].
+        frame_id
+            Frame of the goal; must be the task frame name (centaurus.task_frame_id).
+
+        Returns
+        -------
+        StepHandle
+            Handle of the started MoveBase step; payload = measured stop Pose2D.
+
+        """
         # TODO(SD5.5): 1. send_goal_async; handle maps the result to StepResult
         raise NotImplementedError('SD5.5: RosBaseClient.move_to')
 
     def snapshot(self) -> BaseSnapshot:
-        """Return the latest BaseStatus with its age (inf if none)."""
+        """
+        Return the latest BaseStatus with its age (inf if none).
+
+        Returns
+        -------
+        BaseSnapshot
+            Latest status snapshot including its age [s].
+
+        """
         # TODO(SD5.5): 1. build BaseSnapshot from the stored message and receive time
         raise NotImplementedError('SD5.5: RosBaseClient.snapshot')
 
@@ -193,12 +269,38 @@ class TaskServerNode(Node):
         raise NotImplementedError('SD5.5: TaskServerNode._create_interfaces')
 
     def _on_execute_goal(self, goal: ExecuteTask.Goal) -> GoalResponse:
-        """Accept a goal only in IDLE without pending reset; else REJECT (reason logged)."""
+        """
+        Accept a goal only in IDLE without pending reset; else REJECT (reason logged).
+
+        Parameters
+        ----------
+        goal
+            Incoming ExecuteTask goal.
+
+        Returns
+        -------
+        GoalResponse
+            GoalResponse.ACCEPT in IDLE without pending reset, else REJECT.
+
+        """
         # TODO(SD5.5): 1. check frame_id == task frame name; supervisor.may_accept_task
         raise NotImplementedError('SD5.5: TaskServerNode._on_execute_goal')
 
     def _on_execute_cancel(self, goal_handle) -> CancelResponse:
-        """Cancel immediately: TaskRunner.cancel() in this callback (FR-8)."""
+        """
+        Cancel immediately: TaskRunner.cancel() in this callback (FR-8).
+
+        Parameters
+        ----------
+        goal_handle
+            rclpy ServerGoalHandle of the goal.
+
+        Returns
+        -------
+        CancelResponse
+            CancelResponse.ACCEPT.
+
+        """
         # TODO(SD5.5): 1. runner.cancel('operator cancel'); return CancelResponse.ACCEPT
         raise NotImplementedError('SD5.5: TaskServerNode._on_execute_cancel')
 
@@ -239,13 +341,36 @@ class TaskServerNode(Node):
 
     def _on_reset(self, request: Trigger.Request,
                   response: Trigger.Response) -> Trigger.Response:
-        """Operator reset (SR-4): success only from STOP with both robots standing still."""
+        """
+        Operator reset (SR-4): success only from STOP with both robots standing still.
+
+        Parameters
+        ----------
+        request
+            Incoming service request.
+        response
+            Response object to fill and return.
+
+        Returns
+        -------
+        Trigger.Response
+            The filled Trigger response (success, message).
+
+        """
         # TODO(SD5.5): 1. result = runner.reset(); response.success = result.ok; message = reason
         raise NotImplementedError('SD5.5: TaskServerNode._on_reset')
 
 
 def main(args: list[str] | None = None) -> None:
-    """Start task_server with a MultiThreadedExecutor (console script 'task_server')."""
+    """
+    Start task_server with a MultiThreadedExecutor (console script 'task_server').
+
+    Parameters
+    ----------
+    args
+        Command-line arguments passed to rclpy.init (None = sys.argv).
+
+    """
     rclpy.init(args=args)
     node = TaskServerNode()
     executor = MultiThreadedExecutor()

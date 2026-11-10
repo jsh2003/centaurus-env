@@ -60,7 +60,15 @@ class Twist2D:
     wz: float = 0.0
 
     def is_zero(self) -> bool:
-        """Return True if all three components are exactly 0.0."""
+        """
+        Return True if all three components are exactly 0.0.
+
+        Returns
+        -------
+        bool
+            True if vx, vy and wz are all exactly 0.0.
+
+        """
         return self.vx == 0.0 and self.vy == 0.0 and self.wz == 0.0
 
 

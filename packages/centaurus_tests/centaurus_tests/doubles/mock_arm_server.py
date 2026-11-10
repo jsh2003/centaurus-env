@@ -123,13 +123,39 @@ class MockArmServer(Node):
         self.create_timer(0.1, self.publish_status, callback_group=group)
 
     def _on_cancel(self, _goal_handle) -> CancelResponse:
-        """Accept and record every cancel request."""
+        """
+        Accept and record every cancel request.
+
+        Parameters
+        ----------
+        _goal_handle
+            rclpy ServerGoalHandle of the goal (unused).
+
+        Returns
+        -------
+        CancelResponse
+            CancelResponse.ACCEPT.
+
+        """
         self.cancel_requests += 1
         self.cancel_times.append(time.monotonic())
         return CancelResponse.ACCEPT
 
     def _execute(self, goal_handle) -> MoveArm.Result:
-        """Run one scripted move with progress feedback."""
+        """
+        Run one scripted move with progress feedback.
+
+        Parameters
+        ----------
+        goal_handle
+            rclpy ServerGoalHandle of the goal.
+
+        Returns
+        -------
+        MoveArm.Result
+            The action result (scripted outcome).
+
+        """
         goal = goal_handle.request
         self.move_goals.append(goal)
         with self._lock:
@@ -162,7 +188,22 @@ class MockArmServer(Node):
 
     def _on_ik(self, request: ComputeArmGoal.Request,
                response: ComputeArmGoal.Response) -> ComputeArmGoal.Response:
-        """Return the scripted IK solution or refusal."""
+        """
+        Return the scripted IK solution or refusal.
+
+        Parameters
+        ----------
+        request
+            Incoming service request.
+        response
+            Response object to fill and return.
+
+        Returns
+        -------
+        ComputeArmGoal.Response
+            The filled ComputeArmGoal response.
+
+        """
         self.ik_requests.append(request)
         if self.ik_joints:
             response.success = True
@@ -173,7 +214,15 @@ class MockArmServer(Node):
         return response
 
     def set_in_transport_posture(self, value: bool) -> None:
-        """Force the transport flag (e.g. to test the SR-6 interlock)."""
+        """
+        Force the transport flag (e.g. to test the SR-6 interlock).
+
+        Parameters
+        ----------
+        value
+            New value of the in_transport_posture flag.
+
+        """
         with self._lock:
             self.in_transport_posture = value
 
@@ -188,7 +237,15 @@ class MockArmServer(Node):
 
 
 def main(args: list[str] | None = None) -> None:
-    """Run the mock standalone (parameters via --ros-args)."""
+    """
+    Run the mock standalone (parameters via --ros-args).
+
+    Parameters
+    ----------
+    args
+        Command-line arguments passed to rclpy.init (None = sys.argv).
+
+    """
     rclpy.init(args=args)
     node = MockArmServer()
     try:

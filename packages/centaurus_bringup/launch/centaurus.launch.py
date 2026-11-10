@@ -44,7 +44,15 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description() -> LaunchDescription:
-    """Return the launch description with the three CENTAURUS nodes and optional RViz."""
+    """
+    Return the launch description with the three CENTAURUS nodes and optional RViz.
+
+    Returns
+    -------
+    LaunchDescription
+        LaunchDescription with the launch arguments and nodes.
+
+    """
     target = LaunchConfiguration('target')
     mount = LaunchConfiguration('mount')
     rviz = LaunchConfiguration('rviz')
@@ -57,6 +65,22 @@ def generate_launch_description() -> LaunchDescription:
     ]
 
     def centaurus_node(package: str, executable: str) -> Node:
+        """
+        Return a Node action for one CENTAURUS console script with the shared parameters.
+
+        Parameters
+        ----------
+        package
+            ROS package of the executable, e.g. 'centaurus_arm'.
+        executable
+            Console script name, also used as node name, e.g. 'arm_interface'.
+
+        Returns
+        -------
+        Node
+            launch_ros Node action with common.yaml, <target>.yaml, named_poses.yaml.
+
+        """
         return Node(package=package, executable=executable, name=executable,
                     parameters=parameters, output='screen', emulate_tty=True)
 

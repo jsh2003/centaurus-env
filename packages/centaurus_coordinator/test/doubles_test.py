@@ -37,13 +37,21 @@ def poll_until_done(handle, limit=10):
 
 
 def test_stubs_are_substitutable(fake_clock):
-    """Use the stubs wherever the ArmClient / BaseClient seams are expected."""
+    """
+    Use the stubs wherever the ArmClient / BaseClient seams are expected.
+
+    Requirement: VR-1 (L1 test doubles for the SD5.5 tests).
+    """
     assert isinstance(StubArmClient(fake_clock), ArmClient)
     assert isinstance(StubBaseClient(fake_clock), BaseClient)
 
 
 def test_stub_arm_transport_sets_flag_and_records(stub_arm):
-    """Set in_transport_posture after a successful 'transport' move and record the call."""
+    """
+    Set in_transport_posture after a successful 'transport' move and record the call.
+
+    Requirement: VR-1 (L1 test doubles for the SD5.5 tests).
+    """
     handle = stub_arm.move_named('transport', 10.0)
     assert handle.poll().status is StepStatus.PENDING
     assert stub_arm.snapshot().moving
@@ -55,7 +63,11 @@ def test_stub_arm_transport_sets_flag_and_records(stub_arm):
 
 
 def test_stub_arm_ik_and_failures(fake_clock):
-    """Return scripted IK joints or refusals, and scripted move failures."""
+    """
+    Return scripted IK joints or refusals, and scripted move failures.
+
+    Requirement: VR-1 (L1 test doubles for the SD5.5 tests).
+    """
     arm = StubArmClient(fake_clock, ik_joints=(0.2,) * 7)
     assert poll_until_done(arm.compute_arm_goal((0.4, 0, 0.1), (0, 0, -1))).payload == (0.2,) * 7
     refusing = StubArmClient(fake_clock, ik_joints=None, ik_reason='no solution',
@@ -66,7 +78,11 @@ def test_stub_arm_ik_and_failures(fake_clock):
 
 
 def test_stub_base_stop_offset_hang_and_cancel(fake_clock):
-    """Report goal + stop_offset as the measured pose; hang forever; record cancel."""
+    """
+    Report goal + stop_offset as the measured pose; hang forever; record cancel.
+
+    Requirement: VR-1 (stub for the FR-7 measured-pose tests).
+    """
     base = StubBaseClient(fake_clock, stop_offset=(0.03, -0.02, 0.01))
     result = poll_until_done(base.move_to(Pose2D(1.0, 0.5, 0.2), 'centaurus_task'))
     assert result.status is StepStatus.SUCCEEDED
@@ -82,7 +98,11 @@ def test_stub_base_stop_offset_hang_and_cancel(fake_clock):
 
 
 def test_stub_status_flags_are_scriptable(stub_arm, stub_base):
-    """Script e-stop, watchdog and status age (connection loss) in the snapshots."""
+    """
+    Script e-stop, watchdog and status age (connection loss) in the snapshots.
+
+    Requirement: VR-1 (L1 test doubles for the SD5.5 tests).
+    """
     stub_base.estop = True
     stub_base.watchdog_tripped = True
     stub_base.status_age_s = 2.5
@@ -93,7 +113,11 @@ def test_stub_status_flags_are_scriptable(stub_arm, stub_base):
 
 
 def test_transition_table_matches_agreed_state_machine():
-    """Contain exactly the agreed transitions (Intermediate Review slide 25, CLAUDE.md §5)."""
+    """
+    Contain exactly the agreed transitions (Intermediate Review slide 25, CLAUDE.md §5).
+
+    Requirement: FR-7, SR-4.
+    """
     expected = {'IDLE', 'VALIDATE', 'ARM_TRANSPORT', 'BASE_MOVE', 'ARM_REACH', 'DONE', 'FAILED',
                 'STOP'}
     assert {s.value for s in State} == expected

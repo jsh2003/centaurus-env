@@ -184,7 +184,20 @@ class ArmInterfaceNode(Node):
         raise NotImplementedError('SD5.2: ArmInterfaceNode._on_move_arm_goal')
 
     def _on_move_arm_cancel(self, goal_handle) -> CancelResponse:
-        """Accept cancel requests and cancel the controller goal immediately (FR-8)."""
+        """
+        Accept cancel requests and cancel the controller goal immediately (FR-8).
+
+        Parameters
+        ----------
+        goal_handle
+            rclpy ServerGoalHandle of the goal.
+
+        Returns
+        -------
+        CancelResponse
+            CancelResponse.ACCEPT.
+
+        """
         # TODO(SD5.2): 1. cancel the active FollowJointTrajectory goal (cancel_goal_async)
         # TODO(SD5.2): 2. return CancelResponse.ACCEPT
         raise NotImplementedError('SD5.2: ArmInterfaceNode._on_move_arm_cancel')
@@ -260,7 +273,15 @@ class ArmInterfaceNode(Node):
         raise NotImplementedError('SD5.2: ArmInterfaceNode._on_compute_arm_goal')
 
     def _on_joint_state(self, msg: JointState) -> None:
-        """Store the latest 7 arm joint angles (ordered by config.joint_names)."""
+        """
+        Store the latest 7 arm joint angles (ordered by config.joint_names).
+
+        Parameters
+        ----------
+        msg
+            Received message.
+
+        """
         # TODO(SD5.2): 1. pick positions by name (ignore other joints, e.g. wheels)
         # TODO(SD5.2): 2. store with the receive time; ignore messages missing an arm joint
         raise NotImplementedError('SD5.2: ArmInterfaceNode._on_joint_state')
@@ -274,7 +295,15 @@ class ArmInterfaceNode(Node):
 
 
 def main(args: list[str] | None = None) -> None:
-    """Start arm_interface with a MultiThreadedExecutor (console script 'arm_interface')."""
+    """
+    Start arm_interface with a MultiThreadedExecutor (console script 'arm_interface').
+
+    Parameters
+    ----------
+    args
+        Command-line arguments passed to rclpy.init (None = sys.argv).
+
+    """
     rclpy.init(args=args)
     node = ArmInterfaceNode()
     executor = MultiThreadedExecutor()

@@ -27,14 +27,22 @@ import pytest
 
 
 def test_fake_clock_advances():
-    """Advance the fake time only when asked."""
+    """
+    Advance the fake time only when asked.
+
+    Requirement: VR-1 (L1 test doubles for the SD5.3 tests).
+    """
     clock = FakeClock(10.0)
     assert clock() == 10.0
     assert clock.advance(0.25) == 10.25 and clock() == 10.25
 
 
 def test_fake_pose_source_is_a_pose_source_and_goes_stale(fake_clock):
-    """Implement PoseSource; the stamp stays fixed while the clock advances (stale odometry)."""
+    """
+    Implement PoseSource; the stamp stays fixed while the clock advances (stale odometry).
+
+    Requirement: VR-1 (L1 test doubles for the SD5.3 tests).
+    """
     source = FakePoseSource(fake_clock)
     assert isinstance(source, PoseSource)
     assert source.latest() is None
@@ -48,7 +56,11 @@ def test_fake_pose_source_is_a_pose_source_and_goes_stale(fake_clock):
 
 
 def test_recording_backend_records_and_reports_zero(fake_pose_source):
-    """Record goals, updates and stops; stop() sends a zero command."""
+    """
+    Record goals, updates and stops; stop() sends a zero command.
+
+    Requirement: VR-1 (L1 test doubles for the SD5.3 tests).
+    """
     backend = RecordingMotionBackend()
     assert isinstance(backend, MotionBackend)
     fake_pose_source.set_pose(0.0, 0.0, 0.0)
@@ -63,7 +75,11 @@ def test_recording_backend_records_and_reports_zero(fake_pose_source):
 
 
 def test_recording_backend_scripted_arrival(fake_pose_source):
-    """Return the scripted ARRIVED status once and send zero."""
+    """
+    Return the scripted ARRIVED status once and send zero.
+
+    Requirement: VR-1 (L1 test doubles for the SD5.3 tests).
+    """
     backend = RecordingMotionBackend(status=BackendStatus.ARRIVED)
     fake_pose_source.set_pose(0.0, 0.0, 0.0)
     backend.start(Pose2D(0.0, 0.0, 0.0))
@@ -72,7 +88,11 @@ def test_recording_backend_scripted_arrival(fake_pose_source):
 
 
 def test_recording_publisher_records():
-    """Record every command passed to the publisher."""
+    """
+    Record every command passed to the publisher.
+
+    Requirement: VR-1 (L1 test doubles for the SD5.3 tests).
+    """
     publisher = RecordingPublisher()
     publisher(Twist2D(0.1, 0.0, 0.0))
     publisher(ZERO_TWIST)
@@ -80,17 +100,29 @@ def test_recording_publisher_records():
 
 
 def test_cmd_vel_backend_accepts_injected_publisher(recording_publisher, gains, limits, tolerance):
-    """Construct the real backend with the recording publisher (constructor injection)."""
+    """
+    Construct the real backend with the recording publisher (constructor injection).
+
+    Requirement: VR-1 (L1 test doubles for the SD5.3 tests).
+    """
     backend = CmdVelBackend(recording_publisher, gains, limits, tolerance)
     assert isinstance(backend, MotionBackend) and backend.goal is None
 
 
 def test_nav2_backend_is_refused():
-    """Refuse the Nav2 backend: Nav2 is out of scope (§6.3)."""
+    """
+    Refuse the Nav2 backend: Nav2 is out of scope (§6.3).
+
+    Requirement: Specification §6.3 (Nav2 out of scope).
+    """
     with pytest.raises(NotImplementedError, match='out of scope'):
         Nav2Backend()
 
 
 def test_twist_zero_flag():
-    """Report is_zero only for the all-zero command."""
+    """
+    Report is_zero only for the all-zero command.
+
+    Requirement: VR-1 (L1 test doubles for the SD5.3 tests).
+    """
     assert ZERO_TWIST.is_zero() and not Twist2D(0.0, 0.0, 0.01).is_zero()

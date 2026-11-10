@@ -30,13 +30,21 @@ tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
 
 @tdd_red
 def test_valid_sim_config_accepted(valid_params):
-    """Accept a complete sim configuration (e-stop topic may be empty in sim)."""
+    """
+    Accept a complete sim configuration (e-stop topic may be empty in sim).
+
+    Requirement: FR-2.
+    """
     assert validate_config(valid_params, 'sim') == Ok(valid_params)
 
 
 @tdd_red
 def test_real_refuses_unverified_names(valid_params):
-    """Refuse target real while names are empty (TODO VERIFY), naming each key."""
+    """
+    Refuse target real while names are empty (TODO VERIFY), naming each key.
+
+    Requirement: FR-2.
+    """
     params = {**valid_params, 'arm.trajectory_action': '', 'arm.joint_prefix': ''}
     result = validate_config(params, 'real')
     assert isinstance(result, Refused)
@@ -62,7 +70,11 @@ def test_refuses_short_arm_duration(valid_params):
 
 @tdd_red
 def test_refuses_platform_cmd_vel(valid_params):
-    """Refuse a cmd_vel topic that bypasses twist_mux (.../platform/cmd_vel)."""
+    """
+    Refuse a cmd_vel topic that bypasses twist_mux (.../platform/cmd_vel).
+
+    Requirement: SR-5 (stop chain through twist_mux).
+    """
     params = {**valid_params, 'base.cmd_vel_topic': '/r100_0135/platform/cmd_vel'}
     result = validate_config(params, 'real')
     assert isinstance(result, Refused) and 'platform/cmd_vel' in result.reason
@@ -70,20 +82,32 @@ def test_refuses_platform_cmd_vel(valid_params):
 
 @tdd_red
 def test_refuses_placeholder_geometry(valid_params):
-    """Refuse 0.0 placeholders for URDF geometry (ridgeback_top_height_m, front_tip_offset_m)."""
+    """
+    Refuse 0.0 placeholders for URDF geometry (ridgeback_top_height_m, front_tip_offset_m).
+
+    Requirement: FR-3.
+    """
     result = validate_config({**valid_params, 'splitter.front_tip_offset_m': 0.0}, 'sim')
     assert isinstance(result, Refused) and 'splitter.front_tip_offset_m' in result.reason
 
 
 @tdd_red
 def test_refuses_unknown_target(valid_params):
-    """Refuse targets other than sim and real."""
+    """
+    Refuse targets other than sim and real.
+
+    Requirement: FR-2.
+    """
     assert isinstance(validate_config(valid_params, 'hardware'), Refused)
 
 
 @tdd_red
 def test_lists_every_problem(valid_params):
-    """Report all problems at once, one per line."""
+    """
+    Report all problems at once, one per line.
+
+    Requirement: FR-2.
+    """
     params = {**valid_params, 'base.odom_topic': '', 'base.max_angular_speed_radps': 0.5}
     result = validate_config(params, 'sim')
     assert len(result.reason.splitlines()) >= 2
@@ -91,6 +115,10 @@ def test_lists_every_problem(valid_params):
 
 @tdd_red
 def test_flatten_nested_yaml():
-    """Flatten nested YAML sections into dotted keys."""
+    """
+    Flatten nested YAML sections into dotted keys.
+
+    Requirement: FR-2.
+    """
     assert flatten({'base': {'odom_topic': '/odom', 'limits': {'v': 0.1}}}) == {
         'base.odom_topic': '/odom', 'base.limits.v': 0.1}

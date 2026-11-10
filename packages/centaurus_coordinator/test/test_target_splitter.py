@@ -51,7 +51,11 @@ def test_unreachable_target_refused_with_reason(splitter_config):
 
 @tdd_red
 def test_height_band_boundaries_inclusive(splitter_config):
-    """Accept targets exactly on z_min and z_max."""
+    """
+    Accept targets exactly on z_min and z_max.
+
+    Requirement: FR-3.
+    """
     for z in (0.20, 1.10):
         target = TaskTarget((2.0, 0.0, z), DOWN)
         assert check_reachability(target, splitter_config) == Ok(target)
@@ -59,7 +63,11 @@ def test_height_band_boundaries_inclusive(splitter_config):
 
 @tdd_red
 def test_reach_limit_refused(splitter_config):
-    """Refuse a configuration where stand-off and height exceed the 0.902 m reach."""
+    """
+    Refuse a configuration where stand-off and height exceed the 0.902 m reach.
+
+    Requirement: FR-3.
+    """
     far = splitter_config.__class__(**{**splitter_config.__dict__, 'standoff_m': 0.89})
     result = check_reachability(TaskTarget((2.0, 0.0, 1.0), DOWN), far)
     assert isinstance(result, Refused) and 'reach' in result.reason
@@ -67,14 +75,22 @@ def test_reach_limit_refused(splitter_config):
 
 @tdd_red
 def test_non_unit_tool_axis_refused(splitter_config):
-    """Refuse a tool axis that is not a unit vector."""
+    """
+    Refuse a tool axis that is not a unit vector.
+
+    Requirement: FR-3.
+    """
     assert isinstance(check_reachability(TaskTarget((2.0, 0.0, 0.5), (0.0, 0.0, -2.0)),
                                          splitter_config), Refused)
 
 
 @tdd_red
 def test_base_goal_straight_ahead(splitter_config):
-    """Stop d = 0.5 m before a target straight ahead, facing it (theta_B = 0)."""
+    """
+    Stop d = 0.5 m before a target straight ahead, facing it (theta_B = 0).
+
+    Requirement: FR-3.
+    """
     goal = compute_base_goal(TaskTarget((2.0, 0.0, 0.5), DOWN), START, splitter_config)
     assert goal.ok
     assert (goal.value.x, goal.value.y, goal.value.yaw) == pytest.approx((1.5, 0.0, 0.0))
@@ -82,7 +98,11 @@ def test_base_goal_straight_ahead(splitter_config):
 
 @tdd_red
 def test_base_goal_diagonal_with_arm_offset(splitter_config):
-    """Face the target and subtract the rotated arm-base offset on the plate."""
+    """
+    Face the target and subtract the rotated arm-base offset on the plate.
+
+    Requirement: FR-3.
+    """
     config = splitter_config.__class__(**{**splitter_config.__dict__, 'arm_base_x_m': 0.2})
     target = TaskTarget((-0.5 + 1.0, 1.0, 0.5), DOWN)
     goal = compute_base_goal(target, START, config)
@@ -95,7 +115,11 @@ def test_base_goal_diagonal_with_arm_offset(splitter_config):
 
 @tdd_red
 def test_degenerate_approach_refused():
-    """Refuse a target directly above the base start position (direction undefined)."""
+    """
+    Refuse a target directly above the base start position (direction undefined).
+
+    Requirement: FR-3.
+    """
     result = approach_direction(START, TaskTarget((-0.5, 0.0, 0.5), DOWN))
     assert isinstance(result, Refused)
 
@@ -113,7 +137,11 @@ def test_arm_target_uses_measured_stop_pose(splitter_config):
 
 @tdd_red
 def test_arm_target_rotates_with_base_heading(splitter_config):
-    """Express the target in the arm base frame of a base that stopped facing +y."""
+    """
+    Express the target in the arm base frame of a base that stopped facing +y.
+
+    Requirement: FR-7.
+    """
     target = TaskTarget((0.0, 1.0, 0.4), (1.0, 0.0, 0.0))
     position, axis = target_in_arm_base_frame(target, Pose2D(0.0, 0.5, math.pi / 2),
                                               splitter_config)
@@ -123,7 +151,11 @@ def test_arm_target_rotates_with_base_heading(splitter_config):
 
 @tdd_red
 def test_end_effector_error_estimate():
-    """Report position error in metres and tool-axis error in degrees."""
+    """
+    Report position error in metres and tool-axis error in degrees.
+
+    Requirement: VR-2 (logged self-estimate).
+    """
     target = TaskTarget((1.0, 0.0, 0.5), DOWN)
     tilted = (math.sin(math.radians(4.0)), 0.0, -math.cos(math.radians(4.0)))
     error_m, error_deg = end_effector_error((1.03, 0.04, 0.5), tilted, target)

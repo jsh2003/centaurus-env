@@ -47,14 +47,22 @@ def test_reports_arrival_only_within_10cm_5deg(tolerance):
 
 @tdd_red
 def test_heading_error_across_pi(tolerance):
-    """Arrive at goal yaw pi from yaw -pi + 4 deg (4 deg error, not 356 deg)."""
+    """
+    Arrive at goal yaw pi from yaw -pi + 4 deg (4 deg error, not 356 deg).
+
+    Requirement: FR-4.
+    """
     pose = Pose2D(0.0, 0.0, -math.pi + math.radians(4.0))
     assert is_goal_reached(pose, Pose2D(0.0, 0.0, math.pi), tolerance)
 
 
 @tdd_red
 def test_goal_error_values():
-    """Return the distance in metres and the absolute heading error in degrees."""
+    """
+    Return the distance in metres and the absolute heading error in degrees.
+
+    Requirement: FR-4.
+    """
     distance, heading = goal_error(Pose2D(0.3, 0.4, math.radians(-10.0)), GOAL)
     assert distance == pytest.approx(0.5)
     assert heading == pytest.approx(10.0)

@@ -50,7 +50,15 @@ class Ok:
 
     @property
     def ok(self) -> bool:
-        """Return True (lets callers write `if result.ok:` for both types)."""
+        """
+        Return True (lets callers write `if result.ok:` for both types).
+
+        Returns
+        -------
+        bool
+            The constant success flag of this result type.
+
+        """
         return True
 
 
@@ -71,7 +79,15 @@ class Refused:
 
     @property
     def ok(self) -> bool:
-        """Return False."""
+        """
+        Return False.
+
+        Returns
+        -------
+        bool
+            The constant success flag of this result type.
+
+        """
         return False
 
 

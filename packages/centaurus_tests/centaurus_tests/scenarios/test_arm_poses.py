@@ -68,7 +68,20 @@ def run_scenario(config: ScenarioConfig) -> ScenarioReport:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Parse arguments, run the scenario and return 0 if VR-2 is met, else 1."""
+    """
+    Parse arguments, run the scenario and return 0 if VR-2 is met, else 1.
+
+    Parameters
+    ----------
+    argv
+        Command-line arguments without the program name (None = sys.argv[1:]).
+
+    Returns
+    -------
+    int
+        Exit code: 0 on success (VR-2 met / finished), 1 otherwise.
+
+    """
     config = parse_args(
         'move the arm between named poses repeatedly',
         default_trials=10, argv=argv)

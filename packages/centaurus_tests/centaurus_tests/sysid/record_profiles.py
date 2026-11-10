@@ -96,7 +96,25 @@ def step_profile(axis: str, amplitude: float, hold_s: float = 5.0,
 
 
 def profile_set(name: str) -> list[ProfileSegment]:
-    """Return the complete segment list for 'S1', 'S2' or 'S4' (S3/S5 are manual procedures)."""
+    """
+    Return the complete segment list for 'S1', 'S2' or 'S4' (S3/S5 are manual procedures).
+
+    Parameters
+    ----------
+    name
+        'S1', 'S2' or 'S4'.
+
+    Returns
+    -------
+    list[ProfileSegment]
+        Segments of the profile in order.
+
+    Raises
+    ------
+    ValueError
+        For an unknown profile name.
+
+    """
     # TODO(SD5.3): 1. S1: step_profile for x, y at 0.05 and 0.1 m/s, yaw at 0.05 and 0.1 rad/s
     # TODO(SD5.3): 2. S2: pure x, pure y, pure yaw steps back to back
     # TODO(SD5.3): 3. S4: short 0.05 m/s pulses for latency measurement
@@ -104,7 +122,20 @@ def profile_set(name: str) -> list[ProfileSegment]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Publish the chosen profile at 50 Hz and return 0 when finished."""
+    """
+    Publish the chosen profile at 50 Hz and return 0 when finished.
+
+    Parameters
+    ----------
+    argv
+        Command-line arguments without the program name (None = sys.argv[1:]).
+
+    Returns
+    -------
+    int
+        Exit code: 0 on success (VR-2 met / finished), 1 otherwise.
+
+    """
     # TODO(SD5.3): 1. parse --target and --profile; load base.cmd_vel_topic from the bringup YAML
     # TODO(SD5.3): 2. print the ros2 bag record command the operator must start first
     # TODO(SD5.3): 3. publish segments at 50 Hz, always end with zero velocity (also on Ctrl-C)

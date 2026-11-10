@@ -46,14 +46,22 @@ def test_unreachable_target_refused_with_reason():
 
 @tdd_red
 def test_non_unit_tool_axis_refused():
-    """Refuse a tool axis that is not a unit vector."""
+    """
+    Refuse a tool axis that is not a unit vector.
+
+    Requirement: FR-3.
+    """
     result = make_backend().solve(IkRequest((0.4, 0.0, 0.3), (0.0, 0.0, -2.0)))
     assert isinstance(result, Refused)
 
 
 @tdd_red
 def test_reachable_target_round_trips_through_fk():
-    """Return 7 joints within limits whose forward kinematics hits the target (1 mm, 0.06 deg)."""
+    """
+    Return 7 joints within limits whose forward kinematics hits the target (1 mm, 0.06 deg).
+
+    Requirement: FR-3.
+    """
     backend = make_backend()
     target, axis = (0.45, 0.10, 0.30), (0.0, 0.0, -1.0)
     result = backend.solve(IkRequest(target, axis))
@@ -66,11 +74,19 @@ def test_reachable_target_round_trips_through_fk():
 
 @tdd_red
 def test_forward_kinematics_rejects_wrong_length():
-    """Raise ValueError for a joint vector with 6 entries."""
+    """
+    Raise ValueError for a joint vector with 6 entries.
+
+    Requirement: FR-3.
+    """
     with pytest.raises(ValueError):
         make_backend().forward_kinematics([0.0] * 6)
 
 
 def test_numeric_backend_name():
-    """Report the backend name used in logs (implemented property, no xfail)."""
+    """
+    Report the backend name used in logs (implemented property, no xfail).
+
+    Requirement: FR-6 (backend selection, MoveIt vs numeric).
+    """
     assert make_backend().name == 'numeric'

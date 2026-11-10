@@ -49,7 +49,11 @@ def value(parameter_value):
 
 @pytest.mark.parametrize('name', ['common.yaml', 'sim.yaml', 'real.yaml', 'named_poses.yaml'])
 def test_parameter_files_load(name):
-    """Load every config file as a ROS 2 parameter file."""
+    """
+    Load every config file as a ROS 2 parameter file.
+
+    Requirement: FR-2.
+    """
     assert load(name)
 
 
@@ -71,7 +75,11 @@ def test_hard_limits_have_the_given_values():
 @pytest.mark.parametrize('name, namespace', [('sim.yaml', '/r100_0000/'),
                                              ('real.yaml', '/r100_0135/')])
 def test_cmd_vel_is_twist_mux_input(name, namespace):
-    """Use <namespace>cmd_vel, never the twist_mux output .../platform/cmd_vel."""
+    """
+    Use <namespace>cmd_vel, never the twist_mux output .../platform/cmd_vel.
+
+    Requirement: SR-5 (stop chain through twist_mux).
+    """
     topic = value(load(name)['base.cmd_vel_topic'])
     assert topic == namespace + 'cmd_vel'
     assert not topic.endswith('platform/cmd_vel')
@@ -86,7 +94,11 @@ def test_named_poses_are_gated():
 
 
 def test_launch_declares_target_and_mount():
-    """Declare target (sim|real) and mount (attached|unattached) in centaurus.launch.py."""
+    """
+    Declare target (sim|real) and mount (attached|unattached) in centaurus.launch.py.
+
+    Requirement: FR-2.
+    """
     description = get_launch_description_from_python_launch_file(
         str(PKG / 'launch' / 'centaurus.launch.py'))
     assert isinstance(description, LaunchDescription)

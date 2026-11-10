@@ -89,7 +89,15 @@ class FakeEstop(Node):
 
 
 def main(args: list[str] | None = None) -> None:
-    """Run the fake e-stop standalone (parameters via --ros-args)."""
+    """
+    Run the fake e-stop standalone (parameters via --ros-args).
+
+    Parameters
+    ----------
+    args
+        Command-line arguments passed to rclpy.init (None = sys.argv).
+
+    """
     rclpy.init(args=args)
     node = FakeEstop()
     try:

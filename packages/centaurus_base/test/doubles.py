@@ -37,7 +37,15 @@ class FakeClock:
     """Controllable monotonic clock (seconds)."""
 
     def __init__(self, start_s: float = 1000.0) -> None:
-        """Start at start_s [s] (non-zero so 'never fed' differs from 'fed at 0')."""
+        """
+        Start at start_s [s] (non-zero so 'never fed' differs from 'fed at 0').
+
+        Parameters
+        ----------
+        start_s
+            Initial fake time [s]; non-zero so never fed differs from fed at 0.
+
+        """
         self.now_s = start_s
 
     def __call__(self) -> float:
@@ -45,7 +53,20 @@ class FakeClock:
         return self.now_s
 
     def advance(self, dt_s: float) -> float:
-        """Advance the time by dt_s [s] and return the new time."""
+        """
+        Advance the time by dt_s [s] and return the new time.
+
+        Parameters
+        ----------
+        dt_s
+            Time step [s] to advance.
+
+        Returns
+        -------
+        float
+            The new fake time [s].
+
+        """
         self.now_s += dt_s
         return self.now_s
 
@@ -54,13 +75,37 @@ class FakePoseSource(PoseSource):
     """PoseSource with scripted samples."""
 
     def __init__(self, clock: FakeClock | None = None, frame_id: str = 'odom') -> None:
-        """Create an empty source (latest() is None until set_pose is called)."""
+        """
+        Create an empty source (latest() is None until set_pose is called).
+
+        Parameters
+        ----------
+        clock
+            Shared FakeClock; None creates a new one.
+        frame_id
+            Frame id written into the samples.
+
+        """
         self.clock = clock or FakeClock()
         self.frame_id = frame_id
         self._sample: TimedPose | None = None
 
     def set_pose(self, x: float, y: float, yaw: float, stamp_s: float | None = None) -> None:
-        """Store a sample, stamped with the clock's time unless stamp_s is given."""
+        """
+        Store a sample, stamped with the clock's time unless stamp_s is given.
+
+        Parameters
+        ----------
+        x
+            New x position [m] in the fake odometry frame.
+        y
+            New y position [m] in the fake odometry frame.
+        yaw
+            New heading [rad].
+        stamp_s
+            Receive time [s]; None = the current clock time.
+
+        """
         stamp = self.clock() if stamp_s is None else stamp_s
         self._sample = TimedPose(Pose2D(x, y, yaw), stamp, self.frame_id)
 
@@ -69,7 +114,15 @@ class FakePoseSource(PoseSource):
         self._sample = None
 
     def latest(self) -> TimedPose | None:
-        """Return the stored sample (its stamp does not advance: it goes stale with the clock)."""
+        """
+        Return the stored sample (its stamp does not advance: it goes stale with the clock).
+
+        Returns
+        -------
+        TimedPose | None
+            Newest TimedPose, or None if no sample arrived yet.
+
+        """
         return self._sample
 
 
@@ -98,12 +151,35 @@ class RecordingMotionBackend(MotionBackend):
         self.active = False
 
     def start(self, goal: Pose2D) -> None:
-        """Record the goal and become active."""
+        """
+        Record the goal and become active.
+
+        Parameters
+        ----------
+        goal
+            Base goal in the same frame as the PoseSource poses [m, rad].
+
+        """
         self.goals.append(goal)
         self.active = True
 
     def update(self, pose: TimedPose, now_s: float) -> BackendUpdate:
-        """Record the call; return IDLE without a goal, else the scripted status."""
+        """
+        Record the call; return IDLE without a goal, else the scripted status.
+
+        Parameters
+        ----------
+        pose
+            Latest measured pose sample from the PoseSource.
+        now_s
+            Current time [s] (monotonic).
+
+        Returns
+        -------
+        BackendUpdate
+            Outcome of this control cycle.
+
+        """
         self.updates.append((pose, now_s))
         if not self.active:
             return BackendUpdate(BackendStatus.IDLE, ZERO_TWIST)
@@ -135,5 +211,13 @@ class RecordingPublisher:
         self.sent: list[Twist2D] = []
 
     def __call__(self, command: Twist2D) -> None:
-        """Record one command."""
+        """
+        Record one command.
+
+        Parameters
+        ----------
+        command
+            Command passed to the publish function.
+
+        """
         self.sent.append(command)

@@ -53,7 +53,24 @@ class ScenarioConfig:
 
 def parse_args(description: str, default_trials: int = 10,
                argv: list[str] | None = None) -> ScenarioConfig:
-    """Parse the common options and return a ScenarioConfig."""
+    """
+    Parse the common options and return a ScenarioConfig.
+
+    Parameters
+    ----------
+    description
+        Help text of the scenario.
+    default_trials
+        Default number of trials (VR-2: >= 10).
+    argv
+        Command-line arguments without the program name (None = sys.argv[1:]).
+
+    Returns
+    -------
+    ScenarioConfig
+        The parsed ScenarioConfig.
+
+    """
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument('--target', choices=['sim', 'real'], default='sim')
     parser.add_argument('--trials', type=int, default=default_trials)

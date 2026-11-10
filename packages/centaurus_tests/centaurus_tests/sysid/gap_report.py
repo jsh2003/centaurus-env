@@ -34,7 +34,22 @@ from centaurus_tests.sysid.analyse_steps import StepModel
 
 
 def compare_models(sim: StepModel, real: StepModel) -> dict[str, float]:
-    """Return relative differences {'gain_rel', 'tau_rel', 'dead_time_abs_s'} real vs sim."""
+    """
+    Return relative differences {'gain_rel', 'tau_rel', 'dead_time_abs_s'} real vs sim.
+
+    Parameters
+    ----------
+    sim
+        Model fitted from the Digital Twin recording.
+    real
+        Model fitted from the R100-0135 recording.
+
+    Returns
+    -------
+    dict[str, float]
+        Dict with gain_rel, tau_rel and dead_time_abs_s.
+
+    """
     # TODO(SD5.3): 1. gain_rel = (real.gain - sim.gain) / sim.gain
     # TODO(SD5.3): 2. tau_rel likewise; dead_time_abs_s = real - sim
     raise NotImplementedError('SD5.3: compare_models')
@@ -43,6 +58,18 @@ def compare_models(sim: StepModel, real: StepModel) -> dict[str, float]:
 def drift_per_metre(odom_distance_m: float, external_distance_m: float) -> float:
     """
     Return |odom - external| / external [m/m] for the S3 drift test.
+
+    Parameters
+    ----------
+    odom_distance_m
+        Distance driven according to odometry [m].
+    external_distance_m
+        Distance measured externally (floor marks / tape) [m].
+
+    Returns
+    -------
+    float
+        Odometry drift [m per m driven].
 
     Raises
     ------
@@ -56,7 +83,20 @@ def drift_per_metre(odom_distance_m: float, external_distance_m: float) -> float
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Write results/sysid/gap_report.md and return 0."""
+    """
+    Write results/sysid/gap_report.md and return 0.
+
+    Parameters
+    ----------
+    argv
+        Command-line arguments without the program name (None = sys.argv[1:]).
+
+    Returns
+    -------
+    int
+        Exit code: 0 on success (VR-2 met / finished), 1 otherwise.
+
+    """
     # TODO(SD5.3): 1. load both CSVs, fit with analyse_steps.fit_step
     # TODO(SD5.3): 2. compare per axis, add drift rows, write via ScenarioReport-like Markdown
     raise NotImplementedError('SD5.3: gap_report main')

@@ -207,12 +207,38 @@ class BaseInterfaceNode(Node):
         raise NotImplementedError('SD5.3: BaseInterfaceNode._create_interfaces')
 
     def _on_move_base_goal(self, goal: MoveBase.Goal) -> GoalResponse:
-        """Accept a goal unless another one is active; refusals with reasons go into the result."""
+        """
+        Accept a goal unless another one is active; refusals with reasons go into the result.
+
+        Parameters
+        ----------
+        goal
+            Incoming MoveBase goal.
+
+        Returns
+        -------
+        GoalResponse
+            GoalResponse.ACCEPT, or REJECT while another goal is active.
+
+        """
         # TODO(SD5.3): 1. REJECT while a goal is active; ACCEPT otherwise
         raise NotImplementedError('SD5.3: BaseInterfaceNode._on_move_base_goal')
 
     def _on_move_base_cancel(self, goal_handle) -> CancelResponse:
-        """Stop the base at once (zero velocity in this callback, FR-8); accept the cancel."""
+        """
+        Stop the base at once (zero velocity in this callback, FR-8); accept the cancel.
+
+        Parameters
+        ----------
+        goal_handle
+            rclpy ServerGoalHandle of the goal.
+
+        Returns
+        -------
+        CancelResponse
+            CancelResponse.ACCEPT.
+
+        """
         # TODO(SD5.3): 1. self._motion_backend.stop() — do not wait for the next control cycle
         # TODO(SD5.3): 2. return CancelResponse.ACCEPT
         raise NotImplementedError('SD5.3: BaseInterfaceNode._on_move_base_cancel')
@@ -252,28 +278,68 @@ class BaseInterfaceNode(Node):
         raise NotImplementedError('SD5.3: BaseInterfaceNode._control_step')
 
     def _publish_twist(self, command) -> None:
-        """Publish one Twist2D as TwistStamped (header.frame_id = cmd_frame_id) on cmd_vel."""
+        """
+        Publish one Twist2D as TwistStamped (header.frame_id = cmd_frame_id) on cmd_vel.
+
+        Parameters
+        ----------
+        command
+            Body-frame Twist2D to publish [m/s, rad/s].
+
+        """
         # TODO(SD5.3): 1. msg.twist.linear.x = vx, linear.y = vy, angular.z = wz; stamp = now
         raise NotImplementedError('SD5.3: BaseInterfaceNode._publish_twist')
 
     def _on_heartbeat(self, msg: Heartbeat) -> None:
-        """Feed the watchdog with the ARRIVAL time of the heartbeat (clocks may differ)."""
+        """
+        Feed the watchdog with the ARRIVAL time of the heartbeat (clocks may differ).
+
+        Parameters
+        ----------
+        msg
+            Received message.
+
+        """
         # TODO(SD5.3): 1. watchdog.feed_heartbeat(monotonic now); track seq gaps for the log
         raise NotImplementedError('SD5.3: BaseInterfaceNode._on_heartbeat')
 
     def _on_arm_status(self, msg: ArmStatus) -> None:
-        """Store the latest ArmStatus with its receive time (SR-6 interlock)."""
+        """
+        Store the latest ArmStatus with its receive time (SR-6 interlock).
+
+        Parameters
+        ----------
+        msg
+            Received message.
+
+        """
         # TODO(SD5.3): 1. store msg and monotonic receive time; stale (> 1 s) counts as not in
         #              transport posture
         raise NotImplementedError('SD5.3: BaseInterfaceNode._on_arm_status')
 
     def _on_estop(self, msg: Bool) -> None:
-        """Forward the e-stop state to the watchdog (true = stop)."""
+        """
+        Forward the e-stop state to the watchdog (true = stop).
+
+        Parameters
+        ----------
+        msg
+            Received message.
+
+        """
         # TODO(SD5.3): 1. watchdog.set_estop(msg.data); stop in the same callback if true
         raise NotImplementedError('SD5.3: BaseInterfaceNode._on_estop')
 
     def _on_wifi(self, msg: Bool) -> None:
-        """Forward the Wi-Fi state to the watchdog (false = link lost)."""
+        """
+        Forward the Wi-Fi state to the watchdog (false = link lost).
+
+        Parameters
+        ----------
+        msg
+            Received message.
+
+        """
         # TODO(SD5.3): 1. watchdog.set_link(msg.data)
         raise NotImplementedError('SD5.3: BaseInterfaceNode._on_wifi')
 
@@ -283,13 +349,29 @@ class BaseInterfaceNode(Node):
         raise NotImplementedError('SD5.3: BaseInterfaceNode._publish_status')
 
     def latest_pose(self) -> Pose2D | None:
-        """Return the latest measured pose (for tests and logging), or None."""
+        """
+        Return the latest measured pose (for tests and logging), or None.
+
+        Returns
+        -------
+        Pose2D | None
+            Latest measured Pose2D, or None if no odometry arrived yet.
+
+        """
         # TODO(SD5.3): 1. sample = self._pose_source.latest(); return sample.pose if sample
         raise NotImplementedError('SD5.3: BaseInterfaceNode.latest_pose')
 
 
 def main(args: list[str] | None = None) -> None:
-    """Start base_interface with a MultiThreadedExecutor (console script 'base_interface')."""
+    """
+    Start base_interface with a MultiThreadedExecutor (console script 'base_interface').
+
+    Parameters
+    ----------
+    args
+        Command-line arguments passed to rclpy.init (None = sys.argv).
+
+    """
     rclpy.init(args=args)
     node = BaseInterfaceNode()
     executor = MultiThreadedExecutor()

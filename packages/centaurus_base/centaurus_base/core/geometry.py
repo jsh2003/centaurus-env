@@ -143,6 +143,25 @@ def pose_error(pose: Pose2D, goal: Pose2D) -> tuple[float, float, float]:
 
 
 def yaw_from_quaternion(x: float, y: float, z: float, w: float) -> float:
-    """Return the yaw [rad] in (-pi, pi] of a quaternion (planar robot: roll and pitch ignored)."""
+    """
+    Return the yaw [rad] in (-pi, pi] of a quaternion (planar robot: roll and pitch ignored).
+
+    Parameters
+    ----------
+    x
+        Quaternion x component.
+    y
+        Quaternion y component.
+    z
+        Quaternion z component.
+    w
+        Quaternion w component.
+
+    Returns
+    -------
+    float
+        Yaw [rad] in (-pi, pi].
+
+    """
     # TODO(SD5.3): 1. return atan2(2 (w z + x y), 1 - 2 (y^2 + z^2))
     raise NotImplementedError('SD5.3: yaw_from_quaternion')

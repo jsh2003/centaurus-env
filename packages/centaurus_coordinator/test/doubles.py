@@ -40,7 +40,15 @@ class FakeClock:
     """Controllable monotonic clock (seconds)."""
 
     def __init__(self, start_s: float = 1000.0) -> None:
-        """Start at start_s [s]."""
+        """
+        Start at start_s [s].
+
+        Parameters
+        ----------
+        start_s
+            Initial fake time [s]; non-zero so never fed differs from fed at 0.
+
+        """
         self.now_s = start_s
 
     def __call__(self) -> float:
@@ -48,7 +56,20 @@ class FakeClock:
         return self.now_s
 
     def advance(self, dt_s: float) -> float:
-        """Advance by dt_s [s] and return the new time."""
+        """
+        Advance by dt_s [s] and return the new time.
+
+        Parameters
+        ----------
+        dt_s
+            Time step [s] to advance.
+
+        Returns
+        -------
+        float
+            The new fake time [s].
+
+        """
         self.now_s += dt_s
         return self.now_s
 
@@ -77,7 +98,15 @@ class StubStepHandle(StepHandle):
         self.cancelled = False
 
     def poll(self) -> StepResult:
-        """Return PENDING until done (or forever when hanging / cancelled), then the result."""
+        """
+        Return PENDING until done (or forever when hanging / cancelled), then the result.
+
+        Returns
+        -------
+        StepResult
+            Current StepResult (PENDING, SUCCEEDED or FAILED).
+
+        """
         self.polls += 1
         if self.cancelled:
             return StepResult(StepStatus.FAILED, 'cancelled')
@@ -94,7 +123,15 @@ class StubStepHandle(StepHandle):
 
     @property
     def done(self) -> bool:
-        """Return True once cancelled or once the scripted result has been returned."""
+        """
+        Return True once cancelled or once the scripted result has been returned.
+
+        Returns
+        -------
+        bool
+            True once cancelled or once the scripted result was returned.
+
+        """
         return self.cancelled or (self.polls_until_done != HANG
                                   and self.polls > self.polls_until_done)
 
@@ -144,23 +181,69 @@ class StubArmClient(ArmClient):
         return StepResult(StepStatus.SUCCEEDED)
 
     def move_named(self, name: str, duration_s: float) -> StepHandle:
-        """Record ('move_named', name, duration_s); success sets the transport flag."""
+        """
+        Record ('move_named', name, duration_s); success sets the transport flag.
+
+        Parameters
+        ----------
+        name
+            Named pose from named_poses.yaml, e.g. 'transport'.
+        duration_s
+            Movement duration [s]; must be >= arm.min_move_duration_s (8 s, SR-3).
+
+        Returns
+        -------
+        StepHandle
+            Handle of the started MoveArm step.
+
+        """
         self.calls.append(('move_named', name, duration_s))
         self.in_transport_posture = False
 
         def done():
+            """Set the transport flag once the move succeeded."""
             self.in_transport_posture = name == 'transport'
         return self._handle(self._move_result(), done)
 
     def move_joints(self, joints: tuple[float, ...], duration_s: float) -> StepHandle:
-        """Record ('move_joints', joints, duration_s)."""
+        """
+        Record ('move_joints', joints, duration_s).
+
+        Parameters
+        ----------
+        joints
+            7 joint angles [rad], joint order joint_1 .. joint_7.
+        duration_s
+            Movement duration [s]; must be >= arm.min_move_duration_s (8 s, SR-3).
+
+        Returns
+        -------
+        StepHandle
+            Handle of the started MoveArm step.
+
+        """
         self.calls.append(('move_joints', tuple(joints), duration_s))
         self.in_transport_posture = False
         return self._handle(self._move_result())
 
     def compute_arm_goal(self, position_m: tuple[float, float, float],
                          tool_axis: tuple[float, float, float]) -> StepHandle:
-        """Record ('compute_arm_goal', position_m, tool_axis); payload = ik_joints."""
+        """
+        Record ('compute_arm_goal', position_m, tool_axis); payload = ik_joints.
+
+        Parameters
+        ----------
+        position_m
+            Target end-effector position (x, y, z) [m] in the arm base frame.
+        tool_axis
+            Desired tool axis, unit vector, arm base frame.
+
+        Returns
+        -------
+        StepHandle
+            Handle of the started IK request; payload = joint tuple on success.
+
+        """
         self.calls.append(('compute_arm_goal', tuple(position_m), tuple(tool_axis)))
         if self.ik_joints is None:
             return self._handle(StepResult(StepStatus.FAILED, self.ik_reason), is_move=False)
@@ -168,7 +251,15 @@ class StubArmClient(ArmClient):
                             is_move=False)
 
     def snapshot(self) -> ArmSnapshot:
-        """Return the scripted ArmStatus snapshot."""
+        """
+        Return the scripted ArmStatus snapshot.
+
+        Returns
+        -------
+        ArmSnapshot
+            Latest status snapshot including its age [s].
+
+        """
         moving = any(h.is_move and not h.done for h in self.handles)
         return ArmSnapshot(self.in_transport_posture, moving, self.status_age_s)
 
@@ -208,7 +299,22 @@ class StubBaseClient(BaseClient):
         self.status_age_s = 0.0
 
     def move_to(self, goal: Pose2D, frame_id: str) -> StepHandle:
-        """Record ('move_to', goal, frame_id); payload = goal + stop_offset."""
+        """
+        Record ('move_to', goal, frame_id); payload = goal + stop_offset.
+
+        Parameters
+        ----------
+        goal
+            Base goal in the task frame [m, rad].
+        frame_id
+            Frame of the goal; must be the task frame name (centaurus.task_frame_id).
+
+        Returns
+        -------
+        StepHandle
+            Handle of the started MoveBase step; payload = measured stop Pose2D.
+
+        """
         self.calls.append(('move_to', goal, frame_id))
         dx, dy, dyaw = self.stop_offset
         stop = Pose2D(goal.x + dx, goal.y + dy, goal.yaw + dyaw)
@@ -221,7 +327,15 @@ class StubBaseClient(BaseClient):
         return handle
 
     def snapshot(self) -> BaseSnapshot:
-        """Return the scripted BaseStatus snapshot."""
+        """
+        Return the scripted BaseStatus snapshot.
+
+        Returns
+        -------
+        BaseSnapshot
+            Latest status snapshot including its age [s].
+
+        """
         moving = any(not h.done for h in self.handles)
         return BaseSnapshot(self.pose, moving, self.estop, self.watchdog_tripped,
                             self.status_age_s)

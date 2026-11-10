@@ -32,13 +32,21 @@ TRANSPORT = [0.0, -0.35, 3.14, -2.54, 0.0, -0.87, 1.57]
 
 @tdd_red
 def test_in_posture_when_equal():
-    """Report in transport posture when the joints equal the pose."""
+    """
+    Report in transport posture when the joints equal the pose.
+
+    Requirement: SR-6.
+    """
     assert is_in_transport_posture(TRANSPORT, TRANSPORT, 0.05)
 
 
 @tdd_red
 def test_tolerance_boundary_is_inclusive():
-    """Accept a deviation of exactly the tolerance, refuse slightly more."""
+    """
+    Accept a deviation of exactly the tolerance, refuse slightly more.
+
+    Requirement: SR-6.
+    """
     on_boundary = list(TRANSPORT)
     on_boundary[3] += 0.05
     assert is_in_transport_posture(on_boundary, TRANSPORT, 0.05 + 1e-12)
@@ -49,7 +57,11 @@ def test_tolerance_boundary_is_inclusive():
 
 @tdd_red
 def test_angle_wrap_at_pi():
-    """Treat pi - 0.01 and -pi + 0.01 as 0.02 rad apart (continuous joints)."""
+    """
+    Treat pi - 0.01 and -pi + 0.01 as 0.02 rad apart (continuous joints).
+
+    Requirement: SR-6.
+    """
     deviation = joint_deviation([math.pi - 0.01], [-math.pi + 0.01])
     assert deviation == [pytest.approx(0.02)]
     current = list(TRANSPORT)
@@ -68,13 +80,21 @@ def test_one_joint_out_of_tolerance_is_enough():
 
 @tdd_red
 def test_length_mismatch_raises():
-    """Raise ValueError when the joint vectors differ in length."""
+    """
+    Raise ValueError when the joint vectors differ in length.
+
+    Requirement: SR-6.
+    """
     with pytest.raises(ValueError):
         joint_deviation([0.0] * 6, [0.0] * 7)
 
 
 @tdd_red
 def test_negative_tolerance_raises():
-    """Raise ValueError for a negative tolerance."""
+    """
+    Raise ValueError for a negative tolerance.
+
+    Requirement: SR-6.
+    """
     with pytest.raises(ValueError):
         is_in_transport_posture(TRANSPORT, TRANSPORT, -0.1)

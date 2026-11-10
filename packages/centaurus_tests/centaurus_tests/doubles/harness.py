@@ -152,13 +152,39 @@ class RosHarness:
             pass
 
     def add(self, node: Node) -> Node:
-        """Add a node (created with context=self.context) to the executor and return it."""
+        """
+        Add a node (created with context=self.context) to the executor and return it.
+
+        Parameters
+        ----------
+        node
+            Node created with context=self.context.
+
+        Returns
+        -------
+        Node
+            The same node, for chaining.
+
+        """
         self.executor.add_node(node)
         self._nodes.append(node)
         return node
 
     def make_node(self, name: str) -> Node:
-        """Create, register and return a plain helper node (e.g. for test clients)."""
+        """
+        Create, register and return a plain helper node (e.g. for test clients).
+
+        Parameters
+        ----------
+        name
+            Node name.
+
+        Returns
+        -------
+        Node
+            The created and registered node.
+
+        """
         return self.add(Node(name, context=self.context))
 
     @staticmethod
@@ -227,5 +253,13 @@ class RosHarness:
         return self
 
     def __exit__(self, *exc: object) -> None:
-        """Shut down when leaving the with-statement."""
+        """
+        Shut down when leaving the with-statement.
+
+        Parameters
+        ----------
+        *exc
+            Exception type, value and traceback of the with-block (ignored).
+
+        """
         self.shutdown()

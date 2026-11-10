@@ -68,7 +68,15 @@ class IkBackend(ABC):
     @property
     @abstractmethod
     def name(self) -> str:
-        """Return a short backend name for logs, e.g. 'moveit' or 'numeric'."""
+        """
+        Return a short backend name for logs, e.g. 'moveit' or 'numeric'.
+
+        Returns
+        -------
+        str
+            Short backend name used in logs.
+
+        """
 
     @abstractmethod
     def solve(self, request: IkRequest) -> Result:
@@ -119,7 +127,15 @@ class NumericIkBackend(IkBackend):
 
     @property
     def name(self) -> str:
-        """Return 'numeric'."""
+        """
+        Return 'numeric'.
+
+        Returns
+        -------
+        str
+            Short backend name used in logs.
+
+        """
         return 'numeric'
 
     def solve(self, request: IkRequest) -> Result:

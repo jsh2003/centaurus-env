@@ -60,15 +60,44 @@ class FakeIkBackend(IkBackend):
 
     @property
     def name(self) -> str:
-        """Return 'fake'."""
+        """
+        Return 'fake'.
+
+        Returns
+        -------
+        str
+            Short backend name used in logs.
+
+        """
         return 'fake'
 
     def queue(self, *answers: Result) -> None:
-        """Queue answers returned (in order) before the default behaviour applies again."""
+        """
+        Queue answers returned (in order) before the default behaviour applies again.
+
+        Parameters
+        ----------
+        *answers
+            Results (Ok / Refused) returned in order by the next solve() calls.
+
+        """
         self._queue.extend(answers)
 
     def solve(self, request: IkRequest) -> Result:
-        """Record the request and return the next queued or the default answer."""
+        """
+        Record the request and return the next queued or the default answer.
+
+        Parameters
+        ----------
+        request
+            IK query in the arm base frame.
+
+        Returns
+        -------
+        Result
+            The next queued answer, or Ok(solution) / Refused(reason).
+
+        """
         self.requests.append(request)
         if self._queue:
             return self._queue.popleft()

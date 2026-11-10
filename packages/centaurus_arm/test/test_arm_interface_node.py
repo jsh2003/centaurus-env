@@ -143,5 +143,9 @@ def test_status_reports_transport_posture(ros, arm_params, fake_ik):
 
 
 def test_fake_controller_error_code_constant_exists():
-    """Guard the double's contract: SUCCESSFUL is 0 in control_msgs (implemented, no xfail)."""
+    """
+    Guard the double's contract: SUCCESSFUL is 0 in control_msgs (implemented, no xfail).
+
+    Requirement: FR-5 (contract of the fake controller).
+    """
     assert FollowJointTrajectory.Result.SUCCESSFUL == 0

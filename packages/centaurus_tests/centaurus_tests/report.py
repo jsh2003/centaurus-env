@@ -104,6 +104,11 @@ class ScenarioReport:
         """
         Return passed / total in 0.0 .. 1.0.
 
+        Returns
+        -------
+        float
+            Passed trials / all trials in 0.0 .. 1.0.
+
         Raises
         ------
         ValueError
@@ -115,7 +120,22 @@ class ScenarioReport:
         raise NotImplementedError('SD5.6: ScenarioReport.pass_rate')
 
     def meets_vr2(self, min_pass_rate: float = 0.8, min_trials: int = 10) -> bool:
-        """Return True if >= min_trials trials ran and the pass rate is >= min_pass_rate (VR-2)."""
+        """
+        Return True if >= min_trials trials ran and the pass rate is >= min_pass_rate (VR-2).
+
+        Parameters
+        ----------
+        min_pass_rate
+            Required pass rate in 0.0 .. 1.0 (VR-2: 0.8).
+        min_trials
+            Required number of trials (VR-2: 10).
+
+        Returns
+        -------
+        bool
+            True if VR-2 is met.
+
+        """
         # TODO(SD5.6): 1. return len(self.rows) >= min_trials and self.pass_rate() >= min_pass_rate
         raise NotImplementedError('SD5.6: ScenarioReport.meets_vr2')
 
@@ -124,6 +144,12 @@ class ScenarioReport:
         Write all rows to results_dir/name/<name>.csv and return the path.
 
         Columns: index, passed, then the union of all value keys in first-seen order.
+
+        Returns
+        -------
+        Path
+            Path of the written CSV file results_dir/name/<name>.csv.
+
         """
         # TODO(SD5.6): 1. mkdir results_dir/name (parents=True, exist_ok=True)
         # TODO(SD5.6): 2. collect column names in first-seen order
@@ -131,7 +157,15 @@ class ScenarioReport:
         raise NotImplementedError('SD5.6: ScenarioReport.write_csv')
 
     def write_markdown(self) -> Path:
-        """Write results_dir/name/<name>.md: settings, trials, pass rate, VR-2 verdict."""
+        """
+        Write results_dir/name/<name>.md: settings, trials, pass rate, VR-2 verdict.
+
+        Returns
+        -------
+        Path
+            Path of the written Markdown file.
+
+        """
         # TODO(SD5.6): 1. header '# <name>' + settings as a two-column table
         # TODO(SD5.6): 2. trial table with the same columns as the CSV
         # TODO(SD5.6): 3. line 'Pass rate: k/n (p %) - VR-2 met: yes/no'

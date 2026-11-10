@@ -32,7 +32,11 @@ tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
 
 @tdd_red
 def test_origin_is_front_tip_of_start_pose():
-    """Put the origin 0.5 m ahead of a base at (1, 2) facing +y, with the base heading."""
+    """
+    Put the origin 0.5 m ahead of a base at (1, 2) facing +y, with the base heading.
+
+    Requirement: FR-3, FR-7 (task frame, CLAUDE.md §6).
+    """
     frame = fix_task_frame(Pose2D(1.0, 2.0, math.pi / 2), 0.5)
     assert (frame.origin.x, frame.origin.y) == pytest.approx((1.0, 2.5))
     assert frame.origin.yaw == pytest.approx(math.pi / 2)
@@ -40,7 +44,11 @@ def test_origin_is_front_tip_of_start_pose():
 
 @tdd_red
 def test_start_base_pose_in_task_frame_is_behind_origin():
-    """See the start base pose at x = -offset, y = 0, yaw = 0 in the task frame."""
+    """
+    See the start base pose at x = -offset, y = 0, yaw = 0 in the task frame.
+
+    Requirement: FR-3, FR-7 (task frame, CLAUDE.md §6).
+    """
     start = Pose2D(3.0, -1.0, 2.5)
     frame = fix_task_frame(start, 0.5)
     got = odom_to_task(start, frame)
@@ -49,7 +57,11 @@ def test_start_base_pose_in_task_frame_is_behind_origin():
 
 @tdd_red
 def test_round_trip_and_yaw_wrap():
-    """Round-trip odom -> task -> odom; yaw stays wrapped to (-pi, pi]."""
+    """
+    Round-trip odom -> task -> odom; yaw stays wrapped to (-pi, pi].
+
+    Requirement: FR-3, FR-7 (task frame, CLAUDE.md §6).
+    """
     frame = fix_task_frame(Pose2D(0.0, 0.0, 3.0), 0.4)
     pose = Pose2D(1.0, 1.0, -3.0)
     in_task = odom_to_task(pose, frame)
@@ -61,6 +73,10 @@ def test_round_trip_and_yaw_wrap():
 
 @tdd_red
 def test_negative_offset_raises():
-    """Raise ValueError for a negative front-tip offset."""
+    """
+    Raise ValueError for a negative front-tip offset.
+
+    Requirement: FR-3, FR-7 (task frame, CLAUDE.md §6).
+    """
     with pytest.raises(ValueError):
         fix_task_frame(Pose2D(0.0, 0.0, 0.0), -0.1)

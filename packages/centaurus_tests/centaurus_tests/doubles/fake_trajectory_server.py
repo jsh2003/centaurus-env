@@ -108,12 +108,38 @@ class FakeTrajectoryServer(Node):
             self.create_timer(0.05, self._publish_joint_state, callback_group=group)
 
     def _on_cancel(self, _goal_handle) -> CancelResponse:
-        """Accept every cancel request and count it."""
+        """
+        Accept every cancel request and count it.
+
+        Parameters
+        ----------
+        _goal_handle
+            rclpy ServerGoalHandle of the goal (unused).
+
+        Returns
+        -------
+        CancelResponse
+            CancelResponse.ACCEPT.
+
+        """
         self.cancel_requests += 1
         return CancelResponse.ACCEPT
 
     def _execute(self, goal_handle) -> FollowJointTrajectory.Result:
-        """Wait delay_s (cancellable), then succeed or abort as scripted."""
+        """
+        Wait delay_s (cancellable), then succeed or abort as scripted.
+
+        Parameters
+        ----------
+        goal_handle
+            rclpy ServerGoalHandle of the goal.
+
+        Returns
+        -------
+        FollowJointTrajectory.Result
+            The action result (scripted outcome).
+
+        """
         request = goal_handle.request
         self.goals.append(request)
         result = FollowJointTrajectory.Result()
@@ -148,7 +174,15 @@ class FakeTrajectoryServer(Node):
 
 
 def main(args: list[str] | None = None) -> None:
-    """Run the fake controller standalone (parameters via --ros-args)."""
+    """
+    Run the fake controller standalone (parameters via --ros-args).
+
+    Parameters
+    ----------
+    args
+        Command-line arguments passed to rclpy.init (None = sys.argv).
+
+    """
     rclpy.init(args=args)
     node = FakeTrajectoryServer()
     try:

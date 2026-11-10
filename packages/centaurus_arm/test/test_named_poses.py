@@ -30,7 +30,11 @@ tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
 
 @tdd_red
 def test_loads_valid_poses(raw_poses):
-    """Build one NamedPose per entry with float tuples."""
+    """
+    Build one NamedPose per entry with float tuples.
+
+    Requirement: SR-6, VR-1.
+    """
     poses = load_named_poses(raw_poses)
     assert set(poses) == {'transport', 'home'}
     assert poses['transport'] == NamedPose('transport', tuple(raw_poses['transport']))
@@ -46,7 +50,11 @@ def test_missing_transport_pose_raises(raw_poses):
 
 @tdd_red
 def test_wrong_joint_count_raises(raw_poses):
-    """Raise ValueError naming the pose that has 6 instead of 7 joints."""
+    """
+    Raise ValueError naming the pose that has 6 instead of 7 joints.
+
+    Requirement: SR-6, VR-1.
+    """
     raw_poses['home'] = [0.0] * 6
     with pytest.raises(ValueError, match='home'):
         load_named_poses(raw_poses)
@@ -54,7 +62,11 @@ def test_wrong_joint_count_raises(raw_poses):
 
 @tdd_red
 def test_non_finite_value_raises(raw_poses):
-    """Raise ValueError for NaN in a pose."""
+    """
+    Raise ValueError for NaN in a pose.
+
+    Requirement: SR-6, VR-1.
+    """
     raw_poses['home'][2] = math.nan
     with pytest.raises(ValueError):
         load_named_poses(raw_poses)
@@ -62,14 +74,22 @@ def test_non_finite_value_raises(raw_poses):
 
 @tdd_red
 def test_select_known_pose(raw_poses):
-    """Select a known, verified pose."""
+    """
+    Select a known, verified pose.
+
+    Requirement: SR-6, VR-1.
+    """
     poses = load_named_poses(raw_poses)
     assert select_pose(poses, 'home', poses_verified=True) == Ok(poses['home'])
 
 
 @tdd_red
 def test_unknown_pose_refused_with_known_names(raw_poses):
-    """Refuse an unknown name and list the known names in the reason."""
+    """
+    Refuse an unknown name and list the known names in the reason.
+
+    Requirement: SR-6, VR-1.
+    """
     result = select_pose(load_named_poses(raw_poses), 'wave', poses_verified=True)
     assert isinstance(result, Refused)
     assert 'wave' in result.reason and 'transport' in result.reason

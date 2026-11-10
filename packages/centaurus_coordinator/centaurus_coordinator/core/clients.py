@@ -75,7 +75,15 @@ class StepHandle(ABC):
 
     @abstractmethod
     def poll(self) -> StepResult:
-        """Return the current StepResult without blocking."""
+        """
+        Return the current StepResult without blocking.
+
+        Returns
+        -------
+        StepResult
+            Current StepResult (PENDING, SUCCEEDED or FAILED).
+
+        """
 
     @abstractmethod
     def cancel(self) -> None:
@@ -135,20 +143,73 @@ class ArmClient(ABC):
 
     @abstractmethod
     def move_named(self, name: str, duration_s: float) -> StepHandle:
-        """Start a MoveArm goal to a named pose (e.g. 'transport')."""
+        """
+        Start a MoveArm goal to a named pose (e.g. 'transport').
+
+        Parameters
+        ----------
+        name
+            Named pose from named_poses.yaml, e.g. 'transport'.
+        duration_s
+            Movement duration [s]; must be >= arm.min_move_duration_s (8 s, SR-3).
+
+        Returns
+        -------
+        StepHandle
+            Handle of the started MoveArm step.
+
+        """
 
     @abstractmethod
     def move_joints(self, joints: tuple[float, ...], duration_s: float) -> StepHandle:
-        """Start a MoveArm goal to 7 joint angles [rad]."""
+        """
+        Start a MoveArm goal to 7 joint angles [rad].
+
+        Parameters
+        ----------
+        joints
+            7 joint angles [rad], joint order joint_1 .. joint_7.
+        duration_s
+            Movement duration [s]; must be >= arm.min_move_duration_s (8 s, SR-3).
+
+        Returns
+        -------
+        StepHandle
+            Handle of the started MoveArm step.
+
+        """
 
     @abstractmethod
     def compute_arm_goal(self, position_m: tuple[float, float, float],
                          tool_axis: tuple[float, float, float]) -> StepHandle:
-        """Start a ComputeArmGoal request (arm base frame); payload = joint tuple on success."""
+        """
+        Start a ComputeArmGoal request (arm base frame); payload = joint tuple on success.
+
+        Parameters
+        ----------
+        position_m
+            Target end-effector position (x, y, z) [m] in the arm base frame.
+        tool_axis
+            Desired tool axis, unit vector, arm base frame.
+
+        Returns
+        -------
+        StepHandle
+            Handle of the started IK request; payload = joint tuple on success.
+
+        """
 
     @abstractmethod
     def snapshot(self) -> ArmSnapshot:
-        """Return the latest ArmStatus snapshot."""
+        """
+        Return the latest ArmStatus snapshot.
+
+        Returns
+        -------
+        ArmSnapshot
+            Latest status snapshot including its age [s].
+
+        """
 
 
 class BaseClient(ABC):
@@ -156,8 +217,31 @@ class BaseClient(ABC):
 
     @abstractmethod
     def move_to(self, goal: Pose2D, frame_id: str) -> StepHandle:
-        """Start a MoveBase goal (task frame); payload = measured stop Pose2D on completion."""
+        """
+        Start a MoveBase goal (task frame); payload = measured stop Pose2D on completion.
+
+        Parameters
+        ----------
+        goal
+            Base goal in the task frame [m, rad].
+        frame_id
+            Frame of the goal; must be the task frame name (centaurus.task_frame_id).
+
+        Returns
+        -------
+        StepHandle
+            Handle of the started MoveBase step; payload = measured stop Pose2D.
+
+        """
 
     @abstractmethod
     def snapshot(self) -> BaseSnapshot:
-        """Return the latest BaseStatus snapshot."""
+        """
+        Return the latest BaseStatus snapshot.
+
+        Returns
+        -------
+        BaseSnapshot
+            Latest status snapshot including its age [s].
+
+        """

@@ -100,22 +100,54 @@ class Watchdog:
         raise NotImplementedError('SD5.3: Watchdog.__init__')
 
     def feed_heartbeat(self, now_s: float) -> None:
-        """Record the arrival time [s] of a heartbeat."""
+        """
+        Record the arrival time [s] of a heartbeat.
+
+        Parameters
+        ----------
+        now_s
+            Arrival time [s] of the heartbeat (monotonic clock).
+
+        """
         # TODO(SD5.3): 1. self.last_heartbeat_s = now_s
         raise NotImplementedError('SD5.3: Watchdog.feed_heartbeat')
 
     def feed_odometry(self, now_s: float) -> None:
-        """Record the arrival time [s] of an odometry sample."""
+        """
+        Record the arrival time [s] of an odometry sample.
+
+        Parameters
+        ----------
+        now_s
+            Arrival time [s] of the odometry sample (monotonic clock).
+
+        """
         # TODO(SD5.3): 1. self.last_odom_s = now_s
         raise NotImplementedError('SD5.3: Watchdog.feed_odometry')
 
     def set_estop(self, active: bool) -> None:
-        """Record the e-stop state (true = stop active)."""
+        """
+        Record the e-stop state (true = stop active).
+
+        Parameters
+        ----------
+        active
+            True if the e-stop reports an active stop.
+
+        """
         # TODO(SD5.3): 1. self.estop = active
         raise NotImplementedError('SD5.3: Watchdog.set_estop')
 
     def set_link(self, connected: bool) -> None:
-        """Record the Wi-Fi link state (false = connection lost)."""
+        """
+        Record the Wi-Fi link state (false = connection lost).
+
+        Parameters
+        ----------
+        connected
+            False if the Wi-Fi link is lost.
+
+        """
         # TODO(SD5.3): 1. self.link_ok = connected
         raise NotImplementedError('SD5.3: Watchdog.set_link')
 
@@ -141,7 +173,20 @@ class Watchdog:
         raise NotImplementedError('SD5.3: Watchdog.evaluate')
 
     def reset(self, now_s: float) -> bool:
-        """Clear the latch if all inputs are fresh and safe now; return True on success."""
+        """
+        Clear the latch if all inputs are fresh and safe now; return True on success.
+
+        Parameters
+        ----------
+        now_s
+            Current time [s], same clock as the feed_* calls.
+
+        Returns
+        -------
+        bool
+            True if the latch was cleared.
+
+        """
         # TODO(SD5.3): 1. evaluate the current inputs WITHOUT the latch
         # TODO(SD5.3): 2. clear the latch only if there is no reason; return whether it cleared
         raise NotImplementedError('SD5.3: Watchdog.reset')

@@ -98,6 +98,21 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
 
 
 def flatten(nested: Mapping[str, Any], prefix: str = '') -> dict[str, Any]:
-    """Flatten a nested YAML dict into dotted keys ({'a': {'b': 1}} -> {'a.b': 1})."""
+    """
+    Flatten a nested YAML dict into dotted keys ({'a': {'b': 1}} -> {'a.b': 1}).
+
+    Parameters
+    ----------
+    nested
+        Nested mapping as loaded from YAML.
+    prefix
+        Dotted prefix used for recursion; leave empty.
+
+    Returns
+    -------
+    dict[str, Any]
+        Flat dict with dotted keys, e.g. {'base.odom_topic': ...}.
+
+    """
     # TODO(SD5.1): 1. recurse into Mapping values, join keys with '.'
     raise NotImplementedError('SD5.1: flatten')

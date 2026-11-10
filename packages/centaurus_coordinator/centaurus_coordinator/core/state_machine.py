@@ -130,7 +130,15 @@ class TaskStateMachine:
 
     @property
     def is_moving(self) -> bool:
-        """Return True in ARM_TRANSPORT, BASE_MOVE and ARM_REACH."""
+        """
+        Return True in ARM_TRANSPORT, BASE_MOVE and ARM_REACH.
+
+        Returns
+        -------
+        bool
+            True in ARM_TRANSPORT, BASE_MOVE and ARM_REACH.
+
+        """
         # TODO(SD5.5): 1. return self.state in MOVING_STATES
         raise NotImplementedError('SD5.5: TaskStateMachine.is_moving')
 

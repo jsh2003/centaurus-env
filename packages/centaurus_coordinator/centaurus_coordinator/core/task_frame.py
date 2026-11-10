@@ -98,12 +98,42 @@ def fix_task_frame(start_base_pose: Pose2D, front_tip_offset_m: float) -> TaskFr
 
 
 def odom_to_task(pose: Pose2D, frame: TaskFrame) -> Pose2D:
-    """Express an odometry-frame pose in the task frame (yaw wrapped to (-pi, pi])."""
+    """
+    Express an odometry-frame pose in the task frame (yaw wrapped to (-pi, pi]).
+
+    Parameters
+    ----------
+    pose
+        Pose in the odometry frame [m, rad].
+    frame
+        Task frame fixed at task start.
+
+    Returns
+    -------
+    Pose2D
+        The pose in the task frame, yaw wrapped to (-pi, pi].
+
+    """
     # TODO(SD5.4): 1. d = pose - origin; rotate by -origin.yaw; yaw = wrap(pose.yaw - origin.yaw)
     raise NotImplementedError('SD5.4: odom_to_task')
 
 
 def task_to_odom(pose: Pose2D, frame: TaskFrame) -> Pose2D:
-    """Express a task-frame pose in the odometry frame (inverse of odom_to_task)."""
+    """
+    Express a task-frame pose in the odometry frame (inverse of odom_to_task).
+
+    Parameters
+    ----------
+    pose
+        Pose in the task frame [m, rad].
+    frame
+        Task frame fixed at task start.
+
+    Returns
+    -------
+    Pose2D
+        The pose in the odometry frame, yaw wrapped to (-pi, pi].
+
+    """
     # TODO(SD5.4): 1. rotate by +origin.yaw, add origin; yaw = wrap(pose.yaw + origin.yaw)
     raise NotImplementedError('SD5.4: task_to_odom')

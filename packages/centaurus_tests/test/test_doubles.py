@@ -61,24 +61,40 @@ def _send_goal(ros, client, goal, timeout_s=5.0):
 
 
 def test_flatten_parameters_uses_dotted_names():
-    """Flatten nested YAML-like dicts into dotted ROS parameter names."""
+    """
+    Flatten nested YAML-like dicts into dotted ROS parameter names.
+
+    Requirement: VR-1 (L2 test doubles used by the node tests).
+    """
     params = flatten_parameters({'base': {'limits': {'max': 0.1}}, 'target': 'sim'})
     assert {p.name: p.value for p in params} == {'base.limits.max': 0.1, 'target': 'sim'}
 
 
 def test_unique_prefix_differs_between_calls():
-    """Give every test its own name prefix."""
+    """
+    Give every test its own name prefix.
+
+    Requirement: VR-1 (L2 test doubles used by the node tests).
+    """
     assert unique_prefix() != unique_prefix()
     assert unique_prefix().startswith('/test_')
 
 
 def test_mocks_alias_points_to_doubles():
-    """Keep exactly one implementation: mocks/ re-exports doubles/."""
+    """
+    Keep exactly one implementation: mocks/ re-exports doubles/.
+
+    Requirement: VR-1 (L2 test doubles used by the node tests).
+    """
     assert mocks_fake_odometry.FakeOdometry is FakeOdometry
 
 
 def test_fake_trajectory_server_succeeds_and_publishes_positions(ros):
-    """Succeed after the delay, record the goal and publish the reached joint positions."""
+    """
+    Succeed after the delay, record the goal and publish the reached joint positions.
+
+    Requirement: VR-1 (L2 test doubles used by the node tests).
+    """
     prefix = unique_prefix()
     server = ros.add(FakeTrajectoryServer(
         action_name=f'{prefix}/fjt', joint_states_topic=f'{prefix}/joint_states', delay_s=0.2,
@@ -102,7 +118,11 @@ def test_fake_trajectory_server_succeeds_and_publishes_positions(ros):
 
 
 def test_fake_trajectory_server_scripted_failure(ros):
-    """Abort with PATH_TOLERANCE_VIOLATED when scripted to fail."""
+    """
+    Abort with PATH_TOLERANCE_VIOLATED when scripted to fail.
+
+    Requirement: VR-1 (L2 test doubles used by the node tests).
+    """
     prefix = unique_prefix()
     ros.add(FakeTrajectoryServer(action_name=f'{prefix}/fjt', succeed=False,
                                  context=ros.context))
@@ -113,7 +133,11 @@ def test_fake_trajectory_server_scripted_failure(ros):
 
 
 def test_fake_odometry_integrates_command_and_goes_stale(ros):
-    """Integrate body-frame velocity into odometry; stop publishing when stale."""
+    """
+    Integrate body-frame velocity into odometry; stop publishing when stale.
+
+    Requirement: VR-1 (L2 test doubles used by the node tests).
+    """
     prefix = unique_prefix()
     fake = ros.add(FakeOdometry(cmd_vel_topic=f'{prefix}/cmd_vel', odom_topic=f'{prefix}/odom',
                                 context=ros.context))
@@ -141,7 +165,11 @@ def test_fake_odometry_integrates_command_and_goes_stale(ros):
 
 
 def test_fake_odometry_set_pose_and_yaw_wrap(ros):
-    """Teleport the robot and keep yaw wrapped to (-pi, pi] while turning."""
+    """
+    Teleport the robot and keep yaw wrapped to (-pi, pi] while turning.
+
+    Requirement: VR-1 (L2 test doubles used by the node tests).
+    """
     prefix = unique_prefix()
     fake = ros.add(FakeOdometry(cmd_vel_topic=f'{prefix}/cmd_vel', odom_topic=f'{prefix}/odom',
                                 context=ros.context))
@@ -158,7 +186,11 @@ def test_fake_odometry_set_pose_and_yaw_wrap(ros):
 
 
 def test_fake_estop_publishes_best_effort(ros):
-    """Publish the e-stop state with best-effort QoS; press and release change it."""
+    """
+    Publish the e-stop state with best-effort QoS; press and release change it.
+
+    Requirement: VR-1 (L2 test doubles used by the node tests).
+    """
     prefix = unique_prefix()
     estop = ros.add(FakeEstop(topic=f'{prefix}/estop', context=ros.context))
     node = ros.make_node('estop_client')
@@ -173,7 +205,11 @@ def test_fake_estop_publishes_best_effort(ros):
 
 
 def test_mock_arm_server_move_ik_and_status(ros):
-    """Serve MoveArm, ComputeArmGoal and ArmStatus as scripted."""
+    """
+    Serve MoveArm, ComputeArmGoal and ArmStatus as scripted.
+
+    Requirement: VR-1 (L2 test doubles used by the node tests).
+    """
     prefix = unique_prefix()
     mock = ros.add(MockArmServer(
         move_arm_action=f'{prefix}/move_arm', compute_arm_goal_service=f'{prefix}/ik',
@@ -198,7 +234,11 @@ def test_mock_arm_server_move_ik_and_status(ros):
 
 
 def test_mock_arm_server_records_cancel(ros):
-    """Cancel a running move and record the cancel time."""
+    """
+    Cancel a running move and record the cancel time.
+
+    Requirement: VR-1 (L2 test doubles used by the node tests).
+    """
     prefix = unique_prefix()
     mock = ros.add(MockArmServer(move_arm_action=f'{prefix}/move_arm',
                                  compute_arm_goal_service=f'{prefix}/ik',
@@ -213,7 +253,11 @@ def test_mock_arm_server_records_cancel(ros):
 
 
 def test_mock_base_server_reports_stop_offset_and_heartbeats(ros):
-    """Report goal + stop_offset as the measured stop pose and record heartbeats."""
+    """
+    Report goal + stop_offset as the measured stop pose and record heartbeats.
+
+    Requirement: VR-1 (L2 test doubles used by the node tests).
+    """
     prefix = unique_prefix()
     mock = ros.add(MockBaseServer(
         move_base_action=f'{prefix}/move_base', base_status_topic=f'{prefix}/status',
@@ -239,7 +283,11 @@ def test_mock_base_server_reports_stop_offset_and_heartbeats(ros):
 
 
 def test_mock_base_server_failure_and_cancel(ros):
-    """Abort when scripted to fail; cancel a hanging drive and record the cancel."""
+    """
+    Abort when scripted to fail; cancel a hanging drive and record the cancel.
+
+    Requirement: VR-1 (L2 test doubles used by the node tests).
+    """
     prefix = unique_prefix()
     mock = ros.add(MockBaseServer(move_base_action=f'{prefix}/move_base',
                                   base_status_topic=f'{prefix}/status',

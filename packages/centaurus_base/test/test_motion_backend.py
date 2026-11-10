@@ -34,7 +34,11 @@ tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
 @tdd_red
 def test_running_publishes_limited_command(recording_publisher, gains, limits, tolerance,
                                            fake_pose_source):
-    """Publish a command <= 0.1 m/s towards a far goal and report RUNNING."""
+    """
+    Publish a command <= 0.1 m/s towards a far goal and report RUNNING.
+
+    Requirement: FR-4, SR-3.
+    """
     backend = CmdVelBackend(recording_publisher, gains, limits, tolerance)
     fake_pose_source.set_pose(0.0, 0.0, 0.0)
     backend.start(Pose2D(3.0, 1.0, 0.0))

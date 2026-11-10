@@ -39,7 +39,11 @@ def with_(**changes):
 
 @tdd_red
 def test_safe_inputs_do_not_stop():
-    """Keep moving with fresh, safe inputs."""
+    """
+    Keep moving with fresh, safe inputs.
+
+    Requirement: SR-5.
+    """
     assert not SafetySupervisor().evaluate(State.BASE_MOVE, SAFE).stop
 
 
@@ -58,7 +62,11 @@ def test_unsafe_inputs_stop_with_reason(changes, word):
 
 @tdd_red
 def test_status_age_boundary_is_fresh():
-    """Treat a status exactly status_timeout_s old as fresh."""
+    """
+    Treat a status exactly status_timeout_s old as fresh.
+
+    Requirement: SR-5.
+    """
     supervisor = SafetySupervisor(status_timeout_s=1.0)
     assert not supervisor.evaluate(State.BASE_MOVE, with_(base_status_age_s=1.0)).stop
 
@@ -73,7 +81,11 @@ def test_arm_leaving_transport_during_base_move_stops():
 
 @tdd_red
 def test_no_stop_outside_moving_states():
-    """Do not request STOP in IDLE even with an active e-stop (nothing moves)."""
+    """
+    Do not request STOP in IDLE even with an active e-stop (nothing moves).
+
+    Requirement: SR-4.
+    """
     assert not SafetySupervisor().evaluate(State.IDLE, with_(base_estop=True)).stop
 
 

@@ -28,19 +28,31 @@ REQUEST = IkRequest(position_m=(0.4, 0.0, 0.3), tool_axis=(0.0, 0.0, -1.0))
 
 
 def test_fake_ik_is_substitutable_for_ikbackend():
-    """Use FakeIkBackend wherever an IkBackend is expected (constructor injection)."""
+    """
+    Use FakeIkBackend wherever an IkBackend is expected (constructor injection).
+
+    Requirement: VR-1 (L1 test double for the SD5.2 tests).
+    """
     assert isinstance(FakeIkBackend(), IkBackend)
     assert isinstance(NumericIkBackend(0.902, [-6.3] * 7, [6.3] * 7), IkBackend)
 
 
 def test_ikbackend_is_abstract():
-    """Refuse to instantiate the abstract seam directly."""
+    """
+    Refuse to instantiate the abstract seam directly.
+
+    Requirement: VR-1 (L1 test double for the SD5.2 tests).
+    """
     with pytest.raises(TypeError):
         IkBackend()
 
 
 def test_fake_ik_returns_scripted_solution_and_records():
-    """Return the scripted solution and record the request."""
+    """
+    Return the scripted solution and record the request.
+
+    Requirement: VR-1 (L1 test double for the SD5.2 tests).
+    """
     fake = FakeIkBackend()
     assert fake.solve(REQUEST) == Ok(DEFAULT_SOLUTION)
     assert fake.requests == [REQUEST]
@@ -48,7 +60,11 @@ def test_fake_ik_returns_scripted_solution_and_records():
 
 
 def test_fake_ik_refuses_with_reason():
-    """Refuse with the scripted reason when no solution is configured."""
+    """
+    Refuse with the scripted reason when no solution is configured.
+
+    Requirement: VR-1 (L1 test double for the SD5.2 tests).
+    """
     fake = FakeIkBackend(solution=None, reason='out of reach')
     result = fake.solve(REQUEST)
     assert isinstance(result, Refused) and not result.ok
@@ -56,7 +72,11 @@ def test_fake_ik_refuses_with_reason():
 
 
 def test_fake_ik_queue_takes_precedence():
-    """Return queued answers in order, then fall back to the default."""
+    """
+    Return queued answers in order, then fall back to the default.
+
+    Requirement: VR-1 (L1 test double for the SD5.2 tests).
+    """
     fake = FakeIkBackend()
     fake.queue(Refused('first'), Ok((1.0,) * 7))
     assert fake.solve(REQUEST) == Refused('first')
@@ -65,6 +85,10 @@ def test_fake_ik_queue_takes_precedence():
 
 
 def test_result_types_expose_ok_flag():
-    """Expose ok = True / False on the shared result types."""
+    """
+    Expose ok = True / False on the shared result types.
+
+    Requirement: VR-1 (L1 test double for the SD5.2 tests).
+    """
     assert Ok(3).ok and Ok(3).value == 3
     assert not Refused('x').ok and Refused('x').reason == 'x'

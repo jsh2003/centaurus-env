@@ -72,7 +72,15 @@ class PoseSource(ABC):
 
     @abstractmethod
     def latest(self) -> TimedPose | None:
-        """Return the newest pose sample, or None if no sample arrived yet."""
+        """
+        Return the newest pose sample, or None if no sample arrived yet.
+
+        Returns
+        -------
+        TimedPose | None
+            Newest TimedPose, or None if no sample arrived yet.
+
+        """
 
 
 class OdometryPoseSource(PoseSource):
@@ -97,12 +105,28 @@ class OdometryPoseSource(PoseSource):
         raise NotImplementedError('SD5.3: OdometryPoseSource.__init__')
 
     def _on_odometry(self, msg: Odometry) -> None:
-        """Convert the message to a TimedPose and store it (thread-safe)."""
+        """
+        Convert the message to a TimedPose and store it (thread-safe).
+
+        Parameters
+        ----------
+        msg
+            Received message.
+
+        """
         # TODO(SD5.3): 1. yaw = geometry.yaw_from_quaternion(orientation)
         # TODO(SD5.3): 2. store TimedPose(Pose2D(x, y, yaw), now_s(), msg.header.frame_id)
         raise NotImplementedError('SD5.3: OdometryPoseSource._on_odometry')
 
     def latest(self) -> TimedPose | None:
-        """Return the newest stored sample or None."""
+        """
+        Return the newest stored sample or None.
+
+        Returns
+        -------
+        TimedPose | None
+            Newest TimedPose, or None if no sample arrived yet.
+
+        """
         # TODO(SD5.3): 1. return the stored sample under the lock
         raise NotImplementedError('SD5.3: OdometryPoseSource.latest')

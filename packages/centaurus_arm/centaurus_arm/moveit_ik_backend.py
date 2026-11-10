@@ -70,7 +70,15 @@ class MoveItIkBackend(IkBackend):
 
     @property
     def name(self) -> str:
-        """Return 'moveit'."""
+        """
+        Return 'moveit'.
+
+        Returns
+        -------
+        str
+            Short backend name used in logs.
+
+        """
         return 'moveit'
 
     def solve(self, request: IkRequest) -> Result:

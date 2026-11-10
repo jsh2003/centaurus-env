@@ -41,27 +41,43 @@ def test_refuses_arm_move_shorter_than_8s():
 
 @tdd_red
 def test_accepts_exactly_8s_boundary():
-    """Accept exactly the minimum duration (boundary inclusive)."""
+    """
+    Accept exactly the minimum duration (boundary inclusive).
+
+    Requirement: SR-3.
+    """
     assert check_move_duration(8.0, 8.0) == Ok(8.0)
 
 
 @tdd_red
 def test_accepts_longer_move_unchanged():
-    """Return the requested duration unchanged when it is long enough."""
+    """
+    Return the requested duration unchanged when it is long enough.
+
+    Requirement: SR-3.
+    """
     assert check_move_duration(12.5, 8.0) == Ok(12.5)
 
 
 @tdd_red
 @pytest.mark.parametrize('duration', [0.0, -1.0, math.nan, math.inf])
 def test_refuses_invalid_duration(duration):
-    """Refuse zero, negative, NaN and infinite durations with a reason."""
+    """
+    Refuse zero, negative, NaN and infinite durations with a reason.
+
+    Requirement: SR-3.
+    """
     result = check_move_duration(duration, 8.0)
     assert isinstance(result, Refused) and result.reason
 
 
 @tdd_red
 def test_refuses_wrong_joint_count():
-    """Refuse a 6-joint vector for the 7-DOF arm, naming both counts."""
+    """
+    Refuse a 6-joint vector for the 7-DOF arm, naming both counts.
+
+    Requirement: SR-3.
+    """
     result = check_joint_count([0.0] * 6)
     assert isinstance(result, Refused)
     assert '7' in result.reason and '6' in result.reason
@@ -69,7 +85,11 @@ def test_refuses_wrong_joint_count():
 
 @tdd_red
 def test_joint_limits_inclusive_and_name_joint():
-    """Accept values exactly on a limit; refuse the first violating joint by its 1-based number."""
+    """
+    Accept values exactly on a limit; refuse the first violating joint by its 1-based number.
+
+    Requirement: SR-3.
+    """
     lower, upper = [-2.41] * 7, [2.41] * 7
     assert check_joint_limits([2.41] + [0.0] * 6, lower, upper).ok
     result = check_joint_limits([0.0, 0.0, 2.6, 0.0, 0.0, 0.0, 0.0], lower, upper)
@@ -78,6 +98,10 @@ def test_joint_limits_inclusive_and_name_joint():
 
 @tdd_red
 def test_joint_limits_length_mismatch_raises():
-    """Raise ValueError when positions and limits have different lengths."""
+    """
+    Raise ValueError when positions and limits have different lengths.
+
+    Requirement: SR-3.
+    """
     with pytest.raises(ValueError):
         check_joint_limits([0.0] * 7, [-1.0] * 6, [1.0] * 7)

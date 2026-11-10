@@ -58,7 +58,22 @@ class GoalTolerance:
 
 
 def goal_error(pose: Pose2D, goal: Pose2D) -> tuple[float, float]:
-    """Return (distance [m], absolute wrapped heading error [deg]) between pose and goal."""
+    """
+    Return (distance [m], absolute wrapped heading error [deg]) between pose and goal.
+
+    Parameters
+    ----------
+    pose
+        Measured base pose (world frame).
+    goal
+        Base goal in the same frame.
+
+    Returns
+    -------
+    tuple[float, float]
+        (distance [m], absolute wrapped heading error [deg]).
+
+    """
     # TODO(SD5.3): 1. distance = hypot(goal.x - pose.x, goal.y - pose.y)
     # TODO(SD5.3): 2. heading = abs(degrees(geometry.wrap_angle(goal.yaw - pose.yaw)))
     raise NotImplementedError('SD5.3: goal_error')

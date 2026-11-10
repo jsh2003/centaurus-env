@@ -114,13 +114,39 @@ class MockBaseServer(Node):
         self.create_timer(0.1, self.publish_status, callback_group=group)
 
     def _on_cancel(self, _goal_handle) -> CancelResponse:
-        """Accept and record every cancel request."""
+        """
+        Accept and record every cancel request.
+
+        Parameters
+        ----------
+        _goal_handle
+            rclpy ServerGoalHandle of the goal (unused).
+
+        Returns
+        -------
+        CancelResponse
+            CancelResponse.ACCEPT.
+
+        """
         self.cancel_requests += 1
         self.cancel_times.append(time.monotonic())
         return CancelResponse.ACCEPT
 
     def _execute(self, goal_handle) -> MoveBase.Result:
-        """Run one scripted drive with feedback; report goal + stop_offset as stop pose."""
+        """
+        Run one scripted drive with feedback; report goal + stop_offset as stop pose.
+
+        Parameters
+        ----------
+        goal_handle
+            rclpy ServerGoalHandle of the goal.
+
+        Returns
+        -------
+        MoveBase.Result
+            The action result (scripted outcome).
+
+        """
         goal = goal_handle.request
         self.move_goals.append(goal)
         with self._lock:
@@ -166,7 +192,15 @@ class MockBaseServer(Node):
 
 
 def main(args: list[str] | None = None) -> None:
-    """Run the mock standalone (parameters via --ros-args)."""
+    """
+    Run the mock standalone (parameters via --ros-args).
+
+    Parameters
+    ----------
+    args
+        Command-line arguments passed to rclpy.init (None = sys.argv).
+
+    """
     rclpy.init(args=args)
     node = MockBaseServer()
     try:

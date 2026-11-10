@@ -40,21 +40,33 @@ def fresh_watchdog(clock):
 
 @tdd_red
 def test_stops_before_first_inputs(fake_clock):
-    """Report stop before any heartbeat or odometry arrived (nothing is fresh yet)."""
+    """
+    Report stop before any heartbeat or odometry arrived (nothing is fresh yet).
+
+    Requirement: SR-5.
+    """
     verdict = Watchdog(CONFIG).evaluate(fake_clock())
     assert verdict.stop and verdict.reasons
 
 
 @tdd_red
 def test_fresh_inputs_allow_motion(fake_clock):
-    """Allow motion when all inputs are fresh."""
+    """
+    Allow motion when all inputs are fresh.
+
+    Requirement: SR-5.
+    """
     watchdog = fresh_watchdog(fake_clock)
     assert not watchdog.evaluate(fake_clock.advance(0.1)).stop
 
 
 @tdd_red
 def test_stale_odometry_stops_with_reason(fake_clock):
-    """Stop when odometry is older than 0.5 s; the reason says 'odometry' and 'stale'."""
+    """
+    Stop when odometry is older than 0.5 s; the reason says 'odometry' and 'stale'.
+
+    Requirement: SR-5.
+    """
     watchdog = fresh_watchdog(fake_clock)
     fake_clock.advance(0.6)
     watchdog.feed_heartbeat(fake_clock())
@@ -65,7 +77,11 @@ def test_stale_odometry_stops_with_reason(fake_clock):
 
 @tdd_red
 def test_timeout_boundary_is_still_fresh(fake_clock):
-    """Treat a gap of exactly the timeout as fresh, a longer gap as stale."""
+    """
+    Treat a gap of exactly the timeout as fresh, a longer gap as stale.
+
+    Requirement: SR-5.
+    """
     watchdog = fresh_watchdog(fake_clock)
     assert not watchdog.evaluate(fake_clock.advance(0.5)).stop
     assert watchdog.evaluate(fake_clock.advance(0.001)).stop
@@ -83,7 +99,11 @@ def test_missing_heartbeat_stops(fake_clock):
 
 @tdd_red
 def test_estop_and_link_loss_stop_immediately(fake_clock):
-    """Stop immediately on e-stop and on Wi-Fi link loss."""
+    """
+    Stop immediately on e-stop and on Wi-Fi link loss.
+
+    Requirement: SR-5.
+    """
     watchdog = fresh_watchdog(fake_clock)
     watchdog.set_estop(True)
     assert watchdog.evaluate(fake_clock()).stop
@@ -107,7 +127,11 @@ def test_latch_holds_until_reset(fake_clock):
 
 @tdd_red
 def test_reset_refused_while_inputs_stale(fake_clock):
-    """Refuse to clear the latch while odometry is still stale."""
+    """
+    Refuse to clear the latch while odometry is still stale.
+
+    Requirement: SR-4, SR-5.
+    """
     watchdog = fresh_watchdog(fake_clock)
     fake_clock.advance(1.0)
     watchdog.evaluate(fake_clock())

@@ -79,11 +79,34 @@ class MotionBackend(ABC):
 
     @abstractmethod
     def start(self, goal: Pose2D) -> None:
-        """Accept a new goal (same frame as the PoseSource poses)."""
+        """
+        Accept a new goal (same frame as the PoseSource poses).
+
+        Parameters
+        ----------
+        goal
+            Base goal in the same frame as the PoseSource poses [m, rad].
+
+        """
 
     @abstractmethod
     def update(self, pose: TimedPose, now_s: float) -> BackendUpdate:
-        """Advance one control cycle with the measured pose and return the outcome."""
+        """
+        Advance one control cycle with the measured pose and return the outcome.
+
+        Parameters
+        ----------
+        pose
+            Latest measured pose sample from the PoseSource.
+        now_s
+            Current time [s] (monotonic).
+
+        Returns
+        -------
+        BackendUpdate
+            Outcome of this control cycle.
+
+        """
 
     @abstractmethod
     def stop(self) -> None:
@@ -118,7 +141,15 @@ class CmdVelBackend(MotionBackend):
         self.goal: Pose2D | None = None
 
     def start(self, goal: Pose2D) -> None:
-        """Store the goal; the first command is sent on the next update."""
+        """
+        Store the goal; the first command is sent on the next update.
+
+        Parameters
+        ----------
+        goal
+            Base goal in the same frame as the PoseSource poses [m, rad].
+
+        """
         # TODO(SD5.3): 1. self.goal = goal
         raise NotImplementedError('SD5.3: CmdVelBackend.start')
 
@@ -156,19 +187,55 @@ class Nav2Backend(MotionBackend):
     """Placeholder for a Nav2 NavigateToPose client — OUT OF SCOPE (§6.3), for the next team."""
 
     def __init__(self, *args, **kwargs) -> None:
-        """Refuse construction: Nav2 is excluded by the specification."""
+        """
+        Refuse construction: Nav2 is excluded by the specification.
+
+        Parameters
+        ----------
+        *args
+            Ignored (construction is refused).
+        **kwargs
+            Ignored (construction is refused).
+
+        """
         # TODO(next team): 1. NavigateToPose action client; start() sends the goal, update()
         #              maps feedback/result, stop() cancels the goal and publishes zero
         raise NotImplementedError('SD5.3: Nav2Backend is out of scope (Specification §6.3)')
 
     def start(self, goal: Pose2D) -> None:
-        """Not available."""
+        """
+        Not available.
+
+        Parameters
+        ----------
+        goal
+            Base goal in the same frame as the PoseSource poses [m, rad].
+
+        """
+        # TODO(SD5.3): 1. send a NavigateToPose goal (next team, out of scope now)
         raise NotImplementedError('SD5.3: Nav2Backend.start')
 
     def update(self, pose: TimedPose, now_s: float) -> BackendUpdate:
-        """Not available."""
+        """
+        Not available.
+
+        Parameters
+        ----------
+        pose
+            Latest measured pose sample from the PoseSource.
+        now_s
+            Current time [s] (monotonic).
+
+        Returns
+        -------
+        BackendUpdate
+            Outcome of this control cycle.
+
+        """
+        # TODO(SD5.3): 1. map NavigateToPose feedback / result to BackendUpdate
         raise NotImplementedError('SD5.3: Nav2Backend.update')
 
     def stop(self) -> None:
         """Not available."""
+        # TODO(SD5.3): 1. cancel the NavigateToPose goal and publish zero velocity
         raise NotImplementedError('SD5.3: Nav2Backend.stop')

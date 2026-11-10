@@ -192,19 +192,43 @@ class TaskRunner:
         raise NotImplementedError('SD5.5: TaskRunner.tick')
 
     def cancel(self, reason: str = 'operator cancel') -> None:
-        """Cancel the task: cancel both active handles NOW and enter STOP (FR-8)."""
+        """
+        Cancel the task: cancel both active handles NOW and enter STOP (FR-8).
+
+        Parameters
+        ----------
+        reason
+            Why the task is cancelled; published in TaskStatus.message.
+
+        """
         # TODO(SD5.5): 1. call cancel() on every active handle in this call (not on the next tick)
         # TODO(SD5.5): 2. machine.handle(Event.CANCEL, reason); drop pending goals (SR-4)
         raise NotImplementedError('SD5.5: TaskRunner.cancel')
 
     def reset(self) -> Result:
-        """Operator reset after STOP (SR-4); Refused outside STOP or while a robot still moves."""
+        """
+        Operator reset after STOP (SR-4); Refused outside STOP or while a robot still moves.
+
+        Returns
+        -------
+        Result
+            Ok() after the reset, or Refused(reason).
+
+        """
         # TODO(SD5.5): 1. Refused unless state is STOP
         # TODO(SD5.5): 2. Refused while arm or base snapshot reports moving
         # TODO(SD5.5): 3. machine.handle(Event.RESET); clear target and handles; Ok()
         raise NotImplementedError('SD5.5: TaskRunner.reset')
 
     def snapshot(self) -> TaskSnapshot:
-        """Return the current TaskSnapshot without advancing."""
+        """
+        Return the current TaskSnapshot without advancing.
+
+        Returns
+        -------
+        TaskSnapshot
+            The current TaskSnapshot.
+
+        """
         # TODO(SD5.5): 1. build TaskSnapshot from machine.state, step text, last message
         raise NotImplementedError('SD5.5: TaskRunner.snapshot')

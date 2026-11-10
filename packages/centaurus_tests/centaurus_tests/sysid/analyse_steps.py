@@ -85,7 +85,20 @@ def fit_step(t_s: list[float], command: list[float], response: list[float]) -> S
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Fit all steps in a CSV export and print a Markdown table; return 0 on success."""
+    """
+    Fit all steps in a CSV export and print a Markdown table; return 0 on success.
+
+    Parameters
+    ----------
+    argv
+        Command-line arguments without the program name (None = sys.argv[1:]).
+
+    Returns
+    -------
+    int
+        Exit code: 0 on success (VR-2 met / finished), 1 otherwise.
+
+    """
     # TODO(SD5.3): 1. parse the CSV path (Path) and the axis column names
     # TODO(SD5.3): 2. split into steps, call fit_step, print one table row per step
     raise NotImplementedError('SD5.3: analyse_steps main')

@@ -99,11 +99,27 @@ class FakeOdometry(Node):
 
     @property
     def received_count(self) -> int:
-        """Return the number of velocity commands received so far."""
+        """
+        Return the number of velocity commands received so far.
+
+        Returns
+        -------
+        int
+            Number of velocity commands received so far.
+
+        """
         return len(self.twist_log)
 
     def _on_cmd(self, msg: TwistStamped) -> None:
-        """Store the newest command and log it with its arrival time."""
+        """
+        Store the newest command and log it with its arrival time.
+
+        Parameters
+        ----------
+        msg
+            Received message.
+
+        """
         cmd = (msg.twist.linear.x, msg.twist.linear.y, msg.twist.angular.z)
         with self._lock:
             self._cmd = cmd
@@ -148,7 +164,19 @@ class FakeOdometry(Node):
             self.stale = False
 
     def set_pose(self, x: float, y: float, yaw: float) -> None:
-        """Teleport the fake robot to x [m], y [m], yaw [rad]."""
+        """
+        Teleport the fake robot to x [m], y [m], yaw [rad].
+
+        Parameters
+        ----------
+        x
+            New x position [m] in the fake odometry frame.
+        y
+            New y position [m] in the fake odometry frame.
+        yaw
+            New heading [rad].
+
+        """
         with self._lock:
             self.x, self.y, self.yaw = x, y, yaw
 
@@ -161,6 +189,11 @@ class FakeOdometry(Node):
         t_s
             time.monotonic() timestamp [s], e.g. when the cancel was sent.
 
+        Returns
+        -------
+        float | None
+            Arrival time [s] of the first all-zero command, or None.
+
         """
         with self._lock:
             log = list(self.twist_log)
@@ -170,13 +203,29 @@ class FakeOdometry(Node):
         return None
 
     def last_command(self) -> tuple[float, float, float]:
-        """Return the newest (vx [m/s], vy [m/s], wz [rad/s]) command."""
+        """
+        Return the newest (vx [m/s], vy [m/s], wz [rad/s]) command.
+
+        Returns
+        -------
+        tuple[float, float, float]
+            (vx [m/s], vy [m/s], wz [rad/s]) of the newest command.
+
+        """
         with self._lock:
             return self._cmd
 
 
 def main(args: list[str] | None = None) -> None:
-    """Run the fake platform standalone (parameters via --ros-args)."""
+    """
+    Run the fake platform standalone (parameters via --ros-args).
+
+    Parameters
+    ----------
+    args
+        Command-line arguments passed to rclpy.init (None = sys.argv).
+
+    """
     rclpy.init(args=args)
     node = FakeOdometry()
     try:

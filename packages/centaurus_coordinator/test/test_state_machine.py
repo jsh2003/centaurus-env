@@ -46,7 +46,11 @@ def test_happy_path_runs_steps_in_order():
 
 @tdd_red
 def test_failed_returns_to_idle_without_retry():
-    """Go FAILED -> IDLE by itself after a refused target; never re-enter a moving state."""
+    """
+    Go FAILED -> IDLE by itself after a refused target; never re-enter a moving state.
+
+    Requirement: FR-7.
+    """
     machine = TaskStateMachine()
     states = drive(machine, [Event.TASK_ACCEPTED, Event.VALIDATION_FAILED, Event.ACKNOWLEDGED])
     assert states == [State.VALIDATE, State.FAILED, State.IDLE]
@@ -58,7 +62,11 @@ def test_failed_returns_to_idle_without_retry():
 @tdd_red
 @pytest.mark.parametrize('failing_step', [2, 3, 4])
 def test_step_failure_goes_to_failed_from_every_moving_state(failing_step):
-    """Enter FAILED (not STOP) when a step fails in ARM_TRANSPORT, BASE_MOVE or ARM_REACH."""
+    """
+    Enter FAILED (not STOP) when a step fails in ARM_TRANSPORT, BASE_MOVE or ARM_REACH.
+
+    Requirement: FR-7, SR-4.
+    """
     machine = TaskStateMachine()
     drive(machine, HAPPY_PATH[:failing_step])
     assert machine.is_moving
@@ -87,7 +95,11 @@ def test_stop_requires_manual_reset():
 @pytest.mark.parametrize('event', [Event.CANCEL, Event.SAFETY_STOP])
 @pytest.mark.parametrize('moving_prefix', [2, 3, 4])
 def test_cancel_and_safety_stop_from_every_moving_state(event, moving_prefix):
-    """Enter STOP from ARM_TRANSPORT, BASE_MOVE and ARM_REACH on cancel or safety stop."""
+    """
+    Enter STOP from ARM_TRANSPORT, BASE_MOVE and ARM_REACH on cancel or safety stop.
+
+    Requirement: FR-7, SR-4.
+    """
     machine = TaskStateMachine()
     drive(machine, HAPPY_PATH[:moving_prefix])
     assert machine.handle(event).new is State.STOP
@@ -95,7 +107,11 @@ def test_cancel_and_safety_stop_from_every_moving_state(event, moving_prefix):
 
 @tdd_red
 def test_stop_only_from_moving_states():
-    """Refuse SAFETY_STOP in IDLE and DONE (nothing moves); cancel in VALIDATE gives FAILED."""
+    """
+    Refuse SAFETY_STOP in IDLE and DONE (nothing moves); cancel in VALIDATE gives FAILED.
+
+    Requirement: FR-7, SR-4.
+    """
     machine = TaskStateMachine()
     assert not machine.handle(Event.SAFETY_STOP).accepted and machine.state is State.IDLE
     machine.handle(Event.TASK_ACCEPTED)
@@ -105,7 +121,11 @@ def test_stop_only_from_moving_states():
 
 @tdd_red
 def test_reset_outside_stop_is_refused():
-    """Refuse RESET in IDLE and keep the state."""
+    """
+    Refuse RESET in IDLE and keep the state.
+
+    Requirement: FR-7, SR-4.
+    """
     machine = TaskStateMachine()
     transition = machine.handle(Event.RESET)
     assert not transition.accepted and transition.reason
@@ -114,7 +134,11 @@ def test_reset_outside_stop_is_refused():
 
 @tdd_red
 def test_second_task_refused_while_busy():
-    """Refuse TASK_ACCEPTED while a task is running."""
+    """
+    Refuse TASK_ACCEPTED while a task is running.
+
+    Requirement: FR-7, SR-4.
+    """
     machine = TaskStateMachine()
     drive(machine, HAPPY_PATH[:2])
     assert not machine.handle(Event.TASK_ACCEPTED).accepted

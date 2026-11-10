@@ -54,7 +54,11 @@ def test_vr2_requires_ten_trials_and_80_percent(tmp_path):
 
 @tdd_red
 def test_pass_rate_without_trials_raises(tmp_path):
-    """Refuse to compute a pass rate without trials."""
+    """
+    Refuse to compute a pass rate without trials.
+
+    Requirement: VR-2.
+    """
     report = ScenarioReport('empty', tmp_path, {})
     with pytest.raises(ValueError):
         report.pass_rate()
@@ -62,7 +66,11 @@ def test_pass_rate_without_trials_raises(tmp_path):
 
 @tdd_red
 def test_csv_contains_union_of_columns(tmp_path):
-    """Write one CSV row per trial with the union of all value columns."""
+    """
+    Write one CSV row per trial with the union of all value columns.
+
+    Requirement: VR-2.
+    """
     report = ScenarioReport('test_cancel', tmp_path, {})
     report.add_trial(True, stop_time_s=0.4)
     report.add_trial(False, stop_time_s=1.3, reason='late')
