@@ -109,7 +109,7 @@ Priority if time is short: all Musts first; FR-6 (MoveIt collision planning) is 
 
 ### Real Ridgeback R100-0135 (migrated to ROS 2 Jazzy, verified on the robot 9 Nov 2026)
 
-Source: `docs/Ridgeback_R100-0135_ROS2_Interface.md` (put a copy of the interface document there).
+Source: `Ridgeback_R100-0135_ROS2_Interface.md` (repository root; move to `docs/` when convenient).
 Not reachable from this VM. Ubuntu 24.04, ROS 2 Jazzy, namespace `r100_0135`, `ROS_DOMAIN_ID=0`,
 `rmw_fastrtps_cpp`, robot IP 192.168.131.1, planned offboard computer 192.168.131.5. No ROS 1, no bridge.
 
@@ -151,18 +151,30 @@ Rules for the real base:
 
 ## 5. Target architecture
 
+Full specification (all nodes, topics, actions, services, QoS, every interface field, state machine,
+parameters, test doubles): **`docs/SD5.1_architecture.md`** (skeleton on branch `sd5.1-skeleton`,
+10 Nov). Interfaces are frozen once the team confirmed them; change them only by PR reviewed by all owners.
+
 ```
-Operator / test script ──ExecuteTask action──▶ task_server (centaurus_coordinator)
-                                                 │ splits target, runs 3 steps, status 2 Hz, cancel ≤ 1 s
-                    ┌────────────────────────────┼─────────────────────────────┐
-                    ▼                            ▼ IK request                  ▼
-          arm_interface (centaurus_arm)   move_group (MoveIt 2)     base_interface (centaurus_base)
-          named poses, ≥ 8 s, transport   IK, reachability,         pose goal, ≤ 0.1 m/s, watchdog,
-          posture check                   collision-aware planning  swappable motion backend
-                    │                                                          │
-          target:=sim → arm_0_ controller                          target:=sim → mecanum controller
-          target:=real → Kortex driver                             target:=real → /r100_0135 (ROS 2)
+Operator / test script ──ExecuteTask──▶ task_server (centaurus_coordinator) ──TaskStatus 2 Hz──▶
+                          reset (Trigger) │ splits target, runs 3 steps, cancel ≤ 1 s, Heartbeat 10 Hz
+            ┌─────────────────────────────┼──────────────────────────────────────┐
+            ▼ MoveArm + ComputeArmGoal    ▲ ArmStatus / BaseStatus               ▼ MoveBase + Heartbeat
+   arm_interface (centaurus_arm)                                   base_interface (centaurus_base)
+   named poses, ≥ 8 s, transport posture,                          pose goal, ≤ 0.1 m/s, 10 cm / 5°,
+   IkBackend: MoveIt GetPositionIK | numeric                       latching watchdog, PoseSource,
+   (only package that depends on MoveIt)                           MotionBackend; refuses motion unless
+            │                                                      ArmStatus.in_transport_posture (SR-6)
+   target:=sim → arm_0_ controller                                 target:=sim → /r100_0000/cmd_vel
+   target:=real → Kortex driver (TODO VERIFY)                      target:=real → /r100_0135/cmd_vel
 ```
+
+Our interface names (all parameters in `centaurus_bringup/config/common.yaml`):
+`/centaurus/execute_task` (ExecuteTask), `/centaurus/task_status` (TaskStatus), `/centaurus/reset`
+(`std_srvs/srv/Trigger`, SR-4), `/centaurus/arm/move_arm` (MoveArm), `/centaurus/arm/compute_arm_goal`
+(ComputeArmGoal), `/centaurus/arm/status` (ArmStatus), `/centaurus/base/move_base` (MoveBase),
+`/centaurus/base/status` (BaseStatus), `/centaurus/heartbeat` (Heartbeat, best effort). The coordinator
+talks to the motion layers only through these; arm and base never talk to each other directly.
 
 Packages (names **decided 9 Nov**, Python/rclpy unless noted; team repository `jsh2003/centaurus-env`,
 Melanie is a collaborator). `eps_mirror` and `moveit_display_bridge` are retired; `eps_bringup` stays only
@@ -170,12 +182,12 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
 
 | Package | WBS | Content |
 |---|---|---|
-| `centaurus_interfaces` (ament_cmake) | SD5.1 | `ExecuteTask.action` (goal: target pose — position + orientation — in the task frame; feedback: state, step, remaining distance; result: success, reason, final end-effector error), `TaskStatus.msg`. **Build this first** — all mocks and tests depend on it. |
-| `centaurus_arm` | SD5.2 | `arm_interface` node: FollowJointTrajectory client, joint prefix from config, named poses from YAML, refuses < 8 s, success only on controller result; transport-posture check; MoveIt `move_group` for IK/collision (fallback: numerical IK if MoveIt not running by 13 Nov) |
-| `centaurus_base` | SD5.3 | `base_interface` node: "move base to x, y, yaw"; P-controller on the pose from `PoseSource`; success only within 10 cm / 5°; limits; watchdog (zero velocity on cancel, stale pose, shutdown) |
-| `centaurus_coordinator` | SD5.4, SD5.5 | `task_server` = task coordinator (state machine) + target splitter + safety supervisor |
-| `centaurus_bringup` | D4 / SD5.6 | one launch: `target:=sim|real`, `mount:=attached|unattached`; `config/sim.yaml`, `config/real.yaml` (namespace, topic/action names, joint prefix, limits); RViz config with both robots |
-| `centaurus_tests` | D6, SD5.3 | scenario scripts: `test_arm_poses`, `test_base_goals`, `test_task`, `test_cancel`, `test_parallel`, `test_soak`; gap-measurement and system-identification scripts (section 6); each writes CSV + Markdown summary like `results/test3/` |
+| `centaurus_interfaces` (ament_cmake) | SD5.1 | Actions `ExecuteTask` (goal: target `PoseStamped` in the task frame, tool axis = local +z; feedback: state, step, remaining distance; result: success, reason, estimated position / tool-axis error), `MoveArm` (named pose or 7 joints + duration ≥ 8 s), `MoveBase` (x, y, yaw in the task frame; result carries the **measured** stop pose); service `ComputeArmGoal` (IK in the arm base frame); messages `TaskStatus`, `ArmStatus`, `BaseStatus`, `Heartbeat`. **Build this first** — all mocks and tests depend on it. |
+| `centaurus_arm` | SD5.2 | `arm_interface` node: MoveArm + ComputeArmGoal servers, ArmStatus, FollowJointTrajectory client; joint prefix from config, named poses from YAML (gated by `named_poses_verified`), refuses < 8 s, success only on controller result; transport-posture check; `IkBackend` seam: MoveIt `GetPositionIK` (collision-aware) or numeric fallback if MoveIt is not running by 13 Nov |
+| `centaurus_base` | SD5.3 | `base_interface` node: MoveBase server ("move base to x, y, yaw"); P-controller on the pose from `PoseSource`; success only within 10 cm / 5°; refuses commands above the limits; latching watchdog (zero velocity on cancel, stale odometry, missing heartbeat, e-stop, Wi-Fi loss, shutdown); SR-6 interlock on ArmStatus |
+| `centaurus_coordinator` | SD5.4, SD5.5 | `task_server` node = thin ROS wrapper around the pure-Python `TaskRunner` (state machine + target splitter + task frame + safety supervisor + config validation) behind `ArmClient` / `BaseClient` seams; TaskStatus 2 Hz, Heartbeat 10 Hz, reset service |
+| `centaurus_bringup` | D4 / SD5.6 | one launch `centaurus.launch.py`: `target:=sim|real`, `mount:=attached|unattached`, `rviz`; `config/common.yaml` (our names, limits, gains, geometry), `config/sim.yaml`, `config/real.yaml` (robot names; unverified ones empty + TODO VERIFY → start refused), `config/named_poses.yaml`; RViz config (placeholder) |
+| `centaurus_tests` | D6, SD5.3, SD5.6 | L2 test doubles (`doubles/`: fake trajectory controller, fake odometry, fake e-stop, mock arm/base servers, `RosHarness`); scenario scripts `test_arm_poses`, `test_base_goals`, `test_task`, `test_cancel`, `test_parallel`, `test_soak`; sysid scripts (section 6); each writes CSV + Markdown summary like `results/test3/` |
 
 ### State machine (agreed names, Intermediate Review slide 25)
 
@@ -216,12 +228,16 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
 1. **`PoseSource`** — where is the base? First implementation: odometry. The sim-to-real gap
    measurement (below) may require replacing it (external reference / localization). The coordinator
    must only talk to the interface.
-2. **Base motion backend** — first: own controller on `cmd_vel`; later possibly a Nav2 action client.
+2. **`MotionBackend`** — first: `CmdVelBackend`, own controller on `cmd_vel`; later possibly a Nav2 action
+   client (`Nav2Backend` placeholder refuses construction: out of scope).
+
+Further seams (abstract base classes, constructor injection, no monkeypatching): `IkBackend` in
+`centaurus_arm` (MoveIt / numeric) and `ArmClient` / `BaseClient` in `centaurus_coordinator` (ROS / stubs).
 
 ### Design rules
 
-- **Core logic in plain Python modules without ROS imports** (splitting, limit checks, state machine,
-  controller law, config validation). ROS nodes are thin wrappers. This makes unit tests fast.
+- **Core logic in plain Python modules without ROS imports** in `<pkg>/core/` (splitting, limit checks,
+  state machine, controller law, config validation). ROS nodes are thin wrappers. This makes unit tests fast.
 - No topic/action/frame names in code — all from the target YAML.
 - Only `arm_interface` sends arm trajectories; only `base_interface` sends base velocities.
 - **Retire** `eps_mirror/mirror_node` and `moveit_display_bridge/display_to_eps_cmd`: today a MoveIt
@@ -265,7 +281,13 @@ Measurement and sysid tooling belongs in `centaurus_tests`.
 ## 7. Test-driven development and CI
 
 Workflow: write the test for the "done when" criterion first → red → green → refactor. PR to `main`
-only with green CI.
+only with green CI. In the SD5.1 skeleton every logic test is already written and marked
+`@pytest.mark.xfail(raises=NotImplementedError, strict=True)`: green while the stub raises, red for a
+wrong implementation, and an XPASS (strict) forces the owner to remove the marker. Self-tests of the
+test doubles live in `test/doubles_test.py` and `centaurus_tests/test/test_doubles.py` and must always
+pass. L2 node tests run in-process with `centaurus_tests.doubles.harness.RosHarness` (unique names).
+Docstrings use the numpy section layout that `ament_pep257` enforces (`Parameters` / `Returns` /
+`Raises` with dashed underlines, summary on the second line).
 
 | Level | Covers | Tools | Runs on | When |
 |---|---|---|---|---|

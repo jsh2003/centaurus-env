@@ -1,0 +1,161 @@
+# Copyright 2026 CENTAURUS team, ENIT Tarbes (EPS Autumn 2026)
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""
+L2 TDD node tests: task_server against mock arm_interface / base_interface (SD5.5).
+
+Requirements: FR-7 (step order), FR-8 (status >= 1 Hz in every state, cancel stops both within
+1 s), SR-4 (reset service), SR-5 (heartbeat for the base watchdog).
+Runs in-process with centaurus_tests.doubles (RosHarness, MockArmServer, MockBaseServer) and unique
+names. The node is created inside each test so the stub's NotImplementedError makes it xfail.
+xfail(raises=NotImplementedError, strict=True) until implemented (red -> green -> refactor).
+
+Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
+Called by: pytest (colcon test). Calls: centaurus_coordinator.task_server_node,
+    centaurus_tests.doubles.
+Units and frames: m in the task frame; rates [Hz]; wall-clock waits [s].
+Deliberately NOT done here: no robot, no simulator, no launch files (in-process doubles only).
+"""
+
+import time
+
+from centaurus_coordinator.task_server_node import TaskServerNode
+from centaurus_interfaces.action import ExecuteTask
+from centaurus_interfaces.msg import TaskStatus
+from centaurus_tests.doubles.harness import flatten_parameters, unique_prefix
+from centaurus_tests.doubles.mock_arm_server import MockArmServer
+from centaurus_tests.doubles.mock_base_server import MockBaseServer
+import pytest
+from rclpy.action import ActionClient
+from std_srvs.srv import Trigger
+
+tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
+                            reason='TDD red - SD5.5: task_server node not implemented')
+
+
+class Rig:
+    """Mocks around one task_server under test."""
+
+    def __init__(self, ros, coordinator_params, base_delay_s=0.2):
+        """Start the mocks and the node under test with prefixed names."""
+        self.ros = ros
+        p = unique_prefix()
+        self.prefix = p
+        self.arm = ros.add(MockArmServer(
+            move_arm_action=f'{p}/centaurus/arm/move_arm',
+            compute_arm_goal_service=f'{p}/centaurus/arm/compute_arm_goal',
+            arm_status_topic=f'{p}/centaurus/arm/status', move_delay_s=0.1,
+            context=ros.context))
+        self.base = ros.add(MockBaseServer(
+            move_base_action=f'{p}/centaurus/base/move_base',
+            base_status_topic=f'{p}/centaurus/base/status',
+            heartbeat_topic=f'{p}/centaurus/heartbeat', move_delay_s=base_delay_s,
+            context=ros.context))
+        self.helper = ros.make_node('task_test_helper')
+        self.statuses = []
+        self.helper.create_subscription(TaskStatus, f'{p}/centaurus/task_status',
+                                        self.statuses.append, 10)
+        self.node = ros.add(TaskServerNode(
+            context=ros.context,
+            parameter_overrides=flatten_parameters(coordinator_params(p))))
+        self.client = ActionClient(self.helper, ExecuteTask, f'{p}/centaurus/execute_task')
+        assert self.client.wait_for_server(timeout_sec=5.0)
+
+    def goal(self, x=2.0, y=0.0, z=0.5):
+        """Return an ExecuteTask goal in the task frame, tool axis pointing down."""
+        goal = ExecuteTask.Goal()
+        goal.target.header.frame_id = 'centaurus_task'
+        goal.target.pose.position.x, goal.target.pose.position.y = x, y
+        goal.target.pose.position.z = z
+        goal.target.pose.orientation.x = 1.0  # 180 deg about x: local +z points down
+        return goal
+
+    def send(self, goal):
+        """Send a goal and return the accepted handle."""
+        handle = self.ros.wait_future(self.client.send_goal_async(goal), 5.0)
+        assert handle.accepted
+        return handle
+
+
+@tdd_red
+def test_status_published_at_least_1hz_in_idle(ros, coordinator_params):
+    """Publish TaskStatus >= 1 Hz (planned 2 Hz) while IDLE (FR-8)."""
+    rig = Rig(ros, coordinator_params)
+    time.sleep(2.2)
+    assert len(rig.statuses) >= 3
+    assert rig.statuses[-1].state == 'IDLE' and not rig.statuses[-1].reset_required
+
+
+@tdd_red
+def test_heartbeat_reaches_base_at_10hz(ros, coordinator_params):
+    """Publish the heartbeat at about 10 Hz for the base watchdog (SR-5)."""
+    rig = Rig(ros, coordinator_params)
+    time.sleep(1.0)
+    assert len(rig.base.heartbeats) >= 7
+    assert rig.base.heartbeats == sorted(rig.base.heartbeats)
+
+
+@tdd_red
+def test_full_task_runs_steps_in_order(ros, coordinator_params):
+    """Run transport -> base -> IK -> reach through the mocks and succeed (FR-7)."""
+    rig = Rig(ros, coordinator_params)
+    result = ros.wait_future(rig.send(rig.goal()).get_result_async(), 20.0).result
+    assert result.success, result.reason
+    assert [g.named_pose for g in rig.arm.move_goals] == ['transport', '']
+    assert len(rig.base.move_goals) == 1 and rig.base.move_goals[0].frame_id == 'centaurus_task'
+    assert len(rig.arm.ik_requests) == 1
+    states = [s.state for s in rig.statuses]
+    for name in ('ARM_TRANSPORT', 'BASE_MOVE', 'ARM_REACH'):
+        assert name in states
+
+
+@tdd_red
+def test_cancel_stops_both_robots_within_1s(ros, coordinator_params):
+    """Cancel the base goal within 1 s of the operator cancel, enter STOP (FR-8, SR-4)."""
+    rig = Rig(ros, coordinator_params, base_delay_s=30.0)
+    handle = rig.send(rig.goal())
+    assert ros.wait_for(lambda: len(rig.base.move_goals) == 1, 10.0)
+    t_cancel = time.monotonic()
+    ros.wait_future(handle.cancel_goal_async(), 2.0)
+    assert ros.wait_for(lambda: rig.base.cancel_times, 1.0)
+    assert rig.base.cancel_times[0] - t_cancel <= 1.0
+    assert ros.wait_for(lambda: rig.statuses and rig.statuses[-1].state == 'STOP'
+                        and rig.statuses[-1].reset_required, 2.0)
+
+
+@tdd_red
+def test_reset_service_leaves_stop_only(ros, coordinator_params):
+    """Refuse reset in IDLE; after a STOP, reset returns to IDLE and accepts tasks (SR-4)."""
+    rig = Rig(ros, coordinator_params, base_delay_s=30.0)
+    reset = rig.helper.create_client(Trigger, f'{rig.prefix}/centaurus/reset')
+    assert reset.wait_for_service(timeout_sec=5.0)
+    assert not ros.wait_future(reset.call_async(Trigger.Request()), 3.0).success
+    handle = rig.send(rig.goal())
+    assert ros.wait_for(lambda: len(rig.base.move_goals) == 1, 10.0)
+    ros.wait_future(handle.cancel_goal_async(), 2.0)
+    assert ros.wait_for(lambda: rig.statuses and rig.statuses[-1].state == 'STOP', 2.0)
+    refused = ros.wait_future(rig.client.send_goal_async(rig.goal()), 5.0)
+    assert not refused.accepted
+    assert ros.wait_for(lambda: not rig.base.moving, 2.0)
+    assert ros.wait_future(reset.call_async(Trigger.Request()), 3.0).success
+    assert ros.wait_for(lambda: rig.statuses[-1].state == 'IDLE', 2.0)
+
+
+@tdd_red
+def test_unreachable_target_rejected_with_reason(ros, coordinator_params):
+    """Finish with success = false and a reason; no robot goal is sent (FR-3)."""
+    rig = Rig(ros, coordinator_params)
+    result = ros.wait_future(rig.send(rig.goal(z=1.6)).get_result_async(), 5.0).result
+    assert not result.success and 'FR-3' in result.reason
+    assert rig.arm.move_goals == [] and rig.base.move_goals == []

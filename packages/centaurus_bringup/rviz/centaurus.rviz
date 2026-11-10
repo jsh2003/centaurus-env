@@ -1,0 +1,20 @@
+# centaurus.rviz — minimal placeholder RViz 2 configuration (SD5.1, FR-1: both robots in one RViz).
+# TODO: add the RobotModel displays for the Ridgeback and the Kinova once the description topics are
+# verified (sim /r100_0000/..., real /r100_0135/...; TF is namespaced on the real robot), plus
+# TaskStatus as text. Fixed frame 'odom' is a placeholder: TODO VERIFY the odometry frame name.
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+  Global Options:
+    Fixed Frame: odom
+    Frame Rate: 30
+  Name: root

@@ -1,0 +1,59 @@
+# CI for the CENTAURUS coordination software (SD5.6, DR-2, CLAUDE.md §7).
+# Every push and PR: colcon build of the centaurus_* packages + ament linters + L1/L2 tests in a
+# ROS 2 Jazzy container. CI ONLY builds and tests — it never deploys to or connects to a robot
+# (CLAUDE.md §2), and it never launches Gazebo (L3 runs on the self-hosted VM, L4 only in the lab).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    container:
+      image: ros:jazzy
+    env:
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp  # same RMW as the VM and the robot (CycloneDDS breaks)
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+      PACKAGES: >-
+        centaurus_interfaces centaurus_tests centaurus_arm centaurus_base
+        centaurus_coordinator centaurus_bringup
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create workspace with the centaurus packages only
+        run: |
+          mkdir -p /ws/src
+          for pkg in $PACKAGES; do ln -s "$GITHUB_WORKSPACE/packages/$pkg" /ws/src/$pkg; done
+
+      - name: Install dependencies (rosdep, container only)
+        run: |
+          apt-get update
+          apt-get install -y python3-colcon-common-extensions python3-rosdep
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths /ws/src --ignore-src -y --rosdistro jazzy
+
+      - name: colcon build
+        working-directory: /ws
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --symlink-install --packages-select $PACKAGES
+
+      - name: colcon test (linters, L1 unit tests, L2 node tests)
+        working-directory: /ws
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          colcon test --packages-select $PACKAGES --event-handlers console_direct+
+          colcon test-result --verbose
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: /ws/build/*/test_results/

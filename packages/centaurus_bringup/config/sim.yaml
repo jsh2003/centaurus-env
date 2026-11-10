@@ -1,0 +1,19 @@
+# sim.yaml — Digital Twin names (Gazebo, namespace /r100_0000). Loaded after common.yaml when target:=sim.
+# Only names verified on the VM (CLAUDE.md §4, 5 Nov) carry a value; everything else is '' + TODO VERIFY.
+# Never invent a name (CLAUDE.md §2). Empty required names make the coordinator refuse to start.
+/**:
+  ros__parameters:
+    arm:
+      trajectory_action: /r100_0000/arm_0_joint_trajectory_controller/follow_joint_trajectory  # FollowJointTrajectory server; verified 5 Nov
+      joint_prefix: arm_0_                                   # controller joints arm_0_joint_1 .. arm_0_joint_7; verified 5 Nov
+      joint_states_topic: ''                                 # JointState topic of joint_state_broadcaster; TODO VERIFY (ros2 topic list in sim)
+      base_frame: ''                                         # arm base link frame for IK requests; TODO VERIFY (URDF / tf)
+      ik_service: ''                                         # MoveIt GetPositionIK service; TODO VERIFY (move_group not running yet)
+      moveit_group: ''                                       # MoveIt planning group; TODO VERIFY (SRDF of the mounted config)
+      tip_link: ''                                           # end-effector link for IK; TODO VERIFY (URDF)
+    base:
+      cmd_vel_topic: /r100_0000/cmd_vel                      # twist_mux INPUT, TwistStamped; verified 5 Nov (never the twist_mux output topic)
+      cmd_frame_id: ''                                       # header.frame_id of TwistStamped commands; TODO VERIFY (what twist_mux expects)
+      odom_topic: /r100_0000/platform/odom/filtered          # EKF odometry, nav_msgs/Odometry; verified 5 Nov
+      estop_topic: ''                                        # e-stop Bool; TODO VERIFY (not in the verified sim list; empty = input disabled in sim)
+      wifi_topic: ''                                         # Wi-Fi state Bool; not available in sim (empty = not used)
