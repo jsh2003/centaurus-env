@@ -1,0 +1,131 @@
+# Copyright 2026 CENTAURUS team, ENIT Tarbes (EPS Autumn 2026)
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""
+L1 TDD tests for centaurus_coordinator.core.target_splitter (SD5.4, FR-3, FR-7).
+
+TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
+green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
+and strict=True fails until the owner removes the marker (red -> green -> refactor).
+Edge cases: height band boundaries, reach limit, degenerate approach direction, measured stop pose.
+"""
+
+import math
+
+from centaurus_coordinator.core.result import Ok, Refused
+from centaurus_coordinator.core.target_splitter import (approach_direction, check_reachability,
+                                                        compute_base_goal, end_effector_error,
+                                                        target_in_arm_base_frame, TaskTarget)
+from centaurus_coordinator.core.task_frame import Pose2D
+import pytest
+
+tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
+                            reason='TDD red - SD5.4: target splitter not implemented')
+
+DOWN = (0.0, 0.0, -1.0)
+START = Pose2D(-0.5, 0.0, 0.0)  # base reference point at task start (front tip offset 0.5 m)
+
+
+@tdd_red
+def test_unreachable_target_refused_with_reason(splitter_config):
+    """Refuse targets above the height band or beyond the reach, naming the numbers (FR-3)."""
+    too_high = check_reachability(TaskTarget((2.0, 0.0, 1.60), DOWN), splitter_config)
+    assert isinstance(too_high, Refused)
+    assert '1.60' in too_high.reason and '1.10' in too_high.reason and 'FR-3' in too_high.reason
+    too_low = check_reachability(TaskTarget((2.0, 0.0, 0.10), DOWN), splitter_config)
+    assert isinstance(too_low, Refused) and '0.10' in too_low.reason
+    goal = compute_base_goal(TaskTarget((2.0, 0.0, 1.60), DOWN), START, splitter_config)
+    assert isinstance(goal, Refused) and goal.reason == too_high.reason
+
+
+@tdd_red
+def test_height_band_boundaries_inclusive(splitter_config):
+    """Accept targets exactly on z_min and z_max."""
+    for z in (0.20, 1.10):
+        target = TaskTarget((2.0, 0.0, z), DOWN)
+        assert check_reachability(target, splitter_config) == Ok(target)
+
+
+@tdd_red
+def test_reach_limit_refused(splitter_config):
+    """Refuse a configuration where stand-off and height exceed the 0.902 m reach."""
+    far = splitter_config.__class__(**{**splitter_config.__dict__, 'standoff_m': 0.89})
+    result = check_reachability(TaskTarget((2.0, 0.0, 1.0), DOWN), far)
+    assert isinstance(result, Refused) and 'reach' in result.reason
+
+
+@tdd_red
+def test_non_unit_tool_axis_refused(splitter_config):
+    """Refuse a tool axis that is not a unit vector."""
+    assert isinstance(check_reachability(TaskTarget((2.0, 0.0, 0.5), (0.0, 0.0, -2.0)),
+                                         splitter_config), Refused)
+
+
+@tdd_red
+def test_base_goal_straight_ahead(splitter_config):
+    """Stop d = 0.5 m before a target straight ahead, facing it (theta_B = 0)."""
+    goal = compute_base_goal(TaskTarget((2.0, 0.0, 0.5), DOWN), START, splitter_config)
+    assert goal.ok
+    assert (goal.value.x, goal.value.y, goal.value.yaw) == pytest.approx((1.5, 0.0, 0.0))
+
+
+@tdd_red
+def test_base_goal_diagonal_with_arm_offset(splitter_config):
+    """Face the target and subtract the rotated arm-base offset on the plate."""
+    config = splitter_config.__class__(**{**splitter_config.__dict__, 'arm_base_x_m': 0.2})
+    target = TaskTarget((-0.5 + 1.0, 1.0, 0.5), DOWN)
+    goal = compute_base_goal(target, START, config)
+    theta = math.pi / 4
+    expected_x = target.position_m[0] - (0.5 + 0.2) * math.cos(theta)
+    expected_y = target.position_m[1] - (0.5 + 0.2) * math.sin(theta)
+    assert (goal.value.x, goal.value.y, goal.value.yaw) == pytest.approx(
+        (expected_x, expected_y, theta))
+
+
+@tdd_red
+def test_degenerate_approach_refused():
+    """Refuse a target directly above the base start position (direction undefined)."""
+    result = approach_direction(START, TaskTarget((-0.5, 0.0, 0.5), DOWN))
+    assert isinstance(result, Refused)
+
+
+@tdd_red
+def test_arm_target_uses_measured_stop_pose(splitter_config):
+    """Recompute the arm target from where the base ACTUALLY stopped (FR-7)."""
+    target = TaskTarget((2.0, 0.0, 0.5), DOWN)
+    planned = target_in_arm_base_frame(target, Pose2D(1.5, 0.0, 0.0), splitter_config)
+    assert planned[0] == pytest.approx((0.5, 0.0, 0.1))
+    measured = target_in_arm_base_frame(target, Pose2D(1.47, 0.04, 0.0), splitter_config)
+    assert measured[0] == pytest.approx((0.53, -0.04, 0.1))
+    assert measured[1] == pytest.approx(DOWN)
+
+
+@tdd_red
+def test_arm_target_rotates_with_base_heading(splitter_config):
+    """Express the target in the arm base frame of a base that stopped facing +y."""
+    target = TaskTarget((0.0, 1.0, 0.4), (1.0, 0.0, 0.0))
+    position, axis = target_in_arm_base_frame(target, Pose2D(0.0, 0.5, math.pi / 2),
+                                              splitter_config)
+    assert position == pytest.approx((0.5, 0.0, 0.0), abs=1e-12)
+    assert axis == pytest.approx((0.0, -1.0, 0.0), abs=1e-12)
+
+
+@tdd_red
+def test_end_effector_error_estimate():
+    """Report position error in metres and tool-axis error in degrees."""
+    target = TaskTarget((1.0, 0.0, 0.5), DOWN)
+    tilted = (math.sin(math.radians(4.0)), 0.0, -math.cos(math.radians(4.0)))
+    error_m, error_deg = end_effector_error((1.03, 0.04, 0.5), tilted, target)
+    assert error_m == pytest.approx(0.05)
+    assert error_deg == pytest.approx(4.0)

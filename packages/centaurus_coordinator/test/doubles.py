@@ -1,0 +1,227 @@
+# Copyright 2026 CENTAURUS team, ENIT Tarbes (EPS Autumn 2026)
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""
+L1 test doubles for centaurus_coordinator (pure Python, no ROS) (SD5.5).
+
+FakeClock: controllable monotonic time (time limits, status ages).
+StubStepHandle: a scripted step; resolves to SUCCEEDED / FAILED after a number of polls, or
+    hangs forever (PENDING); records cancel() calls.
+StubArmClient: replaces RosArmClient; scripted move and IK outcomes, scripted ArmStatus snapshot
+    (in_transport_posture follows a successful 'transport' move); records every call.
+StubBaseClient: replaces RosBaseClient; scripted outcome and stop offset (measured stop pose =
+    goal + offset, to test FR-7), scripted BaseStatus snapshot; records every call.
+
+Called by: test/conftest.py and all centaurus_coordinator L1 tests.
+Calls: centaurus_coordinator.core.clients, centaurus_coordinator.core.task_frame.
+
+Deliberately NOT done here: no robot behaviour beyond the scripts, no ROS.
+"""
+
+from centaurus_coordinator.core.clients import (ArmClient, ArmSnapshot, BaseClient, BaseSnapshot,
+                                                StepHandle, StepResult, StepStatus)
+from centaurus_coordinator.core.task_frame import Pose2D
+
+HANG = -1  # polls_until_done value: the step never finishes
+
+
+class FakeClock:
+    """Controllable monotonic clock (seconds)."""
+
+    def __init__(self, start_s: float = 1000.0) -> None:
+        """Start at start_s [s]."""
+        self.now_s = start_s
+
+    def __call__(self) -> float:
+        """Return the current fake time [s]."""
+        return self.now_s
+
+    def advance(self, dt_s: float) -> float:
+        """Advance by dt_s [s] and return the new time."""
+        self.now_s += dt_s
+        return self.now_s
+
+
+class StubStepHandle(StepHandle):
+    """Step that finishes after polls_until_done polls with a scripted result."""
+
+    def __init__(self, result: StepResult, polls_until_done: int = 1, on_success=None) -> None:
+        """
+        Create the handle.
+
+        Parameters
+        ----------
+        result
+            Final result (SUCCEEDED or FAILED with reason / payload).
+        polls_until_done
+            Number of PENDING polls before the result; HANG = never.
+        on_success
+            Optional callback run once when a SUCCEEDED result is first returned.
+
+        """
+        self.result = result
+        self.polls_until_done = polls_until_done
+        self.on_success = on_success
+        self.polls = 0
+        self.cancelled = False
+
+    def poll(self) -> StepResult:
+        """Return PENDING until done (or forever when hanging / cancelled), then the result."""
+        self.polls += 1
+        if self.cancelled:
+            return StepResult(StepStatus.FAILED, 'cancelled')
+        if self.polls_until_done == HANG or self.polls <= self.polls_until_done:
+            return StepResult(StepStatus.PENDING)
+        if self.result.status is StepStatus.SUCCEEDED and self.on_success:
+            self.on_success()
+            self.on_success = None
+        return self.result
+
+    def cancel(self) -> None:
+        """Record the cancel request."""
+        self.cancelled = True
+
+    @property
+    def done(self) -> bool:
+        """Return True once cancelled or once the scripted result has been returned."""
+        return self.cancelled or (self.polls_until_done != HANG
+                                  and self.polls > self.polls_until_done)
+
+
+class StubArmClient(ArmClient):
+    """Scripted ArmClient that records every call."""
+
+    def __init__(self, clock: FakeClock, ik_joints: tuple[float, ...] | None = (0.1,) * 7,
+                 ik_reason: str = 'scripted IK refusal', move_fails: str = '',
+                 polls_until_done: int = 1) -> None:
+        """
+        Create the stub.
+
+        Parameters
+        ----------
+        clock
+            Shared fake clock (snapshot ages are 0.0 unless status_age_s is changed).
+        ik_joints
+            IK solution; None -> IK refused with ik_reason.
+        ik_reason
+            Reason for IK refusals.
+        move_fails
+            Non-empty -> every move fails with this reason.
+        polls_until_done
+            Polls before a step finishes (HANG = never).
+
+        """
+        self.clock = clock
+        self.ik_joints = ik_joints
+        self.ik_reason = ik_reason
+        self.move_fails = move_fails
+        self.polls_until_done = polls_until_done
+        self.calls: list[tuple] = []
+        self.handles: list[StubStepHandle] = []
+        self.in_transport_posture = False
+        self.status_age_s = 0.0
+
+    def _handle(self, result: StepResult, on_success=None, is_move=True) -> StubStepHandle:
+        handle = StubStepHandle(result, self.polls_until_done, on_success)
+        handle.is_move = is_move
+        self.handles.append(handle)
+        return handle
+
+    def _move_result(self) -> StepResult:
+        if self.move_fails:
+            return StepResult(StepStatus.FAILED, self.move_fails)
+        return StepResult(StepStatus.SUCCEEDED)
+
+    def move_named(self, name: str, duration_s: float) -> StepHandle:
+        """Record ('move_named', name, duration_s); success sets the transport flag."""
+        self.calls.append(('move_named', name, duration_s))
+        self.in_transport_posture = False
+
+        def done():
+            self.in_transport_posture = name == 'transport'
+        return self._handle(self._move_result(), done)
+
+    def move_joints(self, joints: tuple[float, ...], duration_s: float) -> StepHandle:
+        """Record ('move_joints', joints, duration_s)."""
+        self.calls.append(('move_joints', tuple(joints), duration_s))
+        self.in_transport_posture = False
+        return self._handle(self._move_result())
+
+    def compute_arm_goal(self, position_m: tuple[float, float, float],
+                         tool_axis: tuple[float, float, float]) -> StepHandle:
+        """Record ('compute_arm_goal', position_m, tool_axis); payload = ik_joints."""
+        self.calls.append(('compute_arm_goal', tuple(position_m), tuple(tool_axis)))
+        if self.ik_joints is None:
+            return self._handle(StepResult(StepStatus.FAILED, self.ik_reason), is_move=False)
+        return self._handle(StepResult(StepStatus.SUCCEEDED, payload=tuple(self.ik_joints)),
+                            is_move=False)
+
+    def snapshot(self) -> ArmSnapshot:
+        """Return the scripted ArmStatus snapshot."""
+        moving = any(h.is_move and not h.done for h in self.handles)
+        return ArmSnapshot(self.in_transport_posture, moving, self.status_age_s)
+
+
+class StubBaseClient(BaseClient):
+    """Scripted BaseClient that records every call."""
+
+    def __init__(self, clock: FakeClock, start_pose: Pose2D = Pose2D(0.0, 0.0, 0.0),
+                 stop_offset: tuple[float, float, float] = (0.0, 0.0, 0.0),
+                 move_fails: str = '', polls_until_done: int = 1) -> None:
+        """
+        Create the stub.
+
+        Parameters
+        ----------
+        clock
+            Shared fake clock.
+        start_pose
+            Pose reported in the snapshot (odometry frame) before any move.
+        stop_offset
+            (dx, dy, dyaw) added to the goal to form the measured stop pose.
+        move_fails
+            Non-empty -> every move fails with this reason.
+        polls_until_done
+            Polls before the move finishes (HANG = never).
+
+        """
+        self.clock = clock
+        self.pose = start_pose
+        self.stop_offset = stop_offset
+        self.move_fails = move_fails
+        self.polls_until_done = polls_until_done
+        self.calls: list[tuple] = []
+        self.handles: list[StubStepHandle] = []
+        self.estop = False
+        self.watchdog_tripped = False
+        self.status_age_s = 0.0
+
+    def move_to(self, goal: Pose2D, frame_id: str) -> StepHandle:
+        """Record ('move_to', goal, frame_id); payload = goal + stop_offset."""
+        self.calls.append(('move_to', goal, frame_id))
+        dx, dy, dyaw = self.stop_offset
+        stop = Pose2D(goal.x + dx, goal.y + dy, goal.yaw + dyaw)
+        if self.move_fails:
+            result = StepResult(StepStatus.FAILED, self.move_fails, stop)
+        else:
+            result = StepResult(StepStatus.SUCCEEDED, payload=stop)
+        handle = StubStepHandle(result, self.polls_until_done)
+        self.handles.append(handle)
+        return handle
+
+    def snapshot(self) -> BaseSnapshot:
+        """Return the scripted BaseStatus snapshot."""
+        moving = any(not h.done for h in self.handles)
+        return BaseSnapshot(self.pose, moving, self.estop, self.watchdog_tripped,
+                            self.status_age_s)

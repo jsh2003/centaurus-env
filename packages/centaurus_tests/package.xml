@@ -4,7 +4,7 @@
   <name>centaurus_tests</name>
   <version>0.1.0</version>
   <description>CENTAURUS L2 test doubles (fake controllers, odometry, e-stop, mock arm/base), scenario scripts, system identification and CSV/Markdown reports (SD5.6, D6).</description>
-  <maintainer email="josh.lartey24.6@gmail.com">Manuel Rico</maintainer>
+  <maintainer email="josh.lartey24.6@gmail.com">Joshua Lartey</maintainer>
   <license>Apache-2.0</license>
 
   <depend>rclpy</depend>

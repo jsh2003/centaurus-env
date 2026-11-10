@@ -28,7 +28,7 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='Manuel Rico',
+    maintainer='Joshua Lartey',
     maintainer_email='josh.lartey24.6@gmail.com',
     description='CENTAURUS test doubles, scenario scripts, system identification and reports.',
     license='Apache-2.0',
