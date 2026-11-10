@@ -19,10 +19,9 @@ Owner role: verification (Rico) with support from all module owners.
 
 What it does:
     Creates an isolated rclpy context, spins a MultiThreadedExecutor in a background thread and
-    offers
-    helpers to wait for conditions and futures. Node tests of arm_interface, base_interface and
-    task_server use it together with the L2 doubles in this package, so a node under test and its
-    fakes run in ONE process without launch files.
+    offers helpers to wait for conditions and futures. Node tests of arm_interface, base_interface
+    and task_server use it together with the L2 doubles in this package, so a node under test and
+    its fakes run in ONE process without launch files.
 
 Called by:
     centaurus_arm/test/test_arm_interface_node.py, centaurus_base/test/test_base_interface_node.py,
@@ -34,8 +33,7 @@ Units: all timeouts in seconds (wall clock, time.monotonic()).
 
 Deliberately NOT done here:
     No robot or simulator access, no launch files, no domain-ID management. Test isolation comes
-    from
-    unique topic prefixes (unique_prefix()) and localhost-only discovery.
+    from unique topic prefixes (unique_prefix()) and localhost-only discovery.
 """
 
 import os
@@ -57,8 +55,7 @@ def unique_prefix() -> str:
     Returns
     -------
         A string like '/test_12345_ab12cd' (no trailing slash). Prepend it to every name in a test
-        so
-        parallel test runs or other users on ROS_DOMAIN_ID 0 cannot interfere.
+        so parallel test runs or other users on ROS_DOMAIN_ID 0 cannot interfere.
 
     """
     return f'/test_{os.getpid()}_{uuid.uuid4().hex[:6]}'

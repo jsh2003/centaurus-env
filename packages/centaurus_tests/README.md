@@ -34,6 +34,7 @@ human, against the Digital Twin first (VR-1), and are never run from CI. `colcon
 | `centaurus_tests/sysid/gap_report.py` | sysid (stub) | Sim-vs-real comparison and drift per metre → SD5.3 decision record |
 | `centaurus_tests/report.py` | tooling (stub) | `ScenarioReport`: CSV + Markdown in `results/<scenario>/`, VR-2 verdict |
 | `test/test_doubles.py` | L2 self-tests (active) | Proves every double and the harness work (must stay green) |
+| `test/conftest.py` | pytest config | Sets multiprocessing start method `spawn` (flake8 must not fork a process with DDS threads) |
 | `test/test_report.py` | L1 TDD tests (xfail) | Report writer behaviour, written before the implementation |
 | `test/test_flake8.py`, `test/test_pep257.py`, `test/test_copyright.py` | linters (active) | ament flake8 / pep257 / copyright |
 | `setup.py`, `setup.cfg`, `package.xml`, `resource/centaurus_tests` | packaging | Console scripts for every double, scenario and sysid tool; pytest limited to `test/` |

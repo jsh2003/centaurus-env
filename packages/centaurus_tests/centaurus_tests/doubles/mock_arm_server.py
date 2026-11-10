@@ -18,8 +18,8 @@ L2 test double: mock arm_interface for coordinator tests (SD5.5 tests, FR-5, FR-
 Replaces:
     centaurus_arm/arm_interface. Serves the same three interfaces with the same types:
     MoveArm action (/centaurus/arm/move_arm), ComputeArmGoal service
-    (/centaurus/arm/compute_arm_goal)
-    and the ArmStatus topic (/centaurus/arm/status). Names are parameters.
+    (/centaurus/arm/compute_arm_goal) and the ArmStatus topic (/centaurus/arm/status). Names are
+    parameters.
 Can simulate:
     Move delay, move success/failure, IK success with scripted joints or IK refusal with a reason,
     in_transport_posture flag (set automatically after a successful 'transport' move, or by hand).

@@ -33,8 +33,7 @@ Writes:
 
 Deliberately NOT done here:
     Not collected by colcon test (pytest testpaths = test). No external measurement — on hardware
-    the
-    script pauses and asks the operator to type the externally measured error (CLAUDE.md §6).
+    the script pauses and asks the operator to type the externally measured error (CLAUDE.md §6).
 """
 
 from centaurus_tests.report import ScenarioReport

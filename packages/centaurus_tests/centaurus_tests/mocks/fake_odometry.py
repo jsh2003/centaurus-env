@@ -15,11 +15,10 @@
 """
 Compatibility alias of centaurus_tests.doubles.fake_odometry (SD5.6).
 
-The SD5.1 file list names both a mocks/ and a doubles/ folder for the same L2 test doubles.
-The implementation lives ONLY in centaurus_tests/doubles/fake_odometry.py; this module re-exports
-it
-so both import paths work and there is exactly one copy of the code. New code should import
-from centaurus_tests.doubles.
+The SD5.1 file list names both a mocks/ and a doubles/ folder for the same L2 test doubles. The
+implementation lives ONLY in centaurus_tests/doubles/fake_odometry.py; this module re-exports it so
+both import paths work and there is exactly one copy of the code. New code should import from
+centaurus_tests.doubles.
 
 Called by: code that imports centaurus_tests.mocks.fake_odometry.
 Calls: centaurus_tests.doubles.fake_odometry.

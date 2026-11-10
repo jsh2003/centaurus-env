@@ -21,8 +21,7 @@ What it does:
     Builds the same velocity command profiles for sim and hardware (CLAUDE.md §6):
     S1 steps per axis (0.05 / 0.1 m/s in x and y, 0.05 / 0.1 rad/s yaw), S2 cross-coupling (pure x,
     y, yaw), S3 drift vs external reference, S4 latency, S5 arm commanded vs reached. Publishes
-    them
-    on the twist_mux input <base.cmd_vel_topic> while `ros2 bag record` runs.
+    them on the twist_mux input <base.cmd_vel_topic> while `ros2 bag record` runs.
 
 Called by: a human, `ros2 run centaurus_tests record_profiles --target sim --profile S1`.
 Calls: rclpy publisher on base.cmd_vel_topic (geometry_msgs/msg/TwistStamped); never

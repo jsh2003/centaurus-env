@@ -19,16 +19,14 @@ Owner role: arm motion layer (Lartey).
 
 What it does:
     Implements centaurus_arm.core.ik_backend.IkBackend by calling MoveIt's IK service with
-    collision
-    checking enabled (avoid_collisions = true), so solutions that hit the platform or the mounting
-    plate are refused (FR-6, SR-6). Selected with arm.ik_backend = moveit. Gate: move_group must
-    run
-    by 13 Nov, otherwise the numeric fallback is used.
+    collision checking enabled (avoid_collisions = true), so solutions that hit the platform or the
+    mounting plate are refused (FR-6, SR-6). Selected with arm.ik_backend = moveit. Gate:
+    move_group must run by 13 Nov, otherwise the numeric fallback is used.
 
 Called by: arm_interface_node (constructor injection).
-Calls: service <arm.ik_service> (moveit_msgs/srv/GetPositionIK) — name, planning group, tip link
-and
-    base frame come from the target YAML and are still TODO VERIFY (move_group does not run yet).
+Calls: service <arm.ik_service> (moveit_msgs/srv/GetPositionIK). Its name, the planning group, the
+    tip link and the base frame come from the target YAML and are still TODO VERIFY (move_group
+    does not run yet).
 
 Frames and units: request in arm.base_frame [m]; joint angles [rad].
 

@@ -22,13 +22,20 @@ Provides:
     arm_params   — factory: complete arm_interface parameter dict for a unique name prefix.
 
 Called by: pytest. Calls: test/doubles.py, centaurus_tests.doubles.harness.
+Also sets the multiprocessing start method to 'spawn' so the flake8 linter does not fork a
+process that still runs DDS threads from the node tests (fork after threads can deadlock).
+
 Deliberately NOT done here: no node construction — nodes under test are created inside the test
 body so a NotImplementedError of a stub becomes an xfail instead of a fixture error.
 """
 
+import multiprocessing
+
 from centaurus_tests.doubles.harness import RosHarness
 from doubles import FakeIkBackend, TEST_HOME, TEST_TRANSPORT
 import pytest
+
+multiprocessing.set_start_method('spawn', force=True)
 
 
 @pytest.fixture

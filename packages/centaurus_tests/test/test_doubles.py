@@ -16,10 +16,9 @@
 Self-tests of the L2 test doubles and the harness (SD5.6).
 
 The doubles are the only implemented logic in the SD5.1 skeleton, so they are tested for real here
-(no
-xfail). If one of these tests fails, the node tests of arm, base and coordinator cannot be trusted.
-Each test runs a double in an in-process RosHarness with unique names (no interference with other
-users on ROS_DOMAIN_ID 0).
+(no xfail). If one of these tests fails, the node tests of arm, base and coordinator cannot be
+trusted. Each test runs a double in an in-process RosHarness with unique names (no interference
+with other users on ROS_DOMAIN_ID 0).
 """
 
 import time

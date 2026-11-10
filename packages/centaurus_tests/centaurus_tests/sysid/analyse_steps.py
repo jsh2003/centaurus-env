@@ -18,10 +18,9 @@ Sysid: fit per-axis first-order-plus-dead-time models from recorded step respons
 Owner role: base motion layer (SD5.3).
 
 What it does:
-    Reads a bag/CSV export of cmd_vel and platform/odom(/filtered) for S1/S2 and fits
-    y(t) = K * (1 - exp(-(t - T_d) / tau)) per axis. The gains K_p, K_theta in common.yaml are set
-    from
-    these models (decision record SD5.3).
+    Reads a bag/CSV export of cmd_vel and platform/odom(/filtered) for S1/S2 and fits y(t) = K * (1
+    - exp(-(t - T_d) / tau)) per axis. The gains K_p, K_theta in common.yaml are set from these
+    models (decision record SD5.3).
 
 Called by: a human after record_profiles.py; `ros2 run centaurus_tests analyse_steps <csv>`.
 Calls: numpy (no ROS).

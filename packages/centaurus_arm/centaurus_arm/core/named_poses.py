@@ -30,8 +30,7 @@ Inputs/outputs: joint angles in radians, joint order joint_1 .. joint_7 of the K
 Deliberately NOT done here:
     No joint-limit check (limits.py), no ROS parameter access (the node passes a plain dict), no
     collision check. Poses are refused while arm.named_poses_verified is false, so placeholder
-    values
-    can never move the arm (VR-1: every pose is checked in the Digital Twin first).
+    values can never move the arm (VR-1: every pose is checked in the Digital Twin first).
 """
 
 from collections.abc import Mapping, Sequence

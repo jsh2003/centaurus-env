@@ -22,8 +22,7 @@ What it does:
     refuses them with a reason if they violate a limit (duration < 8 s, joint limits, unverified
     poses), sends a FollowJointTrajectory goal to the arm controller and reports success ONLY after
     the controller confirms (FR-5). Serves ComputeArmGoal through the injected IkBackend and
-    publishes
-    ArmStatus with the transport-posture flag used by the SR-6 interlock.
+    publishes ArmStatus with the transport-posture flag used by the SR-6 interlock.
 
 Called by: task_server (MoveArm, ComputeArmGoal), operator scenario scripts, base_interface and
     task_server (ArmStatus subscribers).

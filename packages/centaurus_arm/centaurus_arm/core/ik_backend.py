@@ -21,16 +21,14 @@ What it does:
     Defines the interface every IK implementation must provide, so arm_interface_node can use
     MoveIt (moveit_ik_backend.MoveItIkBackend, collision-aware, FR-6) or the numeric fallback
     (NumericIkBackend, no collision model) without code changes. Fallback decision: if move_group
-    is
-    not running by 13 Nov, arm.ik_backend = numeric (CLAUDE.md §5).
+    is not running by 13 Nov, arm.ik_backend = numeric (CLAUDE.md §5).
 
 Called by: arm_interface_node (ComputeArmGoal service), tests via FakeIkBackend (test/doubles.py).
 Calls: centaurus_arm.core.result, centaurus_arm.core.limits.
 
 Frames and units: IkRequest.position_m and tool_axis are expressed in the ARM BASE frame
     (arm.base_frame); metres; tool_axis is a unit vector. Joint angles in radians, joint_1 ..
-    joint_7.
-    Rotation about the tool axis is free (decided 10 Nov), so a solver may choose joint 7.
+    joint_7. Rotation about the tool axis is free (decided 10 Nov), so a solver may choose joint 7.
 
 Deliberately NOT done here: no frame transformation from the task frame (the caller does it with
     the MEASURED base pose, FR-7), no trajectory generation.

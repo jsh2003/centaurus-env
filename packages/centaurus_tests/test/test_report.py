@@ -16,11 +16,9 @@
 L1 tests of centaurus_tests.report (SD5.6, VR-2, DR-1).
 
 TDD: written before the implementation. Marked xfail(raises=NotImplementedError, strict=True):
-today
-they fail with NotImplementedError (CI green); a wrong implementation fails with AssertionError (CI
-red); a correct implementation XPASSes, which strict=True turns into a failure until the owner
-removes
-the marker (red -> green -> refactor).
+today they fail with NotImplementedError (CI green); a wrong implementation fails with
+AssertionError (CI red); a correct implementation XPASSes, which strict=True turns into a failure
+until the owner removes the marker (red -> green -> refactor).
 """
 
 import csv

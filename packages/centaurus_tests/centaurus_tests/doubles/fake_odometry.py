@@ -17,16 +17,14 @@ L2 test double: fake base driver + odometry (SD5.3 tests, FR-4, FR-8, SR-5).
 
 Replaces:
     The Ridgeback platform: the twist_mux input topic (sim /r100_0000/cmd_vel, real
-    /r100_0135/cmd_vel,
-    geometry_msgs/msg/TwistStamped) and the odometry output (platform/odom/filtered,
-    nav_msgs/msg/Odometry).
+    /r100_0135/cmd_vel, geometry_msgs/msg/TwistStamped) and the odometry output
+    (platform/odom/filtered, nav_msgs/msg/Odometry).
 Can simulate:
     Ideal kinematic motion (integrates the body-frame command), a stale odometry stream (go_stale /
     resume), teleporting the robot (set_pose).
 Records:
     Every received command with its arrival time (twist_log), so tests can assert e.g. "zero
-    velocity
-    within 1 s after cancel".
+    velocity within 1 s after cancel".
 
 Called by:
     centaurus_base/test/test_base_interface_node.py; standalone via `ros2 run centaurus_tests
@@ -42,8 +40,7 @@ Units: m, rad, s; pose in the fake 'odom' frame, velocities in the body frame (x
 
 Deliberately NOT done here:
     No slip, no noise, no acceleration limits, no command timeout. The sim-to-real gap is measured
-    in
-    centaurus_tests/sysid, not modelled here.
+    in centaurus_tests/sysid, not modelled here.
 """
 
 import math
