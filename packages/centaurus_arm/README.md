@@ -1,0 +1,54 @@
+# centaurus_arm (SD5.2 — arm motion layer)
+
+Owner role: arm motion layer (Lartey). Requirements: FR-3, FR-5, FR-6, SR-3, SR-6.
+
+`arm_interface` is the **only** node that sends trajectories to the Kinova Gen3. It accepts
+`MoveArm` goals (named pose or 7 joint angles), refuses them **with a reason** when they break a limit
+(duration < 8 s, joint limits, unverified poses), and reports success only after the arm controller
+confirms. It answers `ComputeArmGoal` through a swappable `IkBackend` (MoveIt or numeric fallback) and
+publishes `ArmStatus.in_transport_posture` for the SR-6 interlock.
+
+## Interfaces (names from the target YAML)
+
+| Direction | Name (config key) | Type | QoS |
+|---|---|---|---|
+| server | `/centaurus/arm/move_arm` (`centaurus.move_arm_action`) | `centaurus_interfaces/action/MoveArm` | action default |
+| server | `/centaurus/arm/compute_arm_goal` (`centaurus.compute_arm_goal_service`) | `centaurus_interfaces/srv/ComputeArmGoal` | service default |
+| pub | `/centaurus/arm/status` (`centaurus.arm_status_topic`) | `centaurus_interfaces/msg/ArmStatus` | reliable, depth 10 |
+| sub | `arm.joint_states_topic` (TODO VERIFY) | `sensor_msgs/msg/JointState` | reliable, depth 10 |
+| client | `arm.trajectory_action` (sim verified, real TODO VERIFY) | `control_msgs/action/FollowJointTrajectory` | action default |
+| client | `arm.ik_service` (TODO VERIFY, only with `arm.ik_backend: moveit`) | `moveit_msgs/srv/GetPositionIK` | service default |
+
+## Files
+
+| File | Kind | Content |
+|---|---|---|
+| `centaurus_arm/core/result.py` | core (implemented data type) | `Ok` / `Refused(reason)` result types |
+| `centaurus_arm/core/named_poses.py` | core stub | `NamedPose`, `load_named_poses`, `select_pose` (VR-1 gate) |
+| `centaurus_arm/core/limits.py` | core stub | `check_move_duration` (≥ 8 s, SR-3), `check_joint_count`, `check_joint_limits` |
+| `centaurus_arm/core/transport_check.py` | core stub | `joint_deviation` (wrapped), `is_in_transport_posture` (SR-6) |
+| `centaurus_arm/core/ik_backend.py` | core seam + stub | abstract `IkBackend`, `IkRequest`, `NumericIkBackend` (fallback, incl. FK) |
+| `centaurus_arm/moveit_ik_backend.py` | ROS stub | `MoveItIkBackend` via GetPositionIK, collision-aware (FR-6) |
+| `centaurus_arm/arm_interface_node.py` | ROS node stub | `ArmInterfaceNode`, `ArmConfig`, `main` |
+| `test/doubles.py` | L1 double (implemented) | `FakeIkBackend` (scripted Ok/Refused, records requests), test poses |
+| `test/conftest.py` | fixtures | `fake_ik`, `raw_poses`, `ros` (RosHarness), `arm_params` |
+| `test/doubles_test.py` | double self-tests (active) | Proves `FakeIkBackend` works and is substitutable |
+| `test/test_limits.py` | L1 TDD (xfail) | incl. `test_refuses_arm_move_shorter_than_8s`, 8.0 s boundary |
+| `test/test_named_poses.py` | L1 TDD (xfail) | loading, unknown pose, unverified poses |
+| `test/test_transport_check.py` | L1 TDD (xfail) | tolerance boundary, angle wrap ±pi |
+| `test/test_ik_backend.py` | L1 TDD (xfail) | unreachable target refused with reason, FK round trip |
+| `test/test_arm_interface_node.py` | L2 TDD (xfail) | node vs `FakeTrajectoryServer`: 5 s refused, success only after controller, cancel, IK, status |
+| `test/test_flake8.py`, `test/test_pep257.py`, `test/test_copyright.py` | linters (active) | ament linters |
+| `setup.py`, `setup.cfg`, `package.xml`, `resource/centaurus_arm` | packaging | console script `arm_interface`; pytest limited to `test/` |
+| `README.md` | docs | This file |
+
+## Done when (SD5.2)
+
+All xfail markers in `test/` removed and green; `test_arm_poses` scenario passes in the Digital Twin
+(≥ 10 trials, ≥ 80 %, VR-2); a 5 s request is refused on the real arm with the same reason.
+
+## TDD workflow
+
+Pick a test file, implement the stub until the test XPASSes (CI then fails because of `strict=True`),
+remove the `tdd_red` marker from the now-passing tests, refactor, open a PR named e.g.
+`SD5.2: refuse arm moves shorter than 8 s (SR-3)`.
