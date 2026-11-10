@@ -164,7 +164,7 @@ Operator / test script ──ExecuteTask action──▶ task_server (centaurus_
           target:=real → Kortex driver                             target:=real → /r100_0135 (ROS 2)
 ```
 
-Packages (names **decided 9 Nov**, Python/rclpy unless noted; team repository on Josh's account,
+Packages (names **decided 9 Nov**, Python/rclpy unless noted; team repository `jsh2003/centaurus-env`,
 Melanie is a collaborator). `eps_mirror` and `moveit_display_bridge` are retired; `eps_bringup` stays only
 until `centaurus_bringup` can start the sim. If you rename or add a package, tell the user so the team is informed:
 
@@ -191,7 +191,8 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
 
 - Reachability check first (height band and radius); refuse with a reason.
 - Base heading θ_B = atan2(u_y, u_x), u = approach direction.
-- Base goal p_B = p_T − d·u − R(θ_B)·t_mount (d = stand-off, t_mount = arm mount offset on the plate).
+- Base goal p_B = p_T − d·u − R(θ_B)·t (d = stand-off, t = horizontal position of the arm base on the plate
+  relative to the base centre). The plate lifts the arm base by t_mount = 25 mm (height only).
 - Base control: e = R(θ)ᵀ(p_B − p), e_θ = wrap(θ_B − θ); v = sat(K_p·e, 0.1 m/s), ω = sat(K_θ·e_θ, ω_max);
   stop at ‖e‖ ≤ 10 cm and |e_θ| ≤ 5°.
 - After the stop: arm goal = (T_map→base · T_base→arm)⁻¹ · p_T, using the **measured** base pose → IK → 7 joint
@@ -200,7 +201,8 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
 
   | Parameter | Value | Status |
   |---|---|---|
-  | t_mount, arm base offset | 25 mm | given; **direction (x / y / z) to confirm** |
+  | t_mount, plate thickness (arm base height above the Ridgeback top surface) | 25 mm | decided 10 Nov |
+  | t, arm base position on the plate (x, y from base centre) | from Jean's plate drawing | open |
   | d, stand-off arm base → target | 0.5 m start value, tune in sim (Gen3 reach 902 mm) | proposal |
   | u, approach direction | start pose → target floor projection | proposal |
   | ω_max, base rotation limit | 0.1 rad/s (≤ 0.1 m/s at 1 m radius) | proposal for SR-2 extension |
@@ -241,20 +243,23 @@ commanded vs reached. The per-axis model sets the controller gains. Results → 
 If the measured error is too large, a correction is added behind `PoseSource` later; there is no separate
 error budget — the acceptance test decides.
 
-**Acceptance measurement (agreed 9 Nov, details open):**
-- Task frame: origin at the **front tip of the Ridgeback at the start pose**; x forward, y left, z up.
-  Height of z = 0 still open (floor / plate top / Kinova joint 1).
-- Target = x, y, z + three angles; one angle is the rotation about the tool axis (joint 7).
-- Position: end-effector centre inside a **sphere of 10 cm diameter** around the target (open: diameter
-  or radius — diameter means ±5 cm, stricter than VR-2's 10 cm).
-- Orientation: tool axis inside a **5° cone** around the target axis (open: whether the joint-7 twist also
-  counts).
+**Acceptance measurement (agreed 9–10 Nov):**
+- Task frame: origin on the **floor below the front tip of the Ridgeback at the start pose**; x forward,
+  y left, z up. Fixed at task start; it does not move with the robot.
+- Target = x, y, z + direction of the tool axis. The rotation about the tool axis (joint 7) is **not
+  specified and not measured** — the IK may leave it free.
+- Position: end-effector centre inside a **sphere of 10 cm radius** around the target (same as VR-2),
+  measured externally (floor marks / tape), **never from odometry**.
+- Orientation: tool axis within **5°** of the target axis, taken from the arm's own forward kinematics
+  (not measured externally). Caveat: yaw about the vertical inherits the base heading error (odometry);
+  roll/pitch are safe because the base drives on a flat floor.
 - Base (FR-4): base reference point within 10 cm and 5° of the base goal, in the same task frame.
-- Hardware acceptance is always measured externally, **never from odometry**. The code must still log
-  its own estimate (odometry + forward kinematics) so both can be compared.
+- The code logs its own estimate (odometry + forward kinematics) so it can be compared with the external
+  measurement.
 
-**Consequence for code:** `ExecuteTask` goals carry a full pose (position + orientation) in the task frame;
-the task frame is fixed at task start (from the base pose + known base→front-tip offset in the URDF).
+**Consequence for code:** `ExecuteTask` goals carry position + tool-axis direction in the task frame
+(exact message convention still open, SD5.1). The task frame = start base pose + base→front-tip offset
+from the URDF, projected to the floor (z = 0). Arm base height = Ridgeback top surface + 25 mm plate.
 Measurement and sysid tooling belongs in `centaurus_tests`.
 
 ## 7. Test-driven development and CI
