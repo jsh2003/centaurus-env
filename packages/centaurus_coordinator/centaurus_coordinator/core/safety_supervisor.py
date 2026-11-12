@@ -1,0 +1,164 @@
+# Copyright 2026 CENTAURUS team, ENIT Tarbes (EPS Autumn 2026)
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""
+Safety supervisor: decide STOP and the SR-6 interlock from the robots' status (SD5.5).
+
+Owner role: coordinator / sequencer (Hof); rules reviewed by safety (Rico).
+Requirements: SR-4 (after a stop nothing moves until reset), SR-5 (connection loss or software
+failure -> stop, no new arm moves), SR-6 (base drives only with the arm in transport posture).
+
+What it does:
+    Pure decisions on a snapshot of the latest ArmStatus / BaseStatus and their AGE (receive time).
+    A status older than status_timeout_s counts as connection lost. The task runner calls
+    evaluate() every tick; stop = True -> Event.SAFETY_STOP (only meaningful in moving states).
+
+Called by: centaurus_coordinator.core.task_runner.
+Calls: centaurus_coordinator.core.state_machine (State), centaurus_coordinator.core.result.
+
+Units: seconds.
+
+Deliberately NOT done here: no velocity limits (enforced in base_interface / arm_interface), no
+    publishing, no hardware e-stop (the Ridgeback's own stop chain stays primary).
+"""
+
+from dataclasses import dataclass
+
+from centaurus_coordinator.core.result import Result
+from centaurus_coordinator.core.state_machine import State
+
+
+@dataclass(frozen=True)
+class SafetyInputs:
+    """
+    Snapshot of the robot status as seen by the coordinator.
+
+    Attributes
+    ----------
+    arm_in_transport
+        Latest ArmStatus.in_transport_posture.
+    arm_status_age_s
+        Time since the latest ArmStatus arrived [s]; inf if never.
+    base_status_age_s
+        Time since the latest BaseStatus arrived [s]; inf if never.
+    base_estop
+        Latest BaseStatus.estop.
+    base_watchdog_tripped
+        Latest BaseStatus.watchdog_tripped.
+
+    """
+
+    arm_in_transport: bool
+    arm_status_age_s: float
+    base_status_age_s: float
+    base_estop: bool
+    base_watchdog_tripped: bool
+
+
+@dataclass(frozen=True)
+class SafetyDecision:
+    """
+    Result of one evaluation.
+
+    Attributes
+    ----------
+    stop
+        True -> both robots must stop now (Event.SAFETY_STOP).
+    reason
+        Human-readable reason, e.g. 'base status lost for 1.2 s (SR-5)'.
+
+    """
+
+    stop: bool
+    reason: str = ''
+
+
+class SafetySupervisor:
+    """Stateless safety rules with a configurable status timeout."""
+
+    def __init__(self, status_timeout_s: float = 1.0) -> None:
+        """
+        Create the supervisor.
+
+        Parameters
+        ----------
+        status_timeout_s
+            Status age [s] above which the link counts as lost
+            (task.status_timeout_s, proposal 1.0 s).
+
+        """
+        self.status_timeout_s = status_timeout_s
+
+    def evaluate(self, state: State, inputs: SafetyInputs) -> SafetyDecision:
+        """
+        Decide whether the robots must stop in the current state.
+
+        Parameters
+        ----------
+        state
+            Current coordinator state.
+        inputs
+            Latest status snapshot.
+
+        Returns
+        -------
+            SafetyDecision(stop=True, reason) in a moving state if: e-stop active, base watchdog
+            tripped, arm or base status older than status_timeout_s (SR-5), or the arm left the
+            transport posture during BASE_MOVE (SR-6). Outside moving states stop is False (nothing
+            moves; acceptance of new tasks is handled by may_accept_task).
+
+        """
+        # TODO(SD5.5): 1. return SafetyDecision(False) if state not in MOVING_STATES
+        # TODO(SD5.5): 2. check e-stop, watchdog, both ages (> timeout), SR-6 in BASE_MOVE
+        # TODO(SD5.5): 3. first violated rule -> SafetyDecision(True, reason with numbers + req ID)
+        raise NotImplementedError('SD5.5: SafetySupervisor.evaluate')
+
+    def may_start_base_move(self, inputs: SafetyInputs) -> Result:
+        """
+        Return Ok() if the base may start driving, else Refused (SR-6 interlock).
+
+        Parameters
+        ----------
+        inputs
+            Latest status snapshot.
+
+        Returns
+        -------
+            Refused('arm not in transport posture (SR-6)') or a stale-status reason, else Ok().
+
+        """
+        # TODO(SD5.5): 1. refuse if not arm_in_transport or arm status stale
+        # TODO(SD5.5): 2. refuse if base status stale, e-stop or watchdog tripped
+        raise NotImplementedError('SD5.5: SafetySupervisor.may_start_base_move')
+
+    def may_accept_task(self, reset_required: bool, inputs: SafetyInputs) -> Result:
+        """
+        Return Ok() if a new ExecuteTask goal may be accepted (SR-4, SR-5).
+
+        Parameters
+        ----------
+        reset_required
+            TaskStateMachine.reset_required.
+        inputs
+            Latest status snapshot.
+
+        Returns
+        -------
+            Refused('manual reset required after STOP (SR-4)'), Refused on stale status or
+            e-stop, else Ok().
+
+        """
+        # TODO(SD5.5): 1. refuse if reset_required
+        # TODO(SD5.5): 2. refuse if any status stale or e-stop active
+        raise NotImplementedError('SD5.5: SafetySupervisor.may_accept_task')

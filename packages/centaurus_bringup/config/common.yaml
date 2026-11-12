@@ -1,0 +1,56 @@
+# common.yaml — parameters shared by sim and real (CENTAURUS, SD5.1). Loaded FIRST by centaurus.launch.py,
+# then <target>.yaml, then named_poses.yaml. Every leaf has: meaning, unit, status
+# (given = from the specification / decision, proposal = start value to tune, to confirm = open question).
+# Our own interface names live here; robot-specific names live in sim.yaml / real.yaml.
+/**:
+  ros__parameters:
+    centaurus:
+      task_frame_id: centaurus_task                          # name of the task frame (origin on the floor below the front tip at the start pose); only ExecuteTask targets use it, MoveBase uses the odometry frame (ADR-007); given 9-10 Nov
+      execute_task_action: /centaurus/execute_task           # ExecuteTask action, operator -> task_server; given SD5.1
+      task_status_topic: /centaurus/task_status              # TaskStatus topic, 2 Hz; given SD5.1
+      reset_service: /centaurus/reset                        # std_srvs/Trigger manual reset after STOP (SR-4); given SD5.1
+      move_arm_action: /centaurus/arm/move_arm               # MoveArm action, task_server -> arm_interface; given SD5.1
+      compute_arm_goal_service: /centaurus/arm/compute_arm_goal  # ComputeArmGoal IK service; given SD5.1
+      arm_status_topic: /centaurus/arm/status                # ArmStatus topic (transport posture flag); given SD5.1
+      move_base_action: /centaurus/base/move_base            # MoveBase action, task_server -> base_interface; given SD5.1
+      base_status_topic: /centaurus/base/status              # BaseStatus topic; given SD5.1
+      heartbeat_topic: /centaurus/heartbeat                  # Heartbeat topic, 10 Hz, best effort (SR-5); given SD5.1
+    task:
+      status_rate_hz: 2.0                                    # TaskStatus rate [Hz], must be >= 1 (FR-8); given (plan 2 Hz)
+      heartbeat_rate_hz: 10.0                                # heartbeat rate [Hz]; proposal
+      status_timeout_s: 1.0                                  # ArmStatus/BaseStatus older than this = connection lost (SR-5) [s]; proposal
+      arm_transport_duration_s: 10.0                         # duration of the move to the transport posture [s], >= 8 (SR-3); proposal
+      arm_reach_duration_s: 10.0                             # duration of the final reach move [s], >= 8 (SR-3); proposal
+      arm_step_timeout_s: 60.0                               # time limit of one arm step [s]; proposal
+      base_step_timeout_s: 300.0                             # fallback if base_interface never answers [s]; must exceed its own time limit for the longest lab drive (5 m + 180 deg -> 172.8 s); proposal
+      position_tolerance_m: 0.10                             # end-effector sphere RADIUS [m] (acceptance, measured externally); given 10 Nov
+      tool_axis_tolerance_deg: 5.0                           # tool axis within this angle of the target axis [deg]; given 10 Nov
+    arm:
+      min_move_duration_s: 8.0                               # minimum duration of every arm movement [s] (SR-3); given
+      transport_tolerance_rad: 0.05                          # per-joint tolerance of the transport-posture check [rad] (SR-6); proposal
+      status_rate_hz: 5.0                                    # ArmStatus rate [Hz]; proposal
+      ik_backend: numeric                                    # 'moveit' or 'numeric'; numeric until the MoveIt gate (13 Nov) passes; proposal
+      reach_m: 0.902                                         # Kinova Gen3 reach [m]; given (data sheet)
+    base:
+      max_linear_speed_mps: 0.1                              # max linear speed, vector norm [m/s] (SR-3); given
+      max_angular_speed_radps: 0.1                           # max yaw rate [rad/s] (0.1 m/s at 1 m radius); proposal for SR-2 extension
+      position_tolerance_m: 0.10                             # FR-4 arrival distance [m]; given
+      yaw_tolerance_deg: 5.0                                 # FR-4 arrival heading error [deg]; given
+      k_p_linear: 0.5                                        # P-gain linear [1/s]; proposal, set from sysid S1/S2
+      k_theta: 0.5                                           # P-gain heading [1/s]; proposal, set from sysid S1/S2
+      control_rate_hz: 20.0                                  # control and watchdog rate [Hz], >= 10; proposal
+      heartbeat_timeout_s: 0.5                               # watchdog: max heartbeat gap [s] (SR-5); proposal
+      odom_timeout_s: 0.5                                    # watchdog: max odometry gap [s] (SR-5); proposal
+      time_limit_factor: 2.0                                 # base time limit = factor * (dist / v_max + angle / w_max) + margin, computed only in base_interface; proposal
+      time_limit_margin_s: 10.0                              # time-limit margin [s]; proposal
+      status_rate_hz: 5.0                                    # BaseStatus rate [Hz]; proposal
+    splitter:
+      standoff_m: 0.5                                        # d, horizontal distance arm base -> target [m]; proposal, tune in sim
+      t_mount_m: 0.025                                       # plate thickness = arm base height above the Ridgeback top surface [m]; given (decided 10 Nov)
+      arm_base_x_m: 0.0                                      # arm base x on the plate from the base centre [m]; to confirm (Jean's plate drawing)
+      arm_base_y_m: 0.0                                      # arm base y on the plate from the base centre [m]; to confirm (Jean's plate drawing)
+      ridgeback_top_height_m: 0.0                            # Ridgeback top surface above the floor [m]; TODO VERIFY (0.0 = placeholder, refused). Sim TF 12 Nov: arm on default_mount 0.295 m above chassis_link, robot.yaml says top_link 0.015 m -> 0.28 m open; chassis_link height above floor not measured
+      front_tip_offset_m: 0.0                                # base reference point -> front tip along x [m]; TODO VERIFY from the URDF (0.0 = placeholder, refused)
+      reach_m: 0.902                                         # arm reach used by the reachability check [m]; given
+      z_min_m: 0.20                                          # lowest target height above the floor [m]; proposal
+      z_max_m: 1.10                                          # highest target height above the floor [m]; proposal (reach-consistent with d = 0.5 m)

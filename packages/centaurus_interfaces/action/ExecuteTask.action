@@ -1,0 +1,17 @@
+# ExecuteTask — operator / test script -> task_server (centaurus_coordinator). SD5.1, FR-3, FR-7, FR-8.
+# Server: /centaurus/execute_task (config key centaurus.execute_task_action). Cancel = operator stop (STOP).
+# All coordinates are in the task frame (origin on the floor below the Ridgeback front tip at the start
+# pose, x forward, y left, z up; fixed at task start, CLAUDE.md §6).
+# ---------------------------------------------------------------- Goal
+geometry_msgs/PoseStamped target  # end-effector target in the task frame [m]; header.frame_id = task frame name; orientation: tool axis = local +z of this quaternion (rotation about the tool axis is free and not evaluated, decided 10 Nov)
+---
+# ---------------------------------------------------------------- Result
+bool success                      # true only if all three steps completed and the arm controller confirmed (FR-5, FR-7)
+string reason                     # human-readable reason on failure/refusal, e.g. 'target out of reach: radius 1.10 m > 0.90 m' (FR-3); empty on success
+float64 position_error_m          # estimated end-effector position error [m] from odometry + forward kinematics (logged, NOT the acceptance measurement)
+float64 orientation_error_deg     # estimated angle between achieved and target tool axis [deg] from forward kinematics
+---
+# ---------------------------------------------------------------- Feedback (published with the status, >= 1 Hz)
+string state                      # current state: IDLE|VALIDATE|ARM_TRANSPORT|BASE_MOVE|ARM_REACH|DONE|FAILED|STOP
+string step                       # human-readable step description, e.g. 'base: driving to goal'
+float64 remaining_distance_m      # remaining base distance to the base goal [m] during BASE_MOVE, else 0.0

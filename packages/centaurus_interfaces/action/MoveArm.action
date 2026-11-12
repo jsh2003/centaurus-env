@@ -1,0 +1,15 @@
+# MoveArm — task_server -> arm_interface (centaurus_arm). SD5.2, FR-5, SR-3, SR-6.
+# Server: /centaurus/arm/move_arm (config key centaurus.move_arm_action).
+# arm_interface is the ONLY node that sends arm trajectories. Requests shorter than the minimum move
+# duration (8 s, SR-3) are REFUSED with a reason, never stretched silently.
+# ---------------------------------------------------------------- Goal
+string named_pose                 # name of a pose from named_poses.yaml, e.g. 'transport' or 'home'; empty = use joint_positions
+float64[] joint_positions         # 7 target joint angles [rad], joint order arm joint_1..joint_7; ignored when named_pose is set
+float64 duration_s                # requested movement duration [s]; must be >= arm.min_move_duration_s (8 s) or the goal is refused
+---
+# ---------------------------------------------------------------- Result
+bool success                      # true only after the joint trajectory controller reported success (FR-5)
+string reason                     # reason for refusal/failure, e.g. 'duration 5.0 s < minimum 8.0 s (SR-3)'; empty on success
+---
+# ---------------------------------------------------------------- Feedback
+float64 progress                  # fraction of the trajectory time elapsed, 0.0 .. 1.0 [-]

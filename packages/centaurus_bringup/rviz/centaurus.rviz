@@ -1,0 +1,20 @@
+# centaurus.rviz — minimal placeholder RViz 2 configuration (SD5.1, FR-1: both robots in one RViz).
+# Fixed frame 'odom' verified in sim 12 Nov (odom -> base_link from the EKF; map -> odom is a static
+# identity in sim). TF is namespaced in sim (/r100_0000/tf) and on the robot (/r100_0135/tf):
+# centaurus.launch.py remaps /tf and /tf_static for RViz by target. TODO: RobotModel display on /r100_0000/robot_description and TaskStatus as text.
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+  Global Options:
+    Fixed Frame: odom
+    Frame Rate: 30
+  Name: root
