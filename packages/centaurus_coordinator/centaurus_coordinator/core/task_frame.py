@@ -19,9 +19,13 @@ Owner role: target decomposition (SD5.4).
 
 Definition (agreed 9-10 Nov, CLAUDE.md §6):
     Origin on the FLOOR below the front tip of the Ridgeback at the START pose; x forward, y left,
-    z up. Fixed when the task starts; it does not move with the robot. Targets (ExecuteTask) and
-    base goals (MoveBase) are expressed in it. origin_xy = base_xy + R(yaw) * (front_tip_offset_m,
-    0), origin_yaw = base yaw, origin_z = floor.
+    z up. Fixed when the task starts; it does not move with the robot. Targets (ExecuteTask) are
+    expressed in it and the base goal is computed in it. origin_xy = base_xy + R(yaw) *
+    (front_tip_offset_m, 0), origin_yaw = base yaw, origin_z = floor.
+
+Who knows the task frame (ADR-007): only the coordinator. base_interface works in its odometry
+    frame, so the task runner converts the base goal with task_to_odom before MoveBase and the
+    measured stop pose with odom_to_task after it.
 
 Called by: task_runner (fix at start, convert odometry poses), target_splitter.
 Calls: math only.

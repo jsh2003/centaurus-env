@@ -67,6 +67,11 @@ POSITIVE_GEOMETRY = (  # geometry from the URDF: 0.0 in common.yaml is a TODO VE
 )
 # platform/cmd_vel is the twist_mux OUTPUT: publishing there bypasses the mux and the stop logic
 FORBIDDEN_SUFFIXES = {'base.cmd_vel_topic': 'platform/cmd_vel'}
+# twist_mux inputs shared with other publishers (sim 12 Nov: Nav2 collision_monitor and
+# docking_server write to <ns>/cmd_vel, input 'external', priority 1). Centaurus uses its own input
+# <ns>/centaurus/cmd_vel (ADR-006); a cmd_vel_topic whose name after the robot namespace is one of
+# these is refused.
+SHARED_TWIST_MUX_INPUTS = {'base.cmd_vel_topic': ('cmd_vel',)}
 
 
 def validate_config(params: Mapping[str, Any], target: str) -> Result:
@@ -93,7 +98,10 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
     # TODO(SD5.1): 3. every HARD_LIMITS key present, numeric, and satisfies the comparison
     # TODO(SD5.1): 4. FORBIDDEN_SUFFIXES: refuse values ending in the suffix
     # TODO(SD5.1): 5. POSITIVE_GEOMETRY: refuse values <= 0 ('placeholder, TODO VERIFY: URDF')
-    # TODO(SD5.1): 6. collect all problems; Refused('\n'.join(problems)) or Ok(params)
+    # TODO(SD5.1): 6. SHARED_TWIST_MUX_INPUTS: strip the leading '/<robot namespace>/' and refuse
+    #                 if
+    #              the rest is a shared input, e.g. '/r100_0000/cmd_vel' (reason names ADR-006)
+    # TODO(SD5.1): 7. collect all problems; Refused('\n'.join(problems)) or Ok(params)
     raise NotImplementedError('SD5.1: validate_config')
 
 

@@ -102,7 +102,6 @@ def base_params():
                 'base_status_topic': f'{prefix}/base/status',
                 'heartbeat_topic': f'{prefix}/heartbeat',
                 'arm_status_topic': f'{prefix}/arm/status',
-                'task_frame_id': 'centaurus_task',
             },
             'base': {
                 'cmd_vel_topic': f'{prefix}/cmd_vel',

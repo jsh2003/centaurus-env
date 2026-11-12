@@ -68,11 +68,11 @@ no localhost or shared-file assumptions).
 | base_interface → all | `/centaurus/base/status` | topic | `centaurus_interfaces/msg/BaseStatus` | reliable, depth 10 |
 | task_server → base_interface | `/centaurus/heartbeat` (10 Hz) | topic | `centaurus_interfaces/msg/Heartbeat` | best effort, depth 1 |
 | arm_interface → robot | `<arm.trajectory_action>` | action | `control_msgs/action/FollowJointTrajectory` | action default |
-| robot → arm_interface | `<arm.joint_states_topic>` (TODO VERIFY) | topic | `sensor_msgs/msg/JointState` | reliable, depth 10 |
-| arm_interface → MoveIt | `<arm.ik_service>` (TODO VERIFY) | service | `moveit_msgs/srv/GetPositionIK` | service default |
-| base_interface → robot | `<base.cmd_vel_topic>` | topic | `geometry_msgs/msg/TwistStamped` | reliable, depth 10 |
+| robot → arm_interface | `<arm.joint_states_topic>` (sim: `/r100_0000/platform/joint_states`, shared with the 4 wheel joints) | topic | `sensor_msgs/msg/JointState` | reliable, depth 10 |
+| arm_interface → MoveIt | `<arm.ik_service>` (TODO VERIFY after the MoveIt gate; group `arm_0`) | service | `moveit_msgs/srv/GetPositionIK` | service default |
+| base_interface → robot | `<base.cmd_vel_topic>` = own twist_mux input `<ns>/centaurus/cmd_vel` (ADR-006, prio 5) | topic | `geometry_msgs/msg/TwistStamped`, frame `base_link` | reliable, depth 10 |
 | robot → base_interface | `<base.odom_topic>` | topic | `nav_msgs/msg/Odometry` | reliable, depth 10 |
-| robot → base_interface | `<base.estop_topic>` | topic | `std_msgs/msg/Bool` | **best effort**, depth 1 |
+| robot → base_interface | `<base.estop_topic>` (`<ns>/platform/emergency_stop`; no publisher in sim, silence is not a stop) | topic | `std_msgs/msg/Bool` | **best effort**, depth 1 |
 | robot → base_interface | `<base.wifi_topic>` (optional) | topic | `std_msgs/msg/Bool` | best effort, depth 1 |
 
 All names are parameters (`centaurus.*`, `arm.*`, `base.*` in `centaurus_bringup/config`). Never
@@ -82,8 +82,15 @@ publish on `platform/cmd_vel` (that is the `twist_mux` output; `config_schema` r
 
 Frames: **task frame** = origin on the floor below the Ridgeback front tip at the start pose, x
 forward, y left, z up, fixed at task start (decided 9–10 Nov). **Arm base frame** = frame
-`arm.base_frame` (TODO VERIFY). **Odometry frame** = frame of `base.odom_topic`. Tool axis = local +z
+`arm.base_frame` (sim: `arm_0_base_link`, on `default_mount`). **Odometry frame** = frame of
+`base.odom_topic` (sim: `odom`), reported in `BaseStatus.header.frame_id`. Tool axis = local +z
 of a target quaternion; the rotation about it (joint 7) is free and not evaluated.
+
+Who uses which frame (ADR-007): `ExecuteTask` targets are in the task frame. Only `task_server`
+knows the task frame; it fixes it at task start from the base pose and converts in both directions
+(`task_frame.task_to_odom` for the base goal, `odom_to_task` for the measured stop pose).
+`MoveBase` goals, results and `BaseStatus` poses are in the odometry frame; `base_interface`
+never converts.
 
 ### ExecuteTask.action (operator → task_server)
 
@@ -113,11 +120,11 @@ of a target quaternion; the rotation about it (joint 7) is free and not evaluate
 
 | Part | Field | Type | Unit / frame | Meaning |
 |---|---|---|---|---|
-| goal | `frame_id` | string | – | Must be the task frame name |
+| goal | `frame_id` | string | – | Must equal `BaseStatus.header.frame_id` (odometry frame); any other frame is refused with a reason naming both frames (ADR-007) |
 | goal | `x`, `y` | float64 | m, frame_id | Base reference point goal |
 | goal | `yaw` | float64 | rad, frame_id | Base heading goal (wrapped internally) |
 | result | `success` | bool | – | Only within 10 cm and 5° (FR-4) |
-| result | `reason` | string | – | e.g. time limit, watchdog, SR-6 refusal |
+| result | `reason` | string | – | e.g. `time limit 42.0 s exceeded`, watchdog, wrong frame, SR-6 refusal; `task_server` passes it on unchanged |
 | result | `final_x`, `final_y`, `final_yaw` | float64 | m, rad, frame_id | **Measured** stop pose from PoseSource (FR-7) |
 | result | `error_m`, `error_deg` | float64 | m, deg | Remaining error at the stop |
 | feedback | `remaining_distance_m`, `remaining_angle_deg` | float64 | m, deg | Current error |
@@ -155,7 +162,7 @@ every pair not listed is refused with a reason and the state stays unchanged.
 | ARM_TRANSPORT | STEP_SUCCEEDED | BASE_MOVE | MoveArm('transport') succeeded **and** SR-6 interlock OK |
 | BASE_MOVE | STEP_SUCCEEDED | ARM_REACH | MoveBase succeeded (10 cm / 5°); arm goal recomputed from the measured stop pose (FR-7) |
 | ARM_REACH | STEP_SUCCEEDED | DONE | ComputeArmGoal + MoveArm(joints) succeeded (FR-5) |
-| ARM_TRANSPORT / BASE_MOVE / ARM_REACH | STEP_FAILED | FAILED | step failed, IK refused, time limit (robot already stopped) |
+| ARM_TRANSPORT / BASE_MOVE / ARM_REACH | STEP_FAILED | FAILED | step failed, IK refused, base time limit reported by `base_interface`, fallback step timeout (robot already stopped) |
 | ARM_TRANSPORT / BASE_MOVE / ARM_REACH | CANCEL | STOP | operator cancel (FR-8: both robots stop within 1 s) |
 | ARM_TRANSPORT / BASE_MOVE / ARM_REACH | SAFETY_STOP | STOP | safety_supervisor: e-stop, watchdog, status lost (SR-5), arm left transport during BASE_MOVE (SR-6) |
 | DONE | ACKNOWLEDGED | IDLE | task_runner right after the result was sent |
@@ -210,7 +217,8 @@ from the launch arguments. Status: given / proposal / to confirm / TODO VERIFY.
 | `base.heartbeat_timeout_s` / `base.odom_timeout_s` | 0.5 / 0.5 | s | proposal (SR-5) |
 | `base.k_p_linear` / `base.k_theta` | 0.5 / 0.5 | 1/s | proposal (from sysid) |
 | `base.control_rate_hz` | 20.0 | Hz | proposal |
-| `base.time_limit_factor` / `base.time_limit_margin_s` | 2.0 / 10.0 | – / s | proposal |
+| `base.time_limit_factor` / `base.time_limit_margin_s` | 2.0 / 10.0 | – / s | proposal; the base time limit, computed only in `base_interface` |
+| `task.arm_step_timeout_s` / `task.base_step_timeout_s` | 60.0 / 300.0 | s | proposal; constant fallbacks of `task_server` if a layer never answers |
 | `splitter.standoff_m` (d) | 0.5 | m | proposal (tune in sim) |
 | `splitter.t_mount_m` | 0.025 | m | given (plate thickness, 10 Nov) |
 | `splitter.arm_base_x_m` / `arm_base_y_m` (t) | 0.0 / 0.0 | m | to confirm (plate drawing) |
@@ -223,7 +231,11 @@ from the launch arguments. Status: given / proposal / to confirm / TODO VERIFY.
 | `arm.named_poses_verified` | false | – | TODO (VR-1) |
 
 Robot names: see `sim.yaml` (verified 5 Nov) and `real.yaml` (Ridgeback verified 9 Nov; Kinova TODO
-VERIFY). Base time limit = factor · (distance / v_max + |angle| / ω_max) + margin.
+VERIFY). Base time limit = factor · (distance / v_max + |angle| / ω_max) + margin. It has one
+owner: `base_interface` computes it per goal (`core.limits.base_time_limit_s`), aborts the drive
+and reports the reason. `task_server` does not recompute it; `task.base_step_timeout_s` only
+covers a `base_interface` that never answers and must be larger than the limit of the longest
+lab drive (5 m + 180° → 2 · (50 s + 31.4 s) + 10 s = 172.8 s).
 
 ## 8. Deviations from CLAUDE.md §5
 
@@ -245,6 +257,21 @@ same PR):
    `TaskRunner` behind `ArmClient` / `BaseClient`; `task_server` only adapts ROS.
 6. **Geometry parameters** follow the 10 Nov decision: `t_mount_m` = plate thickness (height only),
    horizontal arm-base position `arm_base_x_m` / `arm_base_y_m` separate and still open.
+7. **Own twist_mux input** (12 Nov, `docs/adr/ADR-006_twist_mux_input.md`): `base_interface`
+   publishes on `<ns>/centaurus/cmd_vel` (priority 5, timeout 0.5 s) instead of the input
+   `<ns>/cmd_vel`, which Nav2's `collision_monitor` and `docking_server` share. `config_schema`
+   refuses the shared input. The twist_mux entry still has to be created (VM and R100-0135).
+8. **Time base** (12 Nov): `use_sim_time` is true only for `target:=sim`; the watchdog and the time
+   limits use the monotonic wall clock in both targets (safety holds in real time).
+9. **MoveBase in the odometry frame** (12 Nov, `docs/adr/ADR-007_move_base_frame.md`): CLAUDE.md
+   listed `MoveBase` goals in the task frame. `base_interface` only has odometry poses and no
+   transform to the task frame, so the goal could never be reached as specified. Now `task_server`
+   converts; `MoveBase.frame_id` must equal `BaseStatus.header.frame_id`. **Interface semantics
+   change — needs the review of all interface owners.**
+10. **One owner for the base time limit** (12 Nov): the skeleton computed the limit in
+    `base_interface` and again in `task_server` (two copies of one formula, a race between two
+    timers). Now only `base_interface` computes it; `task_server` keeps the constant fallback
+    `task.base_step_timeout_s`.
 
 ## 9. Testing strategy
 
@@ -287,7 +314,7 @@ so they are clearly separate from the TDD logic tests; they must always pass.
 | `FakeOdometry` | L2 | `centaurus_tests/doubles/fake_odometry.py` | Ridgeback driver + EKF | ideal motion from cmd_vel, stale odometry, teleport, command log | `test_base_interface_node.py` |
 | `FakeEstop` | L2 | `centaurus_tests/doubles/fake_estop.py` | `platform/emergency_stop` | press / release, best-effort QoS | `test_base_interface_node.py` |
 | `MockArmServer` | L2 | `centaurus_tests/doubles/mock_arm_server.py` | `arm_interface` | scripted moves and IK, transport flag, records cancels | `test_task_server_node.py`, `test_base_interface_node.py` (ArmStatus) |
-| `MockBaseServer` | L2 | `centaurus_tests/doubles/mock_base_server.py` | `base_interface` | scripted drives, stop offset, hang, records cancels and heartbeats | `test_task_server_node.py` |
+| `MockBaseServer` | L2 | `centaurus_tests/doubles/mock_base_server.py` | `base_interface` | scripted drives in its odometry frame (`frame_id`, refuses other frames), stop offset, hang, records cancels and heartbeats | `test_task_server_node.py` |
 
 `centaurus_tests/mocks/*.py` are aliases that re-export the `doubles/` modules (the spec lists both
 folders; there is exactly one implementation). All L2 doubles are tested in
@@ -310,14 +337,19 @@ process that still runs DDS threads from the node tests (that deadlocked once on
 
 Names are never invented (CLAUDE.md §2). Empty values block the start until verified:
 
-- Sim: `arm.joint_states_topic`, `arm.base_frame`, `arm.ik_service`, `arm.moveit_group`,
-  `arm.tip_link`, `base.cmd_frame_id`, `base.estop_topic` (not in the verified sim list).
+- Sim (verified 12 Nov, see `docs/2026-11-12_sim_checks.md`): only `arm.ik_service` is open (no
+  `move_group` yet). The own twist_mux input `centaurus/cmd_vel` (ADR-006) must still be created.
+  `base.cmd_frame_id = base_link` is derived from the odometry, not checked in the twist_mux code.
 - Real: all Kinova names (`arm.*`, check with `ros2 action list` / `ros2 topic list` on the lab
-  machine), `base.cmd_frame_id`; e-stop behaviour and `twist_mux` timeouts on R100-0135.
-- Geometry: `splitter.ridgeback_top_height_m`, `splitter.front_tip_offset_m` (URDF; CLAUDE.md §8
-  notes a 0.28 m mount discrepancy), `splitter.arm_base_x_m` / `arm_base_y_m` (plate drawing).
+  machine), `base.cmd_frame_id`, the twist_mux input on R100-0135; e-stop behaviour and `twist_mux`
+  timeouts on R100-0135.
+- Geometry: `splitter.ridgeback_top_height_m`, `splitter.front_tip_offset_m` (URDF). Sim TF: arm
+  on `default_mount` 0.295 m above `chassis_link`, `robot.yaml` says `top_link` (0.015 m), 0.28 m
+  apart; height of `chassis_link` above the floor not measured. `splitter.arm_base_x_m` /
+  `arm_base_y_m` from the plate drawing.
 - Named poses `transport` / `home` (choose and check in sim, then set `named_poses_verified`).
-- RViz: robot model displays and the fixed frame.
+  The SRDF has group states `home` and `zero` that can serve as a starting point.
+- RViz: robot model display (fixed frame `odom` verified in sim).
 - Headless Gazebo on the VM for L3 is not yet verified.
 
 ## 11. File tree

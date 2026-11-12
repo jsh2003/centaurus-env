@@ -2,8 +2,10 @@
 # Server: /centaurus/base/move_base (config key centaurus.move_base_action).
 # base_interface is the ONLY node that publishes base velocities. It refuses to start unless the arm
 # reports in_transport_posture (SR-6) and zeroes the velocity within 1 s on cancel (FR-8).
+# Goal and result are in the ODOMETRY frame = frame of the base pose (BaseStatus.header.frame_id).
+# base_interface does not know the task frame; task_server converts (ADR-007, FR-7).
 # ---------------------------------------------------------------- Goal
-string frame_id                   # frame of the goal; must be the task frame name (config centaurus.task_frame_id)
+string frame_id                   # frame of the goal; must equal BaseStatus.header.frame_id (odometry frame), else refused with a reason
 float64 x                         # base reference point goal x [m] in frame_id
 float64 y                         # base reference point goal y [m] in frame_id
 float64 yaw                       # base heading goal [rad] in frame_id, any value (wrapped to (-pi, pi] internally)

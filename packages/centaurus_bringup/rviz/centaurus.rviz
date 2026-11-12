@@ -1,7 +1,7 @@
 # centaurus.rviz — minimal placeholder RViz 2 configuration (SD5.1, FR-1: both robots in one RViz).
-# TODO: add the RobotModel displays for the Ridgeback and the Kinova once the description topics are
-# verified (sim /r100_0000/..., real /r100_0135/...; TF is namespaced on the real robot), plus
-# TaskStatus as text. Fixed frame 'odom' is a placeholder: TODO VERIFY the odometry frame name.
+# Fixed frame 'odom' verified in sim 12 Nov (odom -> base_link from the EKF; map -> odom is a static
+# identity in sim). TF is namespaced in sim (/r100_0000/tf) and on the robot (/r100_0135/tf):
+# centaurus.launch.py remaps /tf and /tf_static for RViz by target. TODO: RobotModel display on /r100_0000/robot_description and TaskStatus as text.
 Panels:
   - Class: rviz_common/Displays
     Name: Displays

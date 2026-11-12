@@ -180,7 +180,8 @@ def target_in_arm_base_frame(target: TaskTarget, measured_base: Pose2D,
     target
         Target in the task frame.
     measured_base
-        Pose where the base actually stopped (MoveBase result), task frame.
+        Pose where the base actually stopped, task frame (MoveBase result converted with
+        task_frame.odom_to_task, ADR-007).
     config
         Geometry parameters (arm base offset on the plate, arm base height).
 

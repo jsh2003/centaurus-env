@@ -27,8 +27,9 @@ What it does:
 Called by: centaurus_coordinator.core.task_runner (constructor injection).
 Calls: nothing (interfaces only, plus data types).
 
-Frames and units: base goals and poses in the TASK frame; arm targets in the ARM BASE frame;
-    metres, radians, seconds.
+Frames and units: base goals, stop poses and snapshots in the ODOMETRY frame of base_interface
+    (BaseSnapshot.frame_id; the task runner converts to and from the task frame, ADR-007); arm
+    targets in the ARM BASE frame; metres, radians, seconds.
 
 Deliberately NOT done here: no ROS, no retries (FAILED never retries, CLAUDE.md §5).
 """
@@ -120,6 +121,9 @@ class BaseSnapshot:
     ----------
     pose_odom
         Base pose in the odometry frame (BaseStatus x, y, yaw).
+    frame_id
+        Name of that frame (BaseStatus.header.frame_id); empty if no status arrived yet.
+        MoveBase goals must be sent in this frame (ADR-007).
     moving
         BaseStatus.moving.
     estop
@@ -132,6 +136,7 @@ class BaseSnapshot:
     """
 
     pose_odom: Pose2D
+    frame_id: str
     moving: bool
     estop: bool
     watchdog_tripped: bool
@@ -218,19 +223,21 @@ class BaseClient(ABC):
     @abstractmethod
     def move_to(self, goal: Pose2D, frame_id: str) -> StepHandle:
         """
-        Start a MoveBase goal (task frame); payload = measured stop Pose2D on completion.
+        Start a MoveBase goal (odometry frame); payload = measured stop Pose2D on completion.
 
         Parameters
         ----------
         goal
-            Base goal in the task frame [m, rad].
+            Base goal in the odometry frame [m, rad] (task_frame.task_to_odom of the base goal).
         frame_id
-            Frame of the goal; must be the task frame name (centaurus.task_frame_id).
+            Frame of the goal; must be BaseSnapshot.frame_id (base_interface refuses others).
 
         Returns
         -------
         StepHandle
-            Handle of the started MoveBase step; payload = measured stop Pose2D.
+            Handle of the started MoveBase step; payload = measured stop Pose2D in the same
+            (odometry) frame. A failure reason of base_interface (e.g. its time limit) is
+            passed on unchanged in StepResult.reason.
 
         """
 

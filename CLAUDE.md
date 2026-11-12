@@ -97,15 +97,24 @@ Priority if time is short: all Musts first; FR-6 (MoveIt collision planning) is 
   plus Nav2/AMCL that we do not use). Ready after ~2.6 min. RTF ~0.9 idle.
 - MoveIt: built from source (2.14.1) **overlaying** apt 2.12.4 — known ABI risk. `move_group` does not run yet.
 
-### Verified sim interfaces (namespace `/r100_0000/` in sim)
+### Verified sim interfaces (namespace `/r100_0000/` in sim; 5 Nov, re-checked read-only 12 Nov)
 
-| Purpose | Name | Type |
+Full records: `docs/2026-11-12_sim_topics.md` (110 topics, 41 nodes, 18 actions, rates) and
+`docs/2026-11-12_sim_checks.md` (cmd_vel publishers, frames, MoveIt). Values used: `centaurus_bringup/config/sim.yaml`.
+
+| Purpose | Name | Type / note |
 |---|---|---|
-| Arm motion | `/r100_0000/arm_0_joint_trajectory_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` |
+| Arm motion | `/r100_0000/arm_0_joint_trajectory_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` (only arm interface; no gripper, no MoveIt running) |
 | Arm joints | `arm_0_joint_1` … `arm_0_joint_7` | position + velocity command interfaces |
-| Base command | `/r100_0000/cmd_vel` | `geometry_msgs/msg/TwistStamped` (goes through `twist_mux`) |
-| Base odometry | `/r100_0000/platform/odom/filtered` (also `platform/odom`) | read type with `ros2 topic info` |
-| Controllers | `arm_0_joint_trajectory_controller`, `platform_velocity_controller` (mecanum), `joint_state_broadcaster` | |
+| Joint states | `/r100_0000/platform/joint_states` (~16 Hz) | `sensor_msgs/msg/JointState`, **arm and 4 wheel joints on one topic** |
+| Arm frames | `arm_0_base_link` (on `default_mount`) … `arm_0_end_effector_link` | no `tool_frame`; MoveIt group `arm_0` in `~/clearpath/robot.srdf` |
+| Base command | own twist_mux input `/r100_0000/centaurus/cmd_vel` (ADR-006, **not yet created**) | `geometry_msgs/msg/TwistStamped`, frame `base_link`. `/r100_0000/cmd_vel` is input `external` (prio 1), shared with Nav2 `collision_monitor`/`docking_server` |
+| Base odometry | `/r100_0000/platform/odom/filtered` (~30 Hz; `platform/odom` ~16 Hz) | `nav_msgs/msg/Odometry`, `odom` → `base_link` |
+| E-stop / safety stop | `/r100_0000/platform/emergency_stop`, `platform/safety_stop` | `std_msgs/msg/Bool`, **no publisher in sim** |
+| Pose reset | `/r100_0000/set_pose` | `geometry_msgs/msg/PoseWithCovarianceStamped` |
+| TF | `/r100_0000/tf`, `/r100_0000/tf_static` | **namespaced in sim too**; `map → odom` is a static identity (no AMCL without lidar) |
+| Clock | `/clock` (~86 Hz under load) | sim time; `centaurus.launch.py` sets `use_sim_time` only for `target:=sim` |
+| Controllers | `arm_0_joint_trajectory_controller`, `platform_velocity_controller` (mecanum), `joint_state_broadcaster` | all `active` |
 
 ### Real Ridgeback R100-0135 (migrated to ROS 2 Jazzy, verified on the robot 9 Nov 2026)
 
@@ -165,8 +174,8 @@ Operator / test script ──ExecuteTask──▶ task_server (centaurus_coordin
    IkBackend: MoveIt GetPositionIK | numeric                       latching watchdog, PoseSource,
    (only package that depends on MoveIt)                           MotionBackend; refuses motion unless
             │                                                      ArmStatus.in_transport_posture (SR-6)
-   target:=sim → arm_0_ controller                                 target:=sim → /r100_0000/cmd_vel
-   target:=real → Kortex driver (TODO VERIFY)                      target:=real → /r100_0135/cmd_vel
+   target:=sim → arm_0_ controller                                 target:=sim → /r100_0000/centaurus/cmd_vel
+   target:=real → Kortex driver (TODO VERIFY)                      target:=real → /r100_0135/centaurus/cmd_vel
 ```
 
 Our interface names (all parameters in `centaurus_bringup/config/common.yaml`):
@@ -182,7 +191,7 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
 
 | Package | WBS | Content |
 |---|---|---|
-| `centaurus_interfaces` (ament_cmake) | SD5.1 | Actions `ExecuteTask` (goal: target `PoseStamped` in the task frame, tool axis = local +z; feedback: state, step, remaining distance; result: success, reason, estimated position / tool-axis error), `MoveArm` (named pose or 7 joints + duration ≥ 8 s), `MoveBase` (x, y, yaw in the task frame; result carries the **measured** stop pose); service `ComputeArmGoal` (IK in the arm base frame); messages `TaskStatus`, `ArmStatus`, `BaseStatus`, `Heartbeat`. **Build this first** — all mocks and tests depend on it. |
+| `centaurus_interfaces` (ament_cmake) | SD5.1 | Actions `ExecuteTask` (goal: target `PoseStamped` in the task frame, tool axis = local +z; feedback: state, step, remaining distance; result: success, reason, estimated position / tool-axis error), `MoveArm` (named pose or 7 joints + duration ≥ 8 s), `MoveBase` (x, y, yaw in the **odometry frame** = `BaseStatus.header.frame_id`; only `task_server` knows the task frame and converts, ADR-007; result carries the **measured** stop pose); service `ComputeArmGoal` (IK in the arm base frame); messages `TaskStatus`, `ArmStatus`, `BaseStatus`, `Heartbeat`. **Build this first** — all mocks and tests depend on it. |
 | `centaurus_arm` | SD5.2 | `arm_interface` node: MoveArm + ComputeArmGoal servers, ArmStatus, FollowJointTrajectory client; joint prefix from config, named poses from YAML (gated by `named_poses_verified`), refuses < 8 s, success only on controller result; transport-posture check; `IkBackend` seam: MoveIt `GetPositionIK` (collision-aware) or numeric fallback if MoveIt is not running by 13 Nov |
 | `centaurus_base` | SD5.3 | `base_interface` node: MoveBase server ("move base to x, y, yaw"); P-controller on the pose from `PoseSource`; success only within 10 cm / 5°; refuses commands above the limits; latching watchdog (zero velocity on cancel, stale odometry, missing heartbeat, e-stop, Wi-Fi loss, shutdown); SR-6 interlock on ArmStatus |
 | `centaurus_coordinator` | SD5.4, SD5.5 | `task_server` node = thin ROS wrapper around the pure-Python `TaskRunner` (state machine + target splitter + task frame + safety supervisor + config validation) behind `ArmClient` / `BaseClient` seams; TaskStatus 2 Hz, Heartbeat 10 Hz, reset service |
@@ -218,7 +227,7 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
   | d, stand-off arm base → target | 0.5 m start value, tune in sim (Gen3 reach 902 mm) | proposal |
   | u, approach direction | start pose → target floor projection | proposal |
   | ω_max, base rotation limit | 0.1 rad/s (≤ 0.1 m/s at 1 m radius) | proposal for SR-2 extension |
-  | base time limit | 2·(dist / 0.1 m/s + angle / ω_max) + 10 s | proposal |
+  | base time limit | 2·(dist / 0.1 m/s + angle / ω_max) + 10 s, computed only in `base_interface`; `task_server` keeps a constant fallback `task.base_step_timeout_s` (300 s) | proposal |
   | IK solver | MoveIt IK service (`moveit_msgs/srv/GetPositionIK`), default solver | pending MoveIt gate 13 Nov |
 - Extension F2 (sample candidate base poses on a ring, minimise cost J) is research, **not** committed scope;
   only after M6.
@@ -275,7 +284,9 @@ error budget — the acceptance test decides.
 
 **Consequence for code:** `ExecuteTask` goals carry position + tool-axis direction in the task frame
 (exact message convention still open, SD5.1). The task frame = start base pose + base→front-tip offset
-from the URDF, projected to the floor (z = 0). Arm base height = Ridgeback top surface + 25 mm plate.
+from the URDF, projected to the floor (z = 0). Only `task_server` knows the task frame; `MoveBase`
+goals and stop poses are in the odometry frame and are converted by the coordinator (ADR-007).
+Arm base height = Ridgeback top surface + 25 mm plate.
 Measurement and sysid tooling belongs in `centaurus_tests`.
 
 ## 7. Test-driven development and CI
@@ -299,17 +310,30 @@ Docstrings use the numpy section layout that `ament_pep257` enforces (`Parameter
 Every CI run: `colcon build` of our packages + ament linters + tests. CD = on a version tag, build the
 handover Docker image and publish it with a test summary. Headless Gazebo on this VM is not yet verified.
 
-## 8. Known issues (from the 5 Nov 2026 inventory)
+## 8. Known issues (inventory 5 Nov 2026, updated by the sim checks of 12 Nov)
 
 - `eps_bringup/package.xml` declares no run dependencies (needs `clearpath_gz`, `clearpath_nav2_demos`,
   `kortex_bringup`, `tf2_ros`, `topic_tools`, `eps_mirror`).
 - Committed `build/`, `install/`, `log/` folders under `packages/eps_bringup/launch/` (COLCON_IGNORE).
-- Arm mount: `robot.yaml` says `parent_link: top_link`, running model uses `default_mount` (0.28 m higher).
-  The correct height comes from the mounting plate design (Jean).
-- `cmd_vel_relay` in `eps_sim.launch.py` publishes into `platform/cmd_vel`, bypassing `twist_mux` and
-  `collision_monitor` — on the real robot this would bypass the stop logic.
+- Arm mount: `robot.yaml` says `parent_link: top_link`, the running model uses `default_mount`. Sim TF
+  12 Nov: `default_mount` is 0.295 m above `chassis_link`, `top_link` 0.015 m → **0.28 m** difference.
+  The splitter model assumes "Ridgeback top + 25 mm plate"; the correct height comes from the mounting
+  plate design (Jean). `splitter.ridgeback_top_height_m` / `front_tip_offset_m` stay 0.0 placeholders.
+- **Shared twist_mux input:** `<ns>/cmd_vel` (input `external`, prio 1) is also written by Nav2
+  `collision_monitor` (zeros for 2 s after each Nav2 drive) and `docking_server`. Decision ADR-006: own
+  input `centaurus/cmd_vel` (prio 5, timeout 0.5 s) — still to be created via `robot.yaml`/generator on
+  the VM and on R100-0135. Until then `base_interface` publishes to a topic nobody reads (nothing moves).
+- `cmd_vel_relay` in `eps_sim.launch.py` forwards Nav2 `cmd_vel_smoothed` straight into
+  `platform/cmd_vel`, bypassing `twist_mux` (its e-stop/safety-stop locks) and `collision_monitor`.
+  Do not let Nav2 drive while CENTAURUS drives in the sim; never copy this relay to the real robot.
 - ros2_control logs `Error parsing the limits ... {-2*pi}`; effect on joint limits unknown.
-- Lidar is commented out in `robot.yaml` (fine: navigation is out of scope).
+- Lidar is commented out in `robot.yaml`, so AMCL and the costmaps get no data (fine: navigation is out
+  of scope; do not enable it just for Nav2).
+- VM load with Gazebo GUI + Nav2: load 14–15 on 4 vCPU, ~1.3 GiB RAM free, `ros2 topic hz/echo` may hang.
+  `eps` has no GPU access (groups `render`/`video`), so Gazebo renders in software. A sim start without
+  Nav2 belongs in `centaurus_bringup` (D4, open).
+- 11 Ridgeback links (e.g. `front_cover_link`, `axle_link`, `imu_1_link`) have no collision geometry —
+  matters for MoveIt collision checking (FR-6).
 
 ## 9. How to work in this repo
 

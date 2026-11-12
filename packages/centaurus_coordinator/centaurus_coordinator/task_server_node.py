@@ -47,7 +47,9 @@ Node interfaces (names are parameters from the target YAML; never hard-coded):
 
 Deliberately NOT done here: no trajectories, no velocities, no IK (motion layers), no Nav2/AMCL.
 
-Units and frames: targets in the task frame [m]; rates [Hz]; timeouts [s].
+Units and frames: ExecuteTask targets in the task frame [m] (centaurus.task_frame_id); MoveBase
+    goals and results in the odometry frame of base_interface (BaseStatus.header.frame_id,
+    converted inside TaskRunner, ADR-007); rates [Hz]; timeouts [s].
 """
 
 from centaurus_coordinator.core.clients import (ArmClient, ArmSnapshot, BaseClient, BaseSnapshot,
@@ -190,17 +192,19 @@ class RosBaseClient(BaseClient):
         Parameters
         ----------
         goal
-            Base goal in the task frame [m, rad].
+            Base goal in the odometry frame [m, rad].
         frame_id
-            Frame of the goal; must be the task frame name (centaurus.task_frame_id).
+            Frame of the goal; must be BaseStatus.header.frame_id (BaseSnapshot.frame_id).
 
         Returns
         -------
         StepHandle
-            Handle of the started MoveBase step; payload = measured stop Pose2D.
+            Handle of the started MoveBase step; payload = measured stop Pose2D (odometry
+            frame).
 
         """
-        # TODO(SD5.5): 1. send_goal_async; handle maps the result to StepResult
+        # TODO(SD5.5): 1. send_goal_async; handle maps the result to StepResult (success ->
+        #              SUCCEEDED with the payload; else FAILED with result.reason unchanged)
         raise NotImplementedError('SD5.5: RosBaseClient.move_to')
 
     def snapshot(self) -> BaseSnapshot:
@@ -213,7 +217,8 @@ class RosBaseClient(BaseClient):
             Latest status snapshot including its age [s].
 
         """
-        # TODO(SD5.5): 1. build BaseSnapshot from the stored message and receive time
+        # TODO(SD5.5): 1. build BaseSnapshot from the stored message and receive time;
+        #              frame_id = msg.header.frame_id ('' if no message arrived yet)
         raise NotImplementedError('SD5.5: RosBaseClient.snapshot')
 
 
@@ -285,7 +290,8 @@ class TaskServerNode(Node):
             GoalResponse.ACCEPT in IDLE without pending reset, else REJECT.
 
         """
-        # TODO(SD5.5): 1. check frame_id == task frame name; supervisor.may_accept_task
+        # TODO(SD5.5): 1. check target.header.frame_id == centaurus.task_frame_id (the only use
+        #              of this name; MoveBase uses the odometry frame); may_accept_task
         raise NotImplementedError('SD5.5: TaskServerNode._on_execute_goal')
 
     def _on_execute_cancel(self, goal_handle) -> CancelResponse:

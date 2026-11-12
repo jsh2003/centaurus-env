@@ -122,6 +122,25 @@ def test_fake_trajectory_server_succeeds_and_publishes_positions(ros):
     assert ros.wait_for(lambda: states and list(states[-1].position) == [0.5] * 7, 2.0)
 
 
+def test_fake_trajectory_server_publishes_extra_joints_first(ros):
+    """
+    Publish caller-chosen extra joints before the 7 arm joints on one JointState topic.
+
+    Requirement: VR-1 (mimics the shared sim topic /r100_0000/platform/joint_states).
+    """
+    prefix = unique_prefix()
+    wheels = [f'test_wheel_{i}' for i in range(1, 5)]
+    server = ros.add(FakeTrajectoryServer(
+        action_name=f'{prefix}/fjt', joint_states_topic=f'{prefix}/joint_states',
+        extra_joints=wheels, context=ros.context))
+    states = []
+    ros.make_node('joint_listener').create_subscription(
+        JointState, f'{prefix}/joint_states', states.append, 10)
+    assert ros.wait_for(lambda: bool(states), 3.0)
+    assert list(states[-1].name) == wheels + server.joint_names
+    assert len(states[-1].position) == 11
+
+
 def test_fake_trajectory_server_scripted_failure(ros):
     """
     Abort with PATH_TOLERANCE_VIOLATED when scripted to fail.
@@ -274,7 +293,7 @@ def test_mock_base_server_reports_stop_offset_and_heartbeats(ros):
     qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
     hb_pub = node.create_publisher(Heartbeat, f'{prefix}/hb', qos)
     client = ActionClient(node, MoveBase, f'{prefix}/move_base')
-    goal = MoveBase.Goal(frame_id='task', x=1.0, y=0.5, yaw=0.2)
+    goal = MoveBase.Goal(frame_id='odom', x=1.0, y=0.5, yaw=0.2)
     _, result_future = _send_goal(ros, client, goal)
     result = ros.wait_future(result_future).result
     assert result.success
@@ -282,9 +301,32 @@ def test_mock_base_server_reports_stop_offset_and_heartbeats(ros):
     assert result.final_yaw == pytest.approx(0.21)
     assert result.error_m == pytest.approx((0.03 ** 2 + 0.02 ** 2) ** 0.5)
     assert ros.wait_for(lambda: statuses and statuses[-1].x == pytest.approx(1.03), 2.0)
+    assert statuses[-1].header.frame_id == 'odom'
     assert ros.wait_for(lambda: hb_pub.get_subscription_count() > 0, 3.0)
     hb_pub.publish(Heartbeat(seq=7))
     assert ros.wait_for(lambda: 7 in mock.heartbeats, 2.0)
+
+
+def test_mock_base_server_refuses_goal_in_other_frame(ros):
+    """
+    Refuse a goal that is not in the mock's odometry frame, like base_interface (ADR-007).
+
+    Requirement: VR-1 (L2 test doubles used by the node tests), FR-7.
+    """
+    prefix = unique_prefix()
+    mock = ros.add(MockBaseServer(move_base_action=f'{prefix}/move_base',
+                                  base_status_topic=f'{prefix}/status',
+                                  heartbeat_topic=f'{prefix}/hb', move_delay_s=0.05,
+                                  frame_id='odom_test', context=ros.context))
+    client = ActionClient(ros.make_node('base_client'), MoveBase, f'{prefix}/move_base')
+    goal = MoveBase.Goal(frame_id='centaurus_task', x=1.0)
+    _, result_future = _send_goal(ros, client, goal)
+    result = ros.wait_future(result_future).result
+    assert not result.success
+    assert 'centaurus_task' in result.reason and 'odom_test' in result.reason
+    assert mock.pose == (0.0, 0.0, 0.0) and not mock.moving
+    _, result_future = _send_goal(ros, client, MoveBase.Goal(frame_id='odom_test', x=1.0))
+    assert ros.wait_future(result_future).result.success
 
 
 def test_mock_base_server_failure_and_cancel(ros):
@@ -299,10 +341,11 @@ def test_mock_base_server_failure_and_cancel(ros):
                                   heartbeat_topic=f'{prefix}/hb', move_delay_s=0.05,
                                   move_succeed=False, context=ros.context))
     client = ActionClient(ros.make_node('base_client'), MoveBase, f'{prefix}/move_base')
-    _, result_future = _send_goal(ros, client, MoveBase.Goal())
-    assert not ros.wait_future(result_future).result.success
+    _, result_future = _send_goal(ros, client, MoveBase.Goal(frame_id='odom'))
+    result = ros.wait_future(result_future).result
+    assert not result.success and 'scripted failure' in result.reason
     mock.move_delay_s = 30.0
-    handle, result_future = _send_goal(ros, client, MoveBase.Goal())
+    handle, result_future = _send_goal(ros, client, MoveBase.Goal(frame_id='odom'))
     ros.wait_future(handle.cancel_goal_async())
     assert not ros.wait_future(result_future, 2.0).result.success
     assert mock.cancel_requests == 1

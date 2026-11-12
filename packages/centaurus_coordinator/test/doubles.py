@@ -29,7 +29,8 @@ Calls: centaurus_coordinator.core.clients, centaurus_coordinator.core.task_frame
 Deliberately NOT done here: no robot behaviour beyond the scripts, no ROS.
 
 Owner role: coordinator / sequencer (Hof).
-Units and frames: m, rad (task frame), joint angles [rad], time [s] (FakeClock).
+Units and frames: m, rad; StubBaseClient poses and goals in its odometry frame (frame_id,
+    default 'odom', ADR-007); joint angles [rad]; time [s] (FakeClock).
 """
 
 from centaurus_coordinator.core.clients import (ArmClient, ArmSnapshot, BaseClient, BaseSnapshot,
@@ -272,7 +273,8 @@ class StubBaseClient(BaseClient):
 
     def __init__(self, clock: FakeClock, start_pose: Pose2D = Pose2D(0.0, 0.0, 0.0),
                  stop_offset: tuple[float, float, float] = (0.0, 0.0, 0.0),
-                 move_fails: str = '', polls_until_done: int = 1) -> None:
+                 move_fails: str = '', polls_until_done: int = 1,
+                 frame_id: str = 'odom') -> None:
         """
         Create the stub.
 
@@ -288,10 +290,14 @@ class StubBaseClient(BaseClient):
             Non-empty -> every move fails with this reason.
         polls_until_done
             Polls before the move finishes (HANG = never).
+        frame_id
+            Name of the odometry frame reported in the snapshot ('' = no status yet); goals
+            in any other frame fail like in base_interface.
 
         """
         self.clock = clock
         self.pose = start_pose
+        self.frame_id = frame_id
         self.stop_offset = stop_offset
         self.move_fails = move_fails
         self.polls_until_done = polls_until_done
@@ -303,14 +309,14 @@ class StubBaseClient(BaseClient):
 
     def move_to(self, goal: Pose2D, frame_id: str) -> StepHandle:
         """
-        Record ('move_to', goal, frame_id); payload = goal + stop_offset.
+        Record ('move_to', goal, frame_id); payload = goal + stop_offset (odometry frame).
 
         Parameters
         ----------
         goal
-            Base goal in the task frame [m, rad].
+            Base goal in the odometry frame [m, rad].
         frame_id
-            Frame of the goal; must be the task frame name (centaurus.task_frame_id).
+            Frame of the goal; a frame other than self.frame_id fails at once (ADR-007).
 
         Returns
         -------
@@ -321,6 +327,12 @@ class StubBaseClient(BaseClient):
         self.calls.append(('move_to', goal, frame_id))
         dx, dy, dyaw = self.stop_offset
         stop = Pose2D(goal.x + dx, goal.y + dy, goal.yaw + dyaw)
+        if frame_id != self.frame_id:
+            reason = f"goal frame '{frame_id}' is not the base pose frame '{self.frame_id}'"
+            result = StepResult(StepStatus.FAILED, reason, self.pose)
+            handle = StubStepHandle(result, 1)
+            self.handles.append(handle)
+            return handle
         if self.move_fails:
             result = StepResult(StepStatus.FAILED, self.move_fails, stop)
         else:
@@ -340,5 +352,5 @@ class StubBaseClient(BaseClient):
 
         """
         moving = any(not h.done for h in self.handles)
-        return BaseSnapshot(self.pose, moving, self.estop, self.watchdog_tripped,
-                            self.status_age_s)
+        return BaseSnapshot(self.pose, self.frame_id, moving, self.estop,
+                            self.watchdog_tripped, self.status_age_s)

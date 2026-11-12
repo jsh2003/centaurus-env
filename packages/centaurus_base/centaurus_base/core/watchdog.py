@@ -31,6 +31,10 @@ Inputs and default timeouts (common.yaml, proposals):
     e-stop topic (true = active)  immediate
     Wi-Fi link (false = lost)     immediate, only if base.wifi_topic is configured
 Before the first heartbeat / odometry sample the watchdog reports stop (not yet fresh).
+The e-stop input is event-like: only a received True stops. Silence is NOT a stop, because the
+sim has the topic without any publisher (verified 12 Nov); missing heartbeat or odometry is.
+Time is the monotonic wall clock on purpose, also in sim (use_sim_time only affects stamps):
+safety limits hold in real time, and the sim runs with a real-time factor below 1 under load.
 A gap exactly equal to the timeout is still fresh (boundary inclusive), longer is stale.
 
 Called by: base_interface_node (control timer).

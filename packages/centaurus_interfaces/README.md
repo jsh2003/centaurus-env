@@ -13,7 +13,7 @@ Owner role: architecture (SD5.1). Full description of every field, unit and fram
 |---|---|---|
 | `action/ExecuteTask.action` | operator → `task_server` | One end-effector target in the task frame; result with reason and estimated error (FR-3, FR-7, FR-8) |
 | `action/MoveArm.action` | `task_server` → `arm_interface` | Named pose or 7 joint angles + duration ≥ 8 s (FR-5, SR-3) |
-| `action/MoveBase.action` | `task_server` → `base_interface` | Base goal x, y, yaw; result carries the measured stop pose (FR-4, FR-7) |
+| `action/MoveBase.action` | `task_server` → `base_interface` | Base goal x, y, yaw in the **odometry frame** (`frame_id` = `BaseStatus.header.frame_id`, ADR-007); result carries the measured stop pose (FR-4, FR-7) |
 | `srv/ComputeArmGoal.srv` | `task_server` → `arm_interface` | IK for a target in the arm base frame (FR-3, FR-6) |
 | `msg/TaskStatus.msg` | `task_server` → all | State machine state at 2 Hz (FR-8, SR-4) |
 | `msg/ArmStatus.msg` | `arm_interface` → all | Transport posture flag for the SR-6 interlock |
@@ -28,6 +28,8 @@ Owner role: architecture (SD5.1). Full description of every field, unit and fram
 - Every field has a trailing comment with meaning, unit and frame.
 - Units: metres, radians in data fields; `*_deg` fields are degrees (for humans and logs only).
 - Task frame: origin on the floor below the Ridgeback front tip at the start pose, x forward, y left, z up.
+  Only `ExecuteTask` uses it. `MoveBase` and `BaseStatus` use the odometry frame; `task_server` converts
+  (`docs/adr/ADR-007_move_base_frame.md`).
 - Tool axis = local +z of the target quaternion; rotation about it (joint 7) is free (decided 10 Nov).
 
 ## Build and inspect

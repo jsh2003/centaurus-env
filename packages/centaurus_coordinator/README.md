@@ -50,7 +50,7 @@ seams, so it is unit-tested with stubs; the node only adapts ROS.
 | `test/test_target_splitter.py` | L1 TDD (xfail) | `test_unreachable_target_refused_with_reason`, boundaries, FR-7 measured pose |
 | `test/test_safety_supervisor.py` | L1 TDD (xfail) | e-stop, watchdog, lost status, SR-6 interlock, reset gate |
 | `test/test_config_schema.py` | L1 TDD (xfail) | TODO VERIFY names refused on real, limits, forbidden topic |
-| `test/test_task_runner.py` | L1 TDD (xfail) | step order, measured stop pose, cancel → STOP, time limit, IK refusal, lost status |
+| `test/test_task_runner.py` | L1 TDD (xfail) | step order, task ↔ odometry frame conversion (ADR-007), measured stop pose, cancel → STOP, base time limit passed on from `base_interface`, fallback step timeout, IK refusal, lost status |
 | `test/test_task_server_node.py` | L2 TDD (xfail) | node vs `MockArmServer` / `MockBaseServer`: status ≥ 1 Hz, heartbeat, full task, cancel ≤ 1 s, reset |
 | `test/test_flake8.py`, `test/test_pep257.py`, `test/test_copyright.py` | linters (active) | ament linters |
 | `setup.py`, `setup.cfg`, `package.xml`, `resource/centaurus_coordinator` | packaging | console script `task_server`; pytest limited to `test/` |

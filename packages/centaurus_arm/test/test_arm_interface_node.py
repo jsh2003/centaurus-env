@@ -147,6 +147,29 @@ def test_status_reports_transport_posture(ros, arm_params, fake_ik):
     assert ros.wait_for(lambda: statuses[-1].in_transport_posture, 3.0)
 
 
+@tdd_red
+def test_status_ignores_wheel_joints_on_shared_topic(ros, arm_params, fake_ik):
+    """
+    Evaluate the transport posture from the 7 arm joints of a topic shared with wheel joints.
+
+    The sim publishes arm and wheel joints together on /r100_0000/platform/joint_states
+    (verified 12 Nov). Requirement: SR-6.
+    """
+    prefix = unique_prefix()
+    ros.add(FakeTrajectoryServer(
+        action_name=f'{prefix}/fjt', joint_states_topic=f'{prefix}/joint_states',
+        extra_joints=[f'test_wheel_{i}' for i in range(1, 5)], context=ros.context))
+    ros.add(ArmInterfaceNode(ik_backend=fake_ik, context=ros.context,
+                             parameter_overrides=flatten_parameters(arm_params(prefix))))
+    client = ActionClient(ros.make_node('arm_test_client'), MoveArm, f'{prefix}/arm/move_arm')
+    assert client.wait_for_server(timeout_sec=5.0)
+    statuses = []
+    ros.make_node('status_listener').create_subscription(
+        ArmStatus, f'{prefix}/arm/status', statuses.append, 10)
+    assert run_goal(ros, client, MoveArm.Goal(named_pose='transport', duration_s=8.0)).success
+    assert ros.wait_for(lambda: statuses and statuses[-1].in_transport_posture, 3.0)
+
+
 def test_fake_controller_error_code_constant_exists():
     """
     Guard the double's contract: SUCCESSFUL is 0 in control_msgs (implemented, no xfail).

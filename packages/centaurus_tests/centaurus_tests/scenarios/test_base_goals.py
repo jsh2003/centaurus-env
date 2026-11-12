@@ -62,7 +62,9 @@ def run_scenario(config: ScenarioConfig) -> ScenarioReport:
         If the system does not answer within config.timeout_s.
 
     """
-    # TODO(SD5.3): 1. MoveBase client; goals e.g. (0.5, 0, 0), (0.5, 0.3, 0.3), back to (0, 0, 0)
+    # TODO(SD5.3): 1. MoveBase client; goals relative to the start pose, e.g. (0.5, 0, 0),
+    #                 (0.5, 0.3, 0.3), back to (0, 0, 0); send them in the odometry frame
+    #                 (frame_id and start pose from BaseStatus, ADR-007)
     # TODO(SD5.3): 2. per goal record final pose and error from the result; on real ask for the
     #                 external measurement
     # TODO(SD5.3): 3. pass = success and error_m <= 0.10 and error_deg <= 5 (FR-4)

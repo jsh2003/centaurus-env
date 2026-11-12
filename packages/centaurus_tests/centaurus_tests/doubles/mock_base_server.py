@@ -17,11 +17,13 @@ L2 test double: mock base_interface for coordinator tests (SD5.5 tests, FR-4, FR
 
 Replaces:
     centaurus_base/base_interface. Serves the MoveBase action (/centaurus/base/move_base) and
-    publishes BaseStatus (/centaurus/base/status). Names are parameters.
+    publishes BaseStatus (/centaurus/base/status) with header.frame_id = its odometry frame
+    (parameter frame_id, default 'odom'). Names are parameters.
 Can simulate:
     Drive duration, success/failure, an imperfect stop (stop_offset added to the goal, so FR-7
     "arm goal from where the base actually stopped" can be tested), hanging forever (move_delay_s
-    very large) for time-limit tests.
+    very large) for time-limit tests. Like base_interface it refuses a goal whose frame_id is
+    not its odometry frame (ADR-007), so a coordinator that sends task-frame goals fails.
 Records:
     move_goals, cancel_requests, cancel_times (time.monotonic()), heartbeats received.
 
@@ -41,7 +43,7 @@ Deliberately NOT done here:
     No control law, no watchdog, no SR-6 interlock (those are tested in centaurus_base).
 
 Owner role: verification (Rico).
-Units and frames: m, rad, s; poses in the frame of the MoveBase goal.
+Units and frames: m, rad, s; goals, stop poses and BaseStatus in the odometry frame (frame_id).
 """
 
 import math
@@ -65,7 +67,7 @@ class MockBaseServer(Node):
                  base_status_topic: str | None = None, heartbeat_topic: str | None = None,
                  move_delay_s: float | None = None, move_succeed: bool | None = None,
                  stop_offset: tuple[float, float, float] = (0.0, 0.0, 0.0),
-                 **node_kwargs) -> None:
+                 frame_id: str | None = None, **node_kwargs) -> None:
         """
         Create the mock.
 
@@ -83,6 +85,8 @@ class MockBaseServer(Node):
             Scripted outcome of every drive.
         stop_offset
             (dx [m], dy [m], dyaw [rad]) added to the goal to form the reported stop pose.
+        frame_id
+            Odometry frame name: BaseStatus.header.frame_id and the only accepted goal frame.
         **node_kwargs
             Passed to rclpy Node (e.g. context=...).
 
@@ -97,6 +101,7 @@ class MockBaseServer(Node):
         self.move_delay_s = float(declare(self, 'move_delay_s', move_delay_s, 0.2))
         self.move_succeed = bool(declare(self, 'move_succeed', move_succeed, True))
         self.stop_offset = tuple(float(v) for v in stop_offset)
+        self.frame_id = declare(self, 'frame_id', frame_id, 'odom')
         self._lock = threading.Lock()
         self.pose = (0.0, 0.0, 0.0)
         self.moving = False
@@ -152,9 +157,16 @@ class MockBaseServer(Node):
         """
         goal = goal_handle.request
         self.move_goals.append(goal)
+        result = MoveBase.Result()
+        if goal.frame_id != self.frame_id:
+            with self._lock:
+                result.final_x, result.final_y, result.final_yaw = self.pose
+            goal_handle.abort()
+            result.reason = (f"goal frame '{goal.frame_id}' is not the base pose frame "
+                             f"'{self.frame_id}'")
+            return result
         with self._lock:
             self.moving = True
-        result = MoveBase.Result()
         start = time.monotonic()
         try:
             while time.monotonic() - start < self.move_delay_s:
@@ -188,6 +200,7 @@ class MockBaseServer(Node):
         """Publish BaseStatus with the current pose and flags."""
         msg = BaseStatus()
         msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = self.frame_id
         with self._lock:
             msg.moving = self.moving
             msg.x, msg.y, msg.yaw = self.pose

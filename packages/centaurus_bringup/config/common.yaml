@@ -5,7 +5,7 @@
 /**:
   ros__parameters:
     centaurus:
-      task_frame_id: centaurus_task                          # name of the task frame (origin on the floor below the front tip at the start pose); given 9-10 Nov
+      task_frame_id: centaurus_task                          # name of the task frame (origin on the floor below the front tip at the start pose); only ExecuteTask targets use it, MoveBase uses the odometry frame (ADR-007); given 9-10 Nov
       execute_task_action: /centaurus/execute_task           # ExecuteTask action, operator -> task_server; given SD5.1
       task_status_topic: /centaurus/task_status              # TaskStatus topic, 2 Hz; given SD5.1
       reset_service: /centaurus/reset                        # std_srvs/Trigger manual reset after STOP (SR-4); given SD5.1
@@ -22,6 +22,7 @@
       arm_transport_duration_s: 10.0                         # duration of the move to the transport posture [s], >= 8 (SR-3); proposal
       arm_reach_duration_s: 10.0                             # duration of the final reach move [s], >= 8 (SR-3); proposal
       arm_step_timeout_s: 60.0                               # time limit of one arm step [s]; proposal
+      base_step_timeout_s: 300.0                             # fallback if base_interface never answers [s]; must exceed its own time limit for the longest lab drive (5 m + 180 deg -> 172.8 s); proposal
       position_tolerance_m: 0.10                             # end-effector sphere RADIUS [m] (acceptance, measured externally); given 10 Nov
       tool_axis_tolerance_deg: 5.0                           # tool axis within this angle of the target axis [deg]; given 10 Nov
     arm:
@@ -40,7 +41,7 @@
       control_rate_hz: 20.0                                  # control and watchdog rate [Hz], >= 10; proposal
       heartbeat_timeout_s: 0.5                               # watchdog: max heartbeat gap [s] (SR-5); proposal
       odom_timeout_s: 0.5                                    # watchdog: max odometry gap [s] (SR-5); proposal
-      time_limit_factor: 2.0                                 # time limit = factor * (dist / v_max + angle / w_max) + margin; proposal
+      time_limit_factor: 2.0                                 # base time limit = factor * (dist / v_max + angle / w_max) + margin, computed only in base_interface; proposal
       time_limit_margin_s: 10.0                              # time-limit margin [s]; proposal
       status_rate_hz: 5.0                                    # BaseStatus rate [Hz]; proposal
     splitter:
@@ -48,7 +49,7 @@
       t_mount_m: 0.025                                       # plate thickness = arm base height above the Ridgeback top surface [m]; given (decided 10 Nov)
       arm_base_x_m: 0.0                                      # arm base x on the plate from the base centre [m]; to confirm (Jean's plate drawing)
       arm_base_y_m: 0.0                                      # arm base y on the plate from the base centre [m]; to confirm (Jean's plate drawing)
-      ridgeback_top_height_m: 0.0                            # Ridgeback top surface above the floor [m]; TODO VERIFY from the URDF (0.0 = placeholder, refused)
+      ridgeback_top_height_m: 0.0                            # Ridgeback top surface above the floor [m]; TODO VERIFY (0.0 = placeholder, refused). Sim TF 12 Nov: arm on default_mount 0.295 m above chassis_link, robot.yaml says top_link 0.015 m -> 0.28 m open; chassis_link height above floor not measured
       front_tip_offset_m: 0.0                                # base reference point -> front tip along x [m]; TODO VERIFY from the URDF (0.0 = placeholder, refused)
       reach_m: 0.902                                         # arm reach used by the reachability check [m]; given
       z_min_m: 0.20                                          # lowest target height above the floor [m]; proposal

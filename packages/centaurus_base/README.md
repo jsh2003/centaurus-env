@@ -10,6 +10,11 @@ and returns the **measured** stop pose. A latching watchdog stops the base withi
 on cancel, stale odometry, missing heartbeat, e-stop or Wi-Fi loss. It refuses to move unless the arm
 reports the transport posture (SR-6).
 
+Frames (ADR-007): goals, results and `BaseStatus` are in the **odometry frame** (frame of the
+`PoseSource` sample, sim: `odom`). `base_interface` does not know the task frame; a goal whose
+`frame_id` differs from `BaseStatus.header.frame_id` is refused with a reason. It is also the only
+owner of the base time limit (`core/limits.py`, `base.time_limit_factor`, `base.time_limit_margin_s`).
+
 ## Interfaces (names from the target YAML)
 
 | Direction | Name (config key) | Type | QoS |
@@ -21,7 +26,7 @@ reports the transport posture (SR-6).
 | sub | `base.estop_topic` (real `/r100_0135/platform/emergency_stop`) | `std_msgs/msg/Bool` | **best effort**, depth 1 |
 | sub | `base.wifi_topic` (optional, real `/r100_0135/platform/wifi_connected`) | `std_msgs/msg/Bool` | best effort, depth 1 |
 | sub | `base.odom_topic` (`.../platform/odom/filtered`) | `nav_msgs/msg/Odometry` | reliable, depth 10 |
-| pub | `base.cmd_vel_topic` (`/r100_0000/cmd_vel`, `/r100_0135/cmd_vel`) | `geometry_msgs/msg/TwistStamped` | reliable, depth 10 |
+| pub | `base.cmd_vel_topic`: own twist_mux input `/r100_0000/centaurus/cmd_vel`, `/r100_0135/centaurus/cmd_vel` (ADR-006; shared `<ns>/cmd_vel` is refused) | `geometry_msgs/msg/TwistStamped`, frame `base_link` | reliable, depth 10 |
 
 ## Files
 

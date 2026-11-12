@@ -34,7 +34,8 @@ Node interfaces of OdometryPoseSource:
 Frames and units: pose in the odometry frame of the message header [m, rad]; stamp_s is the
     RECEIVE time on the node's monotonic clock (used by the watchdog), not the header stamp.
 
-Deliberately NOT done here: no task-frame conversion (task_server fixes the task frame), no
+Deliberately NOT done here: no task-frame conversion (task_server fixes the task frame and sends
+    MoveBase goals in the frame of these poses, ADR-007), no
     filtering or slip correction (future implementation behind the same interface).
 """
 
