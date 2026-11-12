@@ -6,11 +6,13 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
   build-and-test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     container:
       image: ros:jazzy
     env:
