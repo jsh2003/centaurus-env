@@ -26,7 +26,8 @@ Owner role: base motion layer (Lartey; system identification with Hof) (module u
     reviewed by verification (Rico).
 Called by: pytest (colcon test). Calls: centaurus_base.base_interface_node,
     centaurus_tests.doubles.
-Units and frames: m, rad, m/s, rad/s; wall-clock stop times [s]; goals in the task frame.
+Units and frames: m, rad, m/s, rad/s; wall-clock stop times [s]; goals and results in the
+    odometry frame of FakeOdometry ('odom', ADR-007).
 Deliberately NOT done here: no robot, no simulator, no launch files (in-process doubles only).
 """
 
@@ -82,9 +83,9 @@ class Rig:
             self._seq += 1
             self._hb_pub.publish(Heartbeat(seq=self._seq))
 
-    def send(self, x, y, yaw):
-        """Send a MoveBase goal in the task frame and return the goal handle."""
-        goal = MoveBase.Goal(frame_id='centaurus_task', x=x, y=y, yaw=yaw)
+    def send(self, x, y, yaw, frame_id='odom'):
+        """Send a MoveBase goal (default: odometry frame) and return the goal handle."""
+        goal = MoveBase.Goal(frame_id=frame_id, x=x, y=y, yaw=yaw)
         handle = self.ros.wait_future(self.client.send_goal_async(goal), 5.0)
         assert handle.accepted
         return handle
@@ -140,6 +141,27 @@ def test_refuses_to_move_without_transport_posture(ros, base_params):
     result = ros.wait_future(rig.send(1.0, 0.0, 0.0).get_result_async(), 5.0).result
     assert not result.success and 'transport' in result.reason
     assert not any((vx, vy, wz) != (0.0, 0.0, 0.0) for _, vx, vy, wz in rig.odom.twist_log)
+
+
+@tdd_red
+def test_refuses_goal_in_other_frame(ros, base_params):
+    """Refuse a goal that is not in the odometry frame and send no motion (ADR-007, FR-4)."""
+    rig = Rig(ros, base_params)
+    assert ros.wait_for(lambda: rig.node.latest_pose() is not None, 3.0)
+    handle = rig.send(1.0, 0.0, 0.0, frame_id='centaurus_task')
+    result = ros.wait_future(handle.get_result_async(), 5.0).result
+    assert not result.success
+    assert 'centaurus_task' in result.reason and 'odom' in result.reason
+    assert not any((vx, vy, wz) != (0.0, 0.0, 0.0) for _, vx, vy, wz in rig.odom.twist_log)
+
+
+@tdd_red
+def test_status_reports_odometry_frame(ros, base_params):
+    """Publish BaseStatus in the frame of the odometry so task_server can use it (ADR-007)."""
+    rig = Rig(ros, base_params)
+    statuses = []
+    rig.helper.create_subscription(BaseStatus, f'{rig.prefix}/base/status', statuses.append, 10)
+    assert ros.wait_for(lambda: statuses and statuses[-1].header.frame_id == 'odom', 3.0)
 
 
 @tdd_red

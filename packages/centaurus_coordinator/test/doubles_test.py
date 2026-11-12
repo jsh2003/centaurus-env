@@ -21,7 +21,7 @@ Also checks the implemented data part of the state machine (the agreed TRANSITIO
 Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 Requirements: VR-1 (test infrastructure), FR-7 / SR-4 (transition table).
 Called by: pytest (colcon test). Calls: test/doubles.py, centaurus_coordinator.core.state_machine.
-Units and frames: m, rad in the task frame.
+Units and frames: m, rad; base stub poses and goals in its odometry frame ('odom').
 Deliberately NOT done here: no ROS (L1), no implementation (tests only).
 """
 
@@ -90,17 +90,32 @@ def test_stub_base_stop_offset_hang_and_cancel(fake_clock):
     Requirement: VR-1 (stub for the FR-7 measured-pose tests).
     """
     base = StubBaseClient(fake_clock, stop_offset=(0.03, -0.02, 0.01))
-    result = poll_until_done(base.move_to(Pose2D(1.0, 0.5, 0.2), 'centaurus_task'))
+    result = poll_until_done(base.move_to(Pose2D(1.0, 0.5, 0.2), 'odom'))
     assert result.status is StepStatus.SUCCEEDED
     stop = result.payload
     assert (stop.x, stop.y, stop.yaw) == pytest.approx((1.03, 0.48, 0.21))
     hanging = StubBaseClient(fake_clock, polls_until_done=HANG)
-    handle = hanging.move_to(Pose2D(1.0, 0.0, 0.0), 'centaurus_task')
+    handle = hanging.move_to(Pose2D(1.0, 0.0, 0.0), 'odom')
     assert poll_until_done(handle, limit=50).status is StepStatus.PENDING
     assert hanging.snapshot().moving
     handle.cancel()
     assert handle.cancelled and not hanging.snapshot().moving
     assert handle.poll().status is StepStatus.FAILED
+
+
+def test_stub_base_reports_frame_and_refuses_other_frames(fake_clock):
+    """
+    Report the odometry frame in the snapshot and fail goals sent in another frame.
+
+    Requirement: VR-1 (stub behaves like base_interface, ADR-007 / FR-7).
+    """
+    base = StubBaseClient(fake_clock, start_pose=Pose2D(1.0, 2.0, 0.5))
+    assert base.snapshot().frame_id == 'odom'
+    result = poll_until_done(base.move_to(Pose2D(1.0, 0.0, 0.0), 'centaurus_task'))
+    assert result.status is StepStatus.FAILED
+    assert 'centaurus_task' in result.reason and 'odom' in result.reason
+    assert not base.snapshot().moving
+    assert StubBaseClient(fake_clock, frame_id='').snapshot().frame_id == ''
 
 
 def test_stub_status_flags_are_scriptable(stub_arm, stub_base):

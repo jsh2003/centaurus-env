@@ -191,7 +191,7 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
 
 | Package | WBS | Content |
 |---|---|---|
-| `centaurus_interfaces` (ament_cmake) | SD5.1 | Actions `ExecuteTask` (goal: target `PoseStamped` in the task frame, tool axis = local +z; feedback: state, step, remaining distance; result: success, reason, estimated position / tool-axis error), `MoveArm` (named pose or 7 joints + duration ≥ 8 s), `MoveBase` (x, y, yaw in the task frame; result carries the **measured** stop pose); service `ComputeArmGoal` (IK in the arm base frame); messages `TaskStatus`, `ArmStatus`, `BaseStatus`, `Heartbeat`. **Build this first** — all mocks and tests depend on it. |
+| `centaurus_interfaces` (ament_cmake) | SD5.1 | Actions `ExecuteTask` (goal: target `PoseStamped` in the task frame, tool axis = local +z; feedback: state, step, remaining distance; result: success, reason, estimated position / tool-axis error), `MoveArm` (named pose or 7 joints + duration ≥ 8 s), `MoveBase` (x, y, yaw in the **odometry frame** = `BaseStatus.header.frame_id`; only `task_server` knows the task frame and converts, ADR-007; result carries the **measured** stop pose); service `ComputeArmGoal` (IK in the arm base frame); messages `TaskStatus`, `ArmStatus`, `BaseStatus`, `Heartbeat`. **Build this first** — all mocks and tests depend on it. |
 | `centaurus_arm` | SD5.2 | `arm_interface` node: MoveArm + ComputeArmGoal servers, ArmStatus, FollowJointTrajectory client; joint prefix from config, named poses from YAML (gated by `named_poses_verified`), refuses < 8 s, success only on controller result; transport-posture check; `IkBackend` seam: MoveIt `GetPositionIK` (collision-aware) or numeric fallback if MoveIt is not running by 13 Nov |
 | `centaurus_base` | SD5.3 | `base_interface` node: MoveBase server ("move base to x, y, yaw"); P-controller on the pose from `PoseSource`; success only within 10 cm / 5°; refuses commands above the limits; latching watchdog (zero velocity on cancel, stale odometry, missing heartbeat, e-stop, Wi-Fi loss, shutdown); SR-6 interlock on ArmStatus |
 | `centaurus_coordinator` | SD5.4, SD5.5 | `task_server` node = thin ROS wrapper around the pure-Python `TaskRunner` (state machine + target splitter + task frame + safety supervisor + config validation) behind `ArmClient` / `BaseClient` seams; TaskStatus 2 Hz, Heartbeat 10 Hz, reset service |
@@ -227,7 +227,7 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
   | d, stand-off arm base → target | 0.5 m start value, tune in sim (Gen3 reach 902 mm) | proposal |
   | u, approach direction | start pose → target floor projection | proposal |
   | ω_max, base rotation limit | 0.1 rad/s (≤ 0.1 m/s at 1 m radius) | proposal for SR-2 extension |
-  | base time limit | 2·(dist / 0.1 m/s + angle / ω_max) + 10 s | proposal |
+  | base time limit | 2·(dist / 0.1 m/s + angle / ω_max) + 10 s, computed only in `base_interface`; `task_server` keeps a constant fallback `task.base_step_timeout_s` (300 s) | proposal |
   | IK solver | MoveIt IK service (`moveit_msgs/srv/GetPositionIK`), default solver | pending MoveIt gate 13 Nov |
 - Extension F2 (sample candidate base poses on a ring, minimise cost J) is research, **not** committed scope;
   only after M6.
@@ -284,7 +284,9 @@ error budget — the acceptance test decides.
 
 **Consequence for code:** `ExecuteTask` goals carry position + tool-axis direction in the task frame
 (exact message convention still open, SD5.1). The task frame = start base pose + base→front-tip offset
-from the URDF, projected to the floor (z = 0). Arm base height = Ridgeback top surface + 25 mm plate.
+from the URDF, projected to the floor (z = 0). Only `task_server` knows the task frame; `MoveBase`
+goals and stop poses are in the odometry frame and are converted by the coordinator (ADR-007).
+Arm base height = Ridgeback top surface + 25 mm plate.
 Measurement and sysid tooling belongs in `centaurus_tests`.
 
 ## 7. Test-driven development and CI

@@ -10,6 +10,11 @@ and returns the **measured** stop pose. A latching watchdog stops the base withi
 on cancel, stale odometry, missing heartbeat, e-stop or Wi-Fi loss. It refuses to move unless the arm
 reports the transport posture (SR-6).
 
+Frames (ADR-007): goals, results and `BaseStatus` are in the **odometry frame** (frame of the
+`PoseSource` sample, sim: `odom`). `base_interface` does not know the task frame; a goal whose
+`frame_id` differs from `BaseStatus.header.frame_id` is refused with a reason. It is also the only
+owner of the base time limit (`core/limits.py`, `base.time_limit_factor`, `base.time_limit_margin_s`).
+
 ## Interfaces (names from the target YAML)
 
 | Direction | Name (config key) | Type | QoS |

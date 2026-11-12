@@ -17,8 +17,8 @@ L2 test double: fake base driver + odometry (SD5.3 tests, FR-4, FR-8, SR-5).
 
 Replaces:
     The Ridgeback platform: the CENTAURUS twist_mux input (sim /r100_0000/centaurus/cmd_vel,
-    real /r100_0135/centaurus/cmd_vel, ADR-006; geometry_msgs/msg/TwistStamped) and the odometry output
-    (platform/odom/filtered, nav_msgs/msg/Odometry).
+    real /r100_0135/centaurus/cmd_vel, ADR-006; geometry_msgs/msg/TwistStamped) and the odometry
+    output (platform/odom/filtered, nav_msgs/msg/Odometry).
 Can simulate:
     Ideal kinematic motion (integrates the body-frame command), a stale odometry stream (go_stale /
     resume), teleporting the robot (set_pose).

@@ -20,9 +20,11 @@ Owner role: base motion layer (SD5.3).
 What it does:
     Thin wrapper around centaurus_base.core and the two seams. Accepts MoveBase goals, refuses them
     with a reason if the arm is not in the transport posture (SR-6, defence in depth) or the goal
-    frame is wrong, drives the base with the injected MotionBackend on the pose from the injected
-    PoseSource, reports success only within 10 cm and 5 deg (FR-4) and returns the MEASURED stop
-    pose (FR-7). A control timer evaluates the Watchdog every cycle and publishes zero velocity
+    frame is not the frame of the PoseSource poses (ADR-007), drives the base with the injected
+    MotionBackend on the pose from the injected PoseSource, reports success only within 10 cm and
+    5 deg (FR-4) and returns the MEASURED stop pose (FR-7). It is the only owner of the base time
+    limit (core.limits.base_time_limit_s); task_server keeps only a constant fallback timeout.
+    A control timer evaluates the Watchdog every cycle and publishes zero velocity
     within the same cycle on cancel, stale odometry, missing heartbeat, e-stop, lost link or
     shutdown (FR-8, SR-5: stop within 1 s). This node may run on the Ridgeback PC so that the stop
     still works when the Wi-Fi to the coordinator is lost.
@@ -49,11 +51,12 @@ Node interfaces (names are parameters, never hard-coded):
                    depth 10 (own twist_mux input <ns>/centaurus/cmd_vel, ADR-006;
                    never the shared <ns>/cmd_vel, never platform/cmd_vel)
 
-Deliberately NOT done here: no target splitting or task sequencing (task_server), no arm
-    commands, no Nav2/AMCL (out of scope), no localisation.
+Deliberately NOT done here: no target splitting or task sequencing (task_server), no task-frame
+    conversion (task_server, ADR-007), no arm commands, no Nav2/AMCL (out of scope), no
+    localisation.
 
-Units and frames: m, rad, m/s, rad/s, s; MoveBase goals in the task frame, poses in the odometry
-    frame, commands in the body frame.
+Units and frames: m, rad, m/s, rad/s, s; MoveBase goals, results and poses in the odometry frame
+    (frame_id of the PoseSource samples, 'odom' in the sim), commands in the body frame.
 """
 
 from dataclasses import dataclass
@@ -85,8 +88,6 @@ class BaseConfig:
         Heartbeat topic name.
     arm_status_topic
         ArmStatus topic name.
-    task_frame_id
-        Only accepted MoveBase frame (centaurus.task_frame_id).
     cmd_vel_topic
         twist_mux input (base.cmd_vel_topic); must not be platform/cmd_vel.
     cmd_frame_id
@@ -116,7 +117,7 @@ class BaseConfig:
     odom_timeout_s
         Watchdog odometry timeout [s].
     time_limit_factor
-        Time-limit factor [-].
+        Time-limit factor [-]; the base time limit is computed only in this node.
     time_limit_margin_s
         Time-limit margin [s].
     status_rate_hz
@@ -128,7 +129,6 @@ class BaseConfig:
     base_status_topic: str
     heartbeat_topic: str
     arm_status_topic: str
-    task_frame_id: str
     cmd_vel_topic: str
     cmd_frame_id: str
     odom_topic: str
@@ -262,10 +262,13 @@ class BaseInterfaceNode(Node):
             final_x/y/yaw from the PoseSource (FR-7).
 
         """
-        # TODO(SD5.3): 1. refuse wrong frame_id; refuse if latest ArmStatus is missing or
-        #              in_transport_posture is false (SR-6) — reason names 'transport posture'
+        # TODO(SD5.3): 1. sample = pose_source.latest(); refuse if there is none ('no base pose
+        #              yet') or goal.frame_id != sample.frame_id (reason names both frames,
+        #              ADR-007); refuse if latest ArmStatus is missing or in_transport_posture
+        #              is false (SR-6) — reason names 'transport posture'
         # TODO(SD5.3): 2. watchdog.reset(now); refuse if it does not clear (reason from verdict)
-        # TODO(SD5.3): 3. time limit = limits.base_time_limit_s(distance, angle, ...)
+        # TODO(SD5.3): 3. time limit = limits.base_time_limit_s(distance, angle, ...) — the only
+        #              place where the base time limit is computed
         # TODO(SD5.3): 4. motion_backend.start(goal); wait on an Event set by _control_step;
         #              publish feedback remaining distance / angle
         # TODO(SD5.3): 5. fill the result from the latest pose (goal_check.goal_error)
@@ -278,7 +281,8 @@ class BaseInterfaceNode(Node):
         #              ', '.join(verdict.reasons)
         # TODO(SD5.3): 3. arm left transport posture while moving -> stop + abort (SR-6)
         # TODO(SD5.3): 4. else update = motion_backend.update(latest pose, now); ARRIVED/FAILED
-        #              -> finish the goal; time limit exceeded -> stop + abort
+        #              -> finish the goal; time limit exceeded -> stop + abort with
+        #              'time limit <t> s exceeded'
         raise NotImplementedError('SD5.3: BaseInterfaceNode._control_step')
 
     def _publish_twist(self, command) -> None:
@@ -349,7 +353,8 @@ class BaseInterfaceNode(Node):
 
     def _publish_status(self) -> None:
         """Publish BaseStatus (pose, moving, estop, watchdog_tripped)."""
-        # TODO(SD5.3): 1. fill from PoseSource.latest(), backend state and the last verdict
+        # TODO(SD5.3): 1. fill from PoseSource.latest(), backend state and the last verdict;
+        #              header.frame_id = sample.frame_id (task_server sends goals in it)
         raise NotImplementedError('SD5.3: BaseInterfaceNode._publish_status')
 
     def latest_pose(self) -> Pose2D | None:

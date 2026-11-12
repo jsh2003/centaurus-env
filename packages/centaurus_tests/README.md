@@ -17,7 +17,7 @@ human, against the Digital Twin first (VR-1), and are never run from CI. `colcon
 | `centaurus_tests/doubles/fake_odometry.py` | L2 double (implemented) | Replaces the Ridgeback: integrates TwistStamped from cmd_vel, publishes Odometry; `go_stale()`, `set_pose()`, command log |
 | `centaurus_tests/doubles/fake_estop.py` | L2 double (implemented) | Publishes the e-stop Bool with best-effort QoS; `press()`, `release()` |
 | `centaurus_tests/doubles/mock_arm_server.py` | L2 double (implemented) | Replaces `arm_interface`: MoveArm, ComputeArmGoal, ArmStatus; scripted outcomes, records cancels |
-| `centaurus_tests/doubles/mock_base_server.py` | L2 double (implemented) | Replaces `base_interface`: MoveBase, BaseStatus, records heartbeats; scripted stop offset |
+| `centaurus_tests/doubles/mock_base_server.py` | L2 double (implemented) | Replaces `base_interface`: MoveBase in its odometry frame (`frame_id`, default `odom`; other frames refused, ADR-007), BaseStatus, records heartbeats; scripted stop offset |
 | `centaurus_tests/mocks/mock_arm_server.py` | alias | Re-exports `doubles/mock_arm_server.py` (the spec lists both folders; one implementation only) |
 | `centaurus_tests/mocks/mock_base_server.py` | alias | Re-exports `doubles/mock_base_server.py` |
 | `centaurus_tests/mocks/fake_odometry.py` | alias | Re-exports `doubles/fake_odometry.py` |

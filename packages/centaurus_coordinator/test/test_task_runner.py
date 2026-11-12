@@ -19,14 +19,17 @@ TDD: written before the implementation. xfail(raises=NotImplementedError, strict
 green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
 and strict=True fails until the owner removes the marker (red -> green -> refactor). The
 StubArmClient / StubBaseClient doubles replace the ROS clients (constructor injection) and the
-FakeClock drives time limits.
+FakeClock drives the fallback step timeouts.
 
 Called by: pytest (colcon test). Calls: centaurus_coordinator.core.task_runner, test/doubles.py.
-Units and frames: m, rad in the task frame; time in s (FakeClock).
+Units and frames: m, rad; targets in the task frame, StubBaseClient goals and poses in its
+    odometry frame ('odom', ADR-007); time in s (FakeClock).
 Deliberately NOT done here: no ROS (L1), no implementation (tests only).
 
 Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 """
+
+import math
 
 from centaurus_coordinator.core.safety_supervisor import SafetySupervisor
 from centaurus_coordinator.core.state_machine import State
@@ -71,7 +74,7 @@ def test_steps_run_in_order_and_each_waits_for_the_previous(stub_arm, stub_base,
     kinds = [c[0] for c in stub_arm.calls]
     assert kinds == ['move_named', 'compute_arm_goal', 'move_joints']
     assert stub_arm.calls[0][1] == 'transport' and stub_arm.calls[0][2] >= 8.0
-    assert len(stub_base.calls) == 1 and stub_base.calls[0][2] == 'centaurus_task'
+    assert len(stub_base.calls) == 1 and stub_base.calls[0][2] == 'odom'
     assert stub_arm.handles[0].done
 
 
@@ -87,6 +90,49 @@ def test_arm_goal_recomputed_from_measured_stop_pose(fake_clock, splitter_config
     run_until(runner, lambda s: s.finished, clock=fake_clock)
     ik_call = next(c for c in arm.calls if c[0] == 'compute_arm_goal')
     assert ik_call[1] == pytest.approx((0.53, -0.04, 0.1))
+
+
+@tdd_red
+def test_base_goal_and_stop_pose_converted_between_task_and_odometry_frame(
+        fake_clock, splitter_config, runner_config):
+    """
+    Send the base goal in the odometry frame and convert the stop pose back (ADR-007).
+
+    Start pose in odom (1, 2, 90 deg), front tip 0.5 m ahead: task origin = odom (1, 2.5),
+    task x = odom +y. The base goal task (1.5, 0, 0) is odom (1, 4, 90 deg). The base stops
+    at odom (0.96, 3.97) = task (1.47, 0.04), so the IK must see (0.53, -0.04, 0.1).
+
+    Requirement: FR-7 (arm goal from the measured stop pose), FR-4.
+    """
+    arm = StubArmClient(fake_clock)
+    base = StubBaseClient(fake_clock, start_pose=Pose2D(1.0, 2.0, math.pi / 2),
+                          stop_offset=(-0.04, -0.03, 0.0))
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    assert runner.submit(TARGET).ok
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert final.success
+    _, goal, frame_id = base.calls[0]
+    assert frame_id == 'odom'
+    assert (goal.x, goal.y, goal.yaw) == pytest.approx((1.0, 4.0, math.pi / 2))
+    ik_call = next(c for c in arm.calls if c[0] == 'compute_arm_goal')
+    assert ik_call[1] == pytest.approx((0.53, -0.04, 0.1))
+
+
+@tdd_red
+def test_submit_refused_while_base_pose_frame_unknown(fake_clock, splitter_config,
+                                                      runner_config):
+    """
+    Refuse a task with a reason while no BaseStatus frame is known (task frame not fixable).
+
+    Requirement: FR-3 (refuse with a reason), ADR-007.
+    """
+    arm = StubArmClient(fake_clock)
+    base = StubBaseClient(fake_clock, frame_id='')
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    refused = runner.submit(TARGET)
+    assert not refused.ok and 'frame' in refused.reason
+    assert runner.snapshot().state is State.IDLE
+    assert arm.calls == [] and base.calls == []
 
 
 @tdd_red
@@ -119,9 +165,33 @@ def test_cancel_during_base_move_stops_both_and_requires_reset(fake_clock, split
 
 
 @tdd_red
-def test_base_time_limit_fails_task(fake_clock, splitter_config, runner_config):
+def test_base_time_limit_of_base_interface_fails_task(fake_clock, splitter_config,
+                                                      runner_config):
     """
-    Fail (not STOP) and cancel the base when the base step exceeds its time limit.
+    Fail (not STOP) with the reason of base_interface when its own time limit ends the move.
+
+    base_interface is the only owner of the distance-dependent base time limit; the runner
+    passes its reason on unchanged.
+
+    Requirement: FR-4, FR-7 (FAILED, no retry).
+    """
+    arm = StubArmClient(fake_clock)
+    base = StubBaseClient(fake_clock, move_fails='time limit 42.0 s exceeded')
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    runner.submit(TARGET)
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert not final.success and final.state in (State.FAILED, State.IDLE)
+    assert 'time limit 42.0 s exceeded' in final.message
+    assert not final.reset_required
+    assert not any(c[0] in ('compute_arm_goal', 'move_joints') for c in arm.calls)
+
+
+@tdd_red
+def test_base_step_timeout_fails_task(fake_clock, splitter_config, runner_config):
+    """
+    Fail (not STOP) and cancel the base when it never answers within base_step_timeout_s.
+
+    Fallback only (constant, 120 s here): not before the timeout, and not much later.
 
     Requirement: FR-7 (FAILED, no retry).
     """
@@ -130,8 +200,10 @@ def test_base_time_limit_fails_task(fake_clock, splitter_config, runner_config):
                          fake_clock)
     runner.submit(TARGET)
     run_until(runner, lambda s: s.state is State.BASE_MOVE, clock=fake_clock)
+    t_start = fake_clock()
     final = run_until(runner, lambda s: s.finished, max_ticks=2000, clock=fake_clock, dt_s=0.1)
     assert not final.success and final.state in (State.FAILED, State.IDLE)
+    assert runner_config.base_step_timeout_s <= fake_clock() - t_start <= 125.0
     assert base.handles[-1].cancelled
     assert not final.reset_required
 

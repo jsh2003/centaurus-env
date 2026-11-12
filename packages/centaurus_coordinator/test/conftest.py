@@ -70,10 +70,10 @@ def splitter_config():
 
 @pytest.fixture
 def runner_config():
-    """Return runner settings with a fixed 60 s base time limit."""
-    return RunnerConfig(task_frame_id='centaurus_task', arm_transport_duration_s=10.0,
-                        arm_reach_duration_s=10.0, arm_step_timeout_s=60.0,
-                        front_tip_offset_m=0.5, base_time_limit_s=lambda d, a: 60.0)
+    """Return runner settings with a 60 s arm and a 120 s base fallback timeout."""
+    return RunnerConfig(arm_transport_duration_s=10.0, arm_reach_duration_s=10.0,
+                        arm_step_timeout_s=60.0, base_step_timeout_s=120.0,
+                        front_tip_offset_m=0.5)
 
 
 @pytest.fixture
@@ -126,10 +126,10 @@ def coordinator_params(valid_params):
             nested.setdefault(section, {})[name] = value
         nested['task'] = {'status_rate_hz': 2.0, 'heartbeat_rate_hz': 10.0,
                           'status_timeout_s': 1.0, 'arm_transport_duration_s': 8.0,
-                          'arm_reach_duration_s': 8.0, 'arm_step_timeout_s': 30.0}
+                          'arm_reach_duration_s': 8.0, 'arm_step_timeout_s': 30.0,
+                          'base_step_timeout_s': 60.0}
         nested['splitter'].update({'standoff_m': 0.5, 'arm_base_x_m': 0.0, 'arm_base_y_m': 0.0,
                                    't_mount_m': 0.025, 'reach_m': 0.902, 'z_min_m': 0.2,
                                    'z_max_m': 1.1})
-        nested['base'].update({'time_limit_factor': 2.0, 'time_limit_margin_s': 10.0})
         return nested
     return make

@@ -24,7 +24,8 @@ xfail(raises=NotImplementedError, strict=True) until implemented (red -> green -
 Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 Called by: pytest (colcon test). Calls: centaurus_coordinator.task_server_node,
     centaurus_tests.doubles.
-Units and frames: m in the task frame; rates [Hz]; wall-clock waits [s].
+Units and frames: ExecuteTask targets in the task frame [m]; MoveBase goals in the odometry
+    frame of MockBaseServer ('odom', ADR-007); rates [Hz]; wall-clock waits [s].
 Deliberately NOT done here: no robot, no simulator, no launch files (in-process doubles only).
 """
 
@@ -113,7 +114,7 @@ def test_full_task_runs_steps_in_order(ros, coordinator_params):
     result = ros.wait_future(rig.send(rig.goal()).get_result_async(), 20.0).result
     assert result.success, result.reason
     assert [g.named_pose for g in rig.arm.move_goals] == ['transport', '']
-    assert len(rig.base.move_goals) == 1 and rig.base.move_goals[0].frame_id == 'centaurus_task'
+    assert len(rig.base.move_goals) == 1 and rig.base.move_goals[0].frame_id == 'odom'
     assert len(rig.arm.ik_requests) == 1
     states = [s.state for s in rig.statuses]
     for name in ('ARM_TRANSPORT', 'BASE_MOVE', 'ARM_REACH'):
