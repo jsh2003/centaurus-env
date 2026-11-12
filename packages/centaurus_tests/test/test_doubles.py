@@ -122,6 +122,25 @@ def test_fake_trajectory_server_succeeds_and_publishes_positions(ros):
     assert ros.wait_for(lambda: states and list(states[-1].position) == [0.5] * 7, 2.0)
 
 
+def test_fake_trajectory_server_publishes_extra_joints_first(ros):
+    """
+    Publish caller-chosen extra joints before the 7 arm joints on one JointState topic.
+
+    Requirement: VR-1 (mimics the shared sim topic /r100_0000/platform/joint_states).
+    """
+    prefix = unique_prefix()
+    wheels = [f'test_wheel_{i}' for i in range(1, 5)]
+    server = ros.add(FakeTrajectoryServer(
+        action_name=f'{prefix}/fjt', joint_states_topic=f'{prefix}/joint_states',
+        extra_joints=wheels, context=ros.context))
+    states = []
+    ros.make_node('joint_listener').create_subscription(
+        JointState, f'{prefix}/joint_states', states.append, 10)
+    assert ros.wait_for(lambda: bool(states), 3.0)
+    assert list(states[-1].name) == wheels + server.joint_names
+    assert len(states[-1].position) == 11
+
+
 def test_fake_trajectory_server_scripted_failure(ros):
     """
     Abort with PATH_TOLERANCE_VIOLATED when scripted to fail.

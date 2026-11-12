@@ -20,6 +20,7 @@ Replaces:
     /r100_0000/arm_0_joint_trajectory_controller/follow_joint_trajectory, on hardware the Kortex
     driver (name TODO VERIFY). Type control_msgs/action/FollowJointTrajectory.
 Can simulate:
+    A JointState topic shared with other joints (extra_joints, like the sim's arm + wheel topic).
     Execution delay (delay_s), success or failure (succeed), cancellation, and optionally publishes
     sensor_msgs/JointState with the last reached positions so transport-posture checks work.
 Records:
@@ -62,7 +63,8 @@ class FakeTrajectoryServer(Node):
                  joint_names: list[str] | None = None,
                  joint_states_topic: str | None = None,
                  delay_s: float | None = None, succeed: bool | None = None,
-                 initial_positions: list[float] | None = None, **node_kwargs) -> None:
+                 initial_positions: list[float] | None = None,
+                 extra_joints: list[str] | None = None, **node_kwargs) -> None:
         """
         Create the server.
 
@@ -81,6 +83,10 @@ class FakeTrajectoryServer(Node):
             PATH_TOLERANCE_VIOLATED.
         initial_positions
             Initial joint positions [rad].
+        extra_joints
+            Additional joint names published first in the same JointState with position 0.0, to
+            mimic the shared arm + wheel topic of the sim (/r100_0000/platform/joint_states,
+            verified 12 Nov). Names are caller-chosen test values.
         **node_kwargs
             Passed to rclpy Node (e.g. context=...).
 
@@ -93,6 +99,7 @@ class FakeTrajectoryServer(Node):
         self.joint_states_topic = declare(self, 'joint_states_topic', joint_states_topic, '')
         self.delay_s = float(declare(self, 'delay_s', delay_s, 0.0))
         self.succeed = bool(declare(self, 'succeed', succeed, True))
+        self.extra_joints = list(extra_joints or [])
         start = initial_positions or [0.0] * len(self.joint_names)
         self._lock = threading.Lock()
         self.positions = [float(p) for p in start]
@@ -170,9 +177,9 @@ class FakeTrajectoryServer(Node):
         """Publish the current fake joint positions."""
         msg = JointState()
         msg.header.stamp = self.get_clock().now().to_msg()
-        msg.name = list(self.joint_names)
+        msg.name = self.extra_joints + list(self.joint_names)
         with self._lock:
-            msg.position = list(self.positions)
+            msg.position = [0.0] * len(self.extra_joints) + list(self.positions)
         self._joint_pub.publish(msg)
 
 

@@ -14,7 +14,7 @@
       moveit_group: ''                                       # MoveIt planning group; TODO VERIFY on lab machine
       tip_link: ''                                           # end-effector link; TODO VERIFY on lab machine
     base:
-      cmd_vel_topic: /r100_0135/cmd_vel                      # twist_mux INPUT, TwistStamped; verified 9 Nov (never the twist_mux output topic)
+      cmd_vel_topic: /r100_0135/centaurus/cmd_vel            # OWN twist_mux input (ADR-006, priority 5); TODO VERIFY: input to be created on R100-0135 (shared input was /r100_0135/cmd_vel, verified 9 Nov)
       cmd_frame_id: ''                                       # header.frame_id of TwistStamped commands; TODO VERIFY on the robot
       odom_topic: /r100_0135/platform/odom/filtered          # EKF wheel odometry + IMU, nav_msgs/Odometry; verified 9 Nov
       estop_topic: /r100_0135/platform/emergency_stop        # e-stop Bool, best-effort QoS; verified 9 Nov (behaviour still to check)

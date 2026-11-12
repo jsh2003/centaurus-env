@@ -93,10 +93,10 @@ def valid_params():
         'arm.trajectory_action': '/r100_0000/arm_0_joint_trajectory_controller/'
                                  'follow_joint_trajectory',
         'arm.joint_prefix': 'arm_0_',
-        'arm.joint_states_topic': '/test/joint_states',
-        'arm.base_frame': 'test_arm_base',
+        'arm.joint_states_topic': '/r100_0000/platform/joint_states',
+        'arm.base_frame': 'arm_0_base_link',
         'arm.min_move_duration_s': 8.0,
-        'base.cmd_vel_topic': '/r100_0000/cmd_vel',
+        'base.cmd_vel_topic': '/r100_0000/centaurus/cmd_vel',
         'base.odom_topic': '/r100_0000/platform/odom/filtered',
         'base.estop_topic': '',
         'base.max_linear_speed_mps': 0.1,

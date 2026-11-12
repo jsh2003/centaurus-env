@@ -120,6 +120,22 @@ def test_estop_and_link_loss_stop_immediately(fake_clock):
 
 
 @tdd_red
+def test_estop_without_messages_does_not_stop(fake_clock):
+    """
+    Keep moving when the e-stop topic never publishes (sim has no publisher, 12 Nov).
+
+    Requirement: SR-5.
+    """
+    watchdog = fresh_watchdog(fake_clock)
+    fake_clock.advance(0.3)
+    watchdog.feed_heartbeat(fake_clock())
+    watchdog.feed_odometry(fake_clock())
+    assert not watchdog.evaluate(fake_clock()).stop
+    watchdog.set_estop(False)
+    assert not watchdog.evaluate(fake_clock()).stop
+
+
+@tdd_red
 def test_latch_holds_until_reset(fake_clock):
     """Stay stopped after inputs recover until reset() succeeds (SR-4)."""
     watchdog = fresh_watchdog(fake_clock)

@@ -21,7 +21,7 @@ reports the transport posture (SR-6).
 | sub | `base.estop_topic` (real `/r100_0135/platform/emergency_stop`) | `std_msgs/msg/Bool` | **best effort**, depth 1 |
 | sub | `base.wifi_topic` (optional, real `/r100_0135/platform/wifi_connected`) | `std_msgs/msg/Bool` | best effort, depth 1 |
 | sub | `base.odom_topic` (`.../platform/odom/filtered`) | `nav_msgs/msg/Odometry` | reliable, depth 10 |
-| pub | `base.cmd_vel_topic` (`/r100_0000/cmd_vel`, `/r100_0135/cmd_vel`) | `geometry_msgs/msg/TwistStamped` | reliable, depth 10 |
+| pub | `base.cmd_vel_topic`: own twist_mux input `/r100_0000/centaurus/cmd_vel`, `/r100_0135/centaurus/cmd_vel` (ADR-006; shared `<ns>/cmd_vel` is refused) | `geometry_msgs/msg/TwistStamped`, frame `base_link` | reliable, depth 10 |
 
 ## Files
 

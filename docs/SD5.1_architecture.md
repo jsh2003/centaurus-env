@@ -68,11 +68,11 @@ no localhost or shared-file assumptions).
 | base_interface → all | `/centaurus/base/status` | topic | `centaurus_interfaces/msg/BaseStatus` | reliable, depth 10 |
 | task_server → base_interface | `/centaurus/heartbeat` (10 Hz) | topic | `centaurus_interfaces/msg/Heartbeat` | best effort, depth 1 |
 | arm_interface → robot | `<arm.trajectory_action>` | action | `control_msgs/action/FollowJointTrajectory` | action default |
-| robot → arm_interface | `<arm.joint_states_topic>` (TODO VERIFY) | topic | `sensor_msgs/msg/JointState` | reliable, depth 10 |
-| arm_interface → MoveIt | `<arm.ik_service>` (TODO VERIFY) | service | `moveit_msgs/srv/GetPositionIK` | service default |
-| base_interface → robot | `<base.cmd_vel_topic>` | topic | `geometry_msgs/msg/TwistStamped` | reliable, depth 10 |
+| robot → arm_interface | `<arm.joint_states_topic>` (sim: `/r100_0000/platform/joint_states`, shared with the 4 wheel joints) | topic | `sensor_msgs/msg/JointState` | reliable, depth 10 |
+| arm_interface → MoveIt | `<arm.ik_service>` (TODO VERIFY after the MoveIt gate; group `arm_0`) | service | `moveit_msgs/srv/GetPositionIK` | service default |
+| base_interface → robot | `<base.cmd_vel_topic>` = own twist_mux input `<ns>/centaurus/cmd_vel` (ADR-006, prio 5) | topic | `geometry_msgs/msg/TwistStamped`, frame `base_link` | reliable, depth 10 |
 | robot → base_interface | `<base.odom_topic>` | topic | `nav_msgs/msg/Odometry` | reliable, depth 10 |
-| robot → base_interface | `<base.estop_topic>` | topic | `std_msgs/msg/Bool` | **best effort**, depth 1 |
+| robot → base_interface | `<base.estop_topic>` (`<ns>/platform/emergency_stop`; no publisher in sim, silence is not a stop) | topic | `std_msgs/msg/Bool` | **best effort**, depth 1 |
 | robot → base_interface | `<base.wifi_topic>` (optional) | topic | `std_msgs/msg/Bool` | best effort, depth 1 |
 
 All names are parameters (`centaurus.*`, `arm.*`, `base.*` in `centaurus_bringup/config`). Never
@@ -82,7 +82,7 @@ publish on `platform/cmd_vel` (that is the `twist_mux` output; `config_schema` r
 
 Frames: **task frame** = origin on the floor below the Ridgeback front tip at the start pose, x
 forward, y left, z up, fixed at task start (decided 9–10 Nov). **Arm base frame** = frame
-`arm.base_frame` (TODO VERIFY). **Odometry frame** = frame of `base.odom_topic`. Tool axis = local +z
+`arm.base_frame` (sim: `arm_0_base_link`, on `default_mount`). **Odometry frame** = frame of `base.odom_topic`. Tool axis = local +z
 of a target quaternion; the rotation about it (joint 7) is free and not evaluated.
 
 ### ExecuteTask.action (operator → task_server)
@@ -245,6 +245,12 @@ same PR):
    `TaskRunner` behind `ArmClient` / `BaseClient`; `task_server` only adapts ROS.
 6. **Geometry parameters** follow the 10 Nov decision: `t_mount_m` = plate thickness (height only),
    horizontal arm-base position `arm_base_x_m` / `arm_base_y_m` separate and still open.
+7. **Own twist_mux input** (12 Nov, `docs/adr/ADR-006_twist_mux_input.md`): `base_interface`
+   publishes on `<ns>/centaurus/cmd_vel` (priority 5, timeout 0.5 s) instead of the input
+   `<ns>/cmd_vel`, which Nav2's `collision_monitor` and `docking_server` share. `config_schema`
+   refuses the shared input. The twist_mux entry still has to be created (VM and R100-0135).
+8. **Time base** (12 Nov): `use_sim_time` is true only for `target:=sim`; the watchdog and the time
+   limits use the monotonic wall clock in both targets (safety holds in real time).
 
 ## 9. Testing strategy
 
@@ -310,14 +316,19 @@ process that still runs DDS threads from the node tests (that deadlocked once on
 
 Names are never invented (CLAUDE.md §2). Empty values block the start until verified:
 
-- Sim: `arm.joint_states_topic`, `arm.base_frame`, `arm.ik_service`, `arm.moveit_group`,
-  `arm.tip_link`, `base.cmd_frame_id`, `base.estop_topic` (not in the verified sim list).
+- Sim (verified 12 Nov, see `docs/2026-11-12_sim_checks.md`): only `arm.ik_service` is open (no
+  `move_group` yet). The own twist_mux input `centaurus/cmd_vel` (ADR-006) must still be created.
+  `base.cmd_frame_id = base_link` is derived from the odometry, not checked in the twist_mux code.
 - Real: all Kinova names (`arm.*`, check with `ros2 action list` / `ros2 topic list` on the lab
-  machine), `base.cmd_frame_id`; e-stop behaviour and `twist_mux` timeouts on R100-0135.
-- Geometry: `splitter.ridgeback_top_height_m`, `splitter.front_tip_offset_m` (URDF; CLAUDE.md §8
-  notes a 0.28 m mount discrepancy), `splitter.arm_base_x_m` / `arm_base_y_m` (plate drawing).
+  machine), `base.cmd_frame_id`, the twist_mux input on R100-0135; e-stop behaviour and `twist_mux`
+  timeouts on R100-0135.
+- Geometry: `splitter.ridgeback_top_height_m`, `splitter.front_tip_offset_m` (URDF). Sim TF: arm
+  on `default_mount` 0.295 m above `chassis_link`, `robot.yaml` says `top_link` (0.015 m), 0.28 m
+  apart; height of `chassis_link` above the floor not measured. `splitter.arm_base_x_m` /
+  `arm_base_y_m` from the plate drawing.
 - Named poses `transport` / `home` (choose and check in sim, then set `named_poses_verified`).
-- RViz: robot model displays and the fixed frame.
+  The SRDF has group states `home` and `zero` that can serve as a starting point.
+- RViz: robot model display (fixed frame `odom` verified in sim).
 - Headless Gazebo on the VM for L3 is not yet verified.
 
 ## 11. File tree

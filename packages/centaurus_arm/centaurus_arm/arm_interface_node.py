@@ -284,8 +284,11 @@ class ArmInterfaceNode(Node):
             Received message.
 
         """
-        # TODO(SD5.2): 1. pick positions by name (ignore other joints, e.g. wheels)
-        # TODO(SD5.2): 2. store with the receive time; ignore messages missing an arm joint
+        # TODO(SD5.2): 1. the topic is shared with the 4 wheel joints (sim 12 Nov:
+        #              /r100_0000/platform/joint_states): build {name: position}, pick the 7
+        #              config.joint_names in order, ignore every other joint
+        # TODO(SD5.2): 2. skip the message if any arm joint is missing (no partial update)
+        # TODO(SD5.2): 3. store positions with the monotonic receive time
         raise NotImplementedError('SD5.2: ArmInterfaceNode._on_joint_state')
 
     def _publish_status(self) -> None:

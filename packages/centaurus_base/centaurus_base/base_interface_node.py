@@ -40,13 +40,14 @@ Node interfaces (names are parameters, never hard-coded):
     Subscription   centaurus.arm_status_topic   centaurus_interfaces/msg/ArmStatus
                    (/centaurus/arm/status), QoS reliable, depth 10
     Subscription   base.estop_topic             std_msgs/msg/Bool, QoS BEST EFFORT, depth 1
-                   (real /r100_0135/platform/emergency_stop; empty in sim = TODO VERIFY)
+                   (sim/real <ns>/platform/emergency_stop; no publisher in sim)
     Subscription   base.wifi_topic              std_msgs/msg/Bool, QoS best effort, depth 1
                    (optional; real /r100_0135/platform/wifi_connected)
     Subscription   base.odom_topic              nav_msgs/msg/Odometry, reliable, depth 10
                    (inside OdometryPoseSource)
     Publisher      base.cmd_vel_topic           geometry_msgs/msg/TwistStamped, reliable,
-                   depth 10 (twist_mux INPUT; never platform/cmd_vel)
+                   depth 10 (own twist_mux input <ns>/centaurus/cmd_vel, ADR-006;
+                   never the shared <ns>/cmd_vel, never platform/cmd_vel)
 
 Deliberately NOT done here: no target splitting or task sequencing (task_server), no arm
     commands, no Nav2/AMCL (out of scope), no localisation.

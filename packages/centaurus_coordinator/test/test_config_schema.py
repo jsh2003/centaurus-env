@@ -87,6 +87,19 @@ def test_refuses_platform_cmd_vel(valid_params):
 
 
 @tdd_red
+def test_refuses_shared_external_cmd_vel(valid_params):
+    """
+    Refuse the twist_mux input shared with Nav2 (<ns>/cmd_vel); accept <ns>/centaurus/cmd_vel.
+
+    Requirement: SR-5 (own twist_mux input, ADR-006).
+    """
+    shared = validate_config({**valid_params, 'base.cmd_vel_topic': '/r100_0000/cmd_vel'}, 'sim')
+    assert isinstance(shared, Refused) and 'ADR-006' in shared.reason
+    own = {**valid_params, 'base.cmd_vel_topic': '/r100_0000/centaurus/cmd_vel'}
+    assert validate_config(own, 'sim').ok
+
+
+@tdd_red
 def test_refuses_placeholder_geometry(valid_params):
     """
     Refuse 0.0 placeholders for URDF geometry (ridgeback_top_height_m, front_tip_offset_m).

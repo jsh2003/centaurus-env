@@ -41,8 +41,9 @@ Units and frames: none (no physical quantities in this file).
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -60,11 +61,16 @@ def generate_launch_description() -> LaunchDescription:
     mount = LaunchConfiguration('mount')
     rviz = LaunchConfiguration('rviz')
     config_dir = PathJoinSubstitution([FindPackageShare('centaurus_bringup'), 'config'])
+    # Gazebo publishes /clock: node time follows it only for target:=sim. The watchdog and the
+    # time limits deliberately use the monotonic wall clock (safety holds in real time; the sim
+    # runs with a real-time factor below 1 under load, CLAUDE.md §4).
+    use_sim_time = ParameterValue(PythonExpression(["'", target, "' == 'sim'"]), value_type=bool)
+    robot_ns = PythonExpression(["'/r100_0000' if '", target, "' == 'sim' else '/r100_0135'"])
     parameters = [
         PathJoinSubstitution([config_dir, 'common.yaml']),
         PathJoinSubstitution([config_dir, [target, '.yaml']]),
         PathJoinSubstitution([config_dir, 'named_poses.yaml']),
-        {'target': target, 'mount': mount},
+        {'target': target, 'mount': mount, 'use_sim_time': use_sim_time},
     ]
 
     def centaurus_node(package: str, executable: str) -> Node:
@@ -100,5 +106,8 @@ def generate_launch_description() -> LaunchDescription:
         centaurus_node('centaurus_coordinator', 'task_server'),
         Node(package='rviz2', executable='rviz2', name='rviz2', condition=IfCondition(rviz),
              arguments=['-d', PathJoinSubstitution([FindPackageShare('centaurus_bringup'),
-                                                    'rviz', 'centaurus.rviz'])]),
+                                                    'rviz', 'centaurus.rviz'])],
+             # TF is namespaced in sim (/r100_0000) and on the robot (/r100_0135), verified 12 Nov.
+             remappings=[('/tf', [robot_ns, '/tf']), ('/tf_static', [robot_ns, '/tf_static'])],
+             parameters=[{'use_sim_time': use_sim_time}]),
     ])

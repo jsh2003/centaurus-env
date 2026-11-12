@@ -18,7 +18,8 @@ Configuration tests of centaurus_bringup (SD5.1 / D4, FR-2, SR-3, CLAUDE.md §2)
 These tests check data and wiring that already exist in the skeleton, so they are active (no
 xfail): the parameter files must load as ROS 2 parameter files, sim and real must define the same
 keys (one launch parameter selects the target, FR-2), the hard limits must be the given values,
-the cmd_vel topic must be the twist_mux input, and the launch file must declare target and mount.
+the cmd_vel topic must be the own twist_mux input, and the launch file must declare target
+and mount.
 
 Owner role: bringup / common ROS 2 environment (Hof; Lartey for the Digital Twin) (module under
     test), reviewed by verification (Rico).
@@ -82,12 +83,16 @@ def test_hard_limits_have_the_given_values():
                                              ('real.yaml', '/r100_0135/')])
 def test_cmd_vel_is_twist_mux_input(name, namespace):
     """
-    Use <namespace>cmd_vel, never the twist_mux output .../platform/cmd_vel.
+    Use the own twist_mux input <namespace>centaurus/cmd_vel (ADR-006).
+
+    Never the shared input <namespace>cmd_vel (Nav2 collision_monitor and docking_server write
+    there) and never the twist_mux output .../platform/cmd_vel.
 
     Requirement: SR-5 (stop chain through twist_mux).
     """
     topic = value(load(name)['base.cmd_vel_topic'])
-    assert topic == namespace + 'cmd_vel'
+    assert topic == namespace + 'centaurus/cmd_vel'
+    assert topic != namespace + 'cmd_vel'
     assert not topic.endswith('platform/cmd_vel')
 
 
@@ -97,6 +102,17 @@ def test_named_poses_are_gated():
     assert poses['arm.named_poses_verified'] is False
     assert len(poses['arm.named_poses.transport']) == 7
     assert len(poses['arm.named_poses.home']) == 7
+
+
+def test_launch_uses_sim_time_only_in_sim():
+    """
+    Set use_sim_time from target: true for sim, false for real (Gazebo publishes /clock).
+
+    Requirement: FR-2.
+    """
+    text = (PKG / 'launch' / 'centaurus.launch.py').read_text()
+    assert "'use_sim_time'" in text
+    assert "== 'sim'" in text
 
 
 def test_launch_declares_target_and_mount():
