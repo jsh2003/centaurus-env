@@ -43,6 +43,7 @@ handover documentation, and the defects found along the way are recorded in
 ```
 centaurus-env/
 ├── setup.sh                        # full environment setup (the deliverable)
+├── Dockerfile.kinova               # real Kinova Gen3 driver in Docker (x86_64 / Apple Silicon)
 ├── centaurus.repos                 # pinned upstream sources (see below)
 ├── patches/                        # local changes found in the VM's upstream clones
 ├── config/
@@ -55,7 +56,8 @@ centaurus-env/
 │   ├── eps_kinova_connect.sh       # one-click network setup + real-robot bringup
 │   └── vnc.sh                      # localhost-only VNC desktop for Gazebo/RViz
 └── docs/
-    └── 2026-09-12_handover-recovery-log.md
+    ├── 2026-09-12_handover-recovery-log.md
+    └── 2026-11-13_kinova-docker-real-arm.md
 ```
 
 ### `config/robot.yaml`
@@ -235,6 +237,34 @@ ros2 launch eps_bringup eps_sim.launch.py
 
 Real-hardware bringup requires a host on the robot's network and is subject to the
 safety caveats above.
+
+---
+
+## Kinova on Apple Silicon (Docker)
+
+`Dockerfile.kinova` builds a small ROS 2 Jazzy image with only the Kinova Gen3 driver
+(`ros2_kortex` at the commit pinned in `centaurus.repos`) plus `eps_bringup` and `eps_mirror`.
+It exists because the handover VM cannot run on Apple Silicon (problem 1 above). Validated on
+13 Nov 2026 with mock hardware and on the real arm from a MacBook Air.
+
+```bash
+# build once, from the repository root (~43 min under Rosetta, needs Internet)
+docker build --platform linux/amd64 -f Dockerfile.kinova -t centaurus-kinova .
+
+# run (Mac Ethernet set to 192.168.1.12/24, robot at 192.168.1.10)
+docker run -it --rm --platform linux/amd64 --name kinova centaurus-kinova
+ros2 launch kortex_bringup gen3.launch.py robot_ip:=192.168.1.10 dof:=7 \
+  use_internal_bus_gripper_comm:=false launch_rviz:=false
+```
+
+`--platform linux/amd64` is required (the Kortex API exists only for x86_64), and
+`use_internal_bus_gripper_comm:=false` is required on the real arm. On Docker Desktop for Mac,
+enable "Use Rosetta for x86_64/amd64 emulation on Apple Silicon" first.
+
+> **Real hardware.** Starting the driver does not move the arm, but every motion command is
+> subject to the Operation & Safety Guidelines. Full procedure, verified interfaces and the
+> findings of the first session (J4 outside the URDF limit, J3 at ±π, overruns under emulation):
+> [`docs/2026-11-13_kinova-docker-real-arm.md`](docs/2026-11-13_kinova-docker-real-arm.md).
 
 ---
 

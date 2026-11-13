@@ -10,7 +10,13 @@
 #
 # Why linux/amd64: the Kortex API library used by kortex_driver is only
 # published for Linux x86_64. On Apple Silicon the image runs under
-# Rosetta / QEMU emulation.
+# Rosetta / QEMU emulation. The platform is set by --platform on the
+# docker build / docker run command lines (not in FROM).
+#
+# Real arm: the driver MUST be started with use_internal_bus_gripper_comm:=false
+#   ros2 launch kortex_bringup gen3.launch.py robot_ip:=192.168.1.10 dof:=7 \
+#     use_internal_bus_gripper_comm:=false launch_rviz:=false
+# Full procedure and findings: docs/2026-11-13_kinova-docker-real-arm.md
 #
 # Scope: Kortex driver (ros2_kortex) + eps_bringup + eps_mirror only.
 # No Gazebo, no Clearpath simulation, no MoveIt build.
@@ -18,10 +24,10 @@
 # Upstream versions are taken from centaurus.repos (the commits the spring
 # 2026 team built against), not from a moving branch.
 #
-# NOT included: the local modifications listed in patches/README.md.
-# If one of them touches ros2_kortex, apply it after the vcs import step.
+# patches/: none of them touches ros2_kortex, so none is applied here
+# (see patches/README.md).
 
-FROM --platform=linux/amd64 ros:jazzy-ros-base
+FROM ros:jazzy-ros-base
 
 ENV DEBIAN_FRONTEND=noninteractive \
     ROS_DISTRO=jazzy \

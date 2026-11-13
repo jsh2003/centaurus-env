@@ -145,10 +145,26 @@ Rules for the real base:
   which inputs `ekf_node` fuses. Do not rely on any of these until checked.
 - Sim namespace is `r100_0000`, real is `r100_0135`: every name is a parameter from the target YAML.
 
-### Kinova Gen3 on hardware (TO VERIFY)
+### Kinova Gen3 on hardware (standalone arm verified 13 Nov 2026)
 
-- Kortex driver (`kortex_bringup`) via `eps_kinova.launch.py`, robot IP 192.168.1.10, offboard 192.168.1.11.
-- Real controller/action name and namespace unverified (check with `ros2 action list` on the lab machine).
+Source: `docs/2026-11-13_kinova-docker-real-arm.md`. Robot IP 192.168.1.10. Driver started directly with
+`kortex_bringup/gen3.launch.py ... use_internal_bus_gripper_comm:=false` (the flag is mandatory on the real
+arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) — not via `eps_kinova.launch.py`.
+
+| Purpose | Name | Type / note |
+|---|---|---|
+| Arm motion | `/joint_trajectory_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory`; Test #1 Zero/Retract executed |
+| Joints | `joint_1` … `joint_7` | no prefix, no namespace |
+| Joint states | `/joint_states` | `sensor_msgs/msg/JointState`, `frame_id: base_link`; matches the Kortex Web App |
+| Controllers | `joint_trajectory_controller`, `joint_state_broadcaster` active; `twist_controller` inactive | |
+
+- These are the names of the **standalone** arm. Mounted and started through the Clearpath configuration, names
+  may change (sim: `arm_0_` prefix, `/r100_0000/`). `config/real.yaml` arm entries therefore stay `''` + TODO VERIFY;
+  note that `joint_prefix: ''` is also the "unverified" sentinel there.
+- J4 limits differ: URDF ±2.57 rad, ros2_control command limit ±2.66 rad. The real arm was found at −2.6514 rad.
+  `arm_interface` joint-limit checks must state which limit they use.
+- J3 sits near ±π in the retract pose; a direct goal across ±π may turn almost a full revolution.
+- Under Rosetta emulation the 1 kHz controller manager overruns (1.0–1.3 ms steady state).
 
 ### Network and compute
 
