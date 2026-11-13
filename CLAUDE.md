@@ -118,7 +118,7 @@ Full records: `docs/2026-11-12_sim_topics.md` (110 topics, 41 nodes, 18 actions,
 
 ### Real Ridgeback R100-0135 (migrated to ROS 2 Jazzy, verified on the robot 9 Nov 2026)
 
-Source: `Ridgeback_R100-0135_ROS2_Interface.md` (repository root; move to `docs/` when convenient).
+Source: `docs/Ridgeback_R100-0135_ROS2_Interface.md`.
 Not reachable from this VM. Ubuntu 24.04, ROS 2 Jazzy, namespace `r100_0135`, `ROS_DOMAIN_ID=0`,
 `rmw_fastrtps_cpp`, robot IP 192.168.131.1, planned offboard computer 192.168.131.5. No ROS 1, no bridge.
 
@@ -310,11 +310,10 @@ Docstrings use the numpy section layout that `ament_pep257` enforces (`Parameter
 Every CI run: `colcon build` of our packages + ament linters + tests. CD = on a version tag, build the
 handover Docker image and publish it with a test summary. Headless Gazebo on this VM is not yet verified.
 
-## 8. Known issues (inventory 5 Nov 2026, updated by the sim checks of 12 Nov)
+## 8. Known issues (`docs/2026-11-05_inventory.md`, updated by the sim checks of 12 Nov)
 
 - `eps_bringup/package.xml` declares no run dependencies (needs `clearpath_gz`, `clearpath_nav2_demos`,
   `kortex_bringup`, `tf2_ros`, `topic_tools`, `eps_mirror`).
-- Committed `build/`, `install/`, `log/` folders under `packages/eps_bringup/launch/` (COLCON_IGNORE).
 - Arm mount: `robot.yaml` says `parent_link: top_link`, the running model uses `default_mount`. Sim TF
   12 Nov: `default_mount` is 0.295 m above `chassis_link`, `top_link` 0.015 m → **0.28 m** difference.
   The splitter model assumes "Ridgeback top + 25 mm plate"; the correct height comes from the mounting
