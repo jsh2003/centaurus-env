@@ -84,11 +84,6 @@ Launch-file-only package. Two entry points:
 Note that `eps_sim.launch.py` reads `robot.yaml` from `~/clearpath/robot.yaml`,
 not from this repository — `config/robot.yaml` must be copied or linked there.
 
-> The `launch/` directory also contains `build/`, `install/` and `log/`
-> subdirectories: stray colcon artifacts that were committed as part of the
-> initial import. They are inert (each carries a `COLCON_IGNORE` marker) and are
-> kept for now only because they date the original build (2025-11-26).
-
 ### `packages/eps_mirror` (ament_python)
 
 `mirror_node` — the abstraction layer between one command topic and two backends.
