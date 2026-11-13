@@ -1,6 +1,6 @@
 # real.yaml — physical robots: Ridgeback R100-0135 (ROS 2 Jazzy, namespace /r100_0135) + Kinova Gen3.
 # Loaded after common.yaml when target:=real. Ridgeback names verified on the robot 9 Nov
-# (Ridgeback_R100-0135_ROS2_Interface.md in the repo root). Kinova names are NOT verified yet: '' + TODO VERIFY,
+# (docs/Ridgeback_R100-0135_ROS2_Interface.md). Kinova names are NOT verified yet: '' + TODO VERIFY,
 # so the coordinator refuses to start with target:=real until they are filled in on the lab machine.
 # TF on the robot is namespaced: remap /tf -> /r100_0135/tf and /tf_static -> /r100_0135/tf_static.
 /**:
