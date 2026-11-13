@@ -1,0 +1,110 @@
+# syntax=docker/dockerfile:1
+#
+# Dockerfile.kinova - ROS 2 Jazzy image for the REAL Kinova Gen3 (CENTAURUS)
+#
+# Place this file in the root of the centaurus-env repository (next to
+# centaurus.repos and packages/). Build and run from there:
+#
+#   docker build --platform linux/amd64 -f Dockerfile.kinova -t centaurus-kinova .
+#   docker run -it --rm --platform linux/amd64 --name kinova centaurus-kinova
+#
+# Why linux/amd64: the Kortex API library used by kortex_driver is only
+# published for Linux x86_64. On Apple Silicon the image runs under
+# Rosetta / QEMU emulation.
+#
+# Scope: Kortex driver (ros2_kortex) + eps_bringup + eps_mirror only.
+# No Gazebo, no Clearpath simulation, no MoveIt build.
+#
+# Upstream versions are taken from centaurus.repos (the commits the spring
+# 2026 team built against), not from a moving branch.
+#
+# NOT included: the local modifications listed in patches/README.md.
+# If one of them touches ros2_kortex, apply it after the vcs import step.
+
+FROM --platform=linux/amd64 ros:jazzy-ros-base
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    ROS_DISTRO=jazzy \
+    RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# --- Tools and runtime dependencies not resolved by rosdep -------------------
+# moveit_msgs: needed at runtime by eps_mirror (DisplayTrajectory)
+# ros2controlcli: provides "ros2 control list_controllers"
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git \
+        python3-colcon-common-extensions \
+        python3-vcstool \
+        python3-yaml \
+        iputils-ping \
+        iproute2 \
+        ros-jazzy-moveit-msgs \
+        ros-jazzy-ros2controlcli \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /ws
+
+# --- Upstream sources: only the Kinova-related entries of centaurus.repos ----
+COPY centaurus.repos /tmp/centaurus.repos
+
+RUN python3 - <<'EOF'
+import sys
+import yaml
+
+with open('/tmp/centaurus.repos') as f:
+    repos = yaml.safe_load(f)['repositories']
+
+def repo_name(entry):
+    url = entry['url'].rstrip('/')
+    if url.endswith('.git'):
+        url = url[:-4]
+    return url.rsplit('/', 1)[-1]
+
+required = {'ros2_kortex'}
+optional = {'ros2_robotiq_gripper', 'serial'}   # gripper description / driver deps
+
+selected = {k: v for k, v in repos.items() if repo_name(v) in required | optional}
+found = {repo_name(v) for v in selected.values()}
+
+missing_required = required - found
+if missing_required:
+    sys.exit(f'ERROR: not found in centaurus.repos: {sorted(missing_required)}')
+for name in sorted(optional - found):
+    print(f'WARNING: optional repo not found in centaurus.repos: {name}')
+
+with open('/tmp/kinova.repos', 'w') as f:
+    yaml.safe_dump({'repositories': selected}, f)
+print('Selected:', sorted(found))
+EOF
+
+RUN mkdir -p src \
+    && vcs import --recursive --input /tmp/kinova.repos src
+
+# --- System dependencies of the upstream packages ----------------------------
+RUN apt-get update \
+    && rosdep update --rosdistro jazzy \
+    && rosdep install --from-paths src --ignore-src -y -r --rosdistro jazzy \
+    && rm -rf /var/lib/apt/lists/*
+
+# --- Project packages (exist only in centaurus-env) --------------------------
+# Copied after rosdep on purpose: eps_bringup also contains the simulation
+# launch file, and its dependencies (Clearpath, Gazebo, Nav2) are not wanted
+# in this image.
+COPY packages/eps_bringup src/eps_bringup
+COPY packages/eps_mirror  src/eps_mirror
+
+# --- Build -------------------------------------------------------------------
+# kortex_driver downloads the Kortex API during the build (needs network).
+RUN source /opt/ros/jazzy/setup.bash \
+    && colcon build \
+         --packages-up-to kortex_bringup eps_bringup eps_mirror \
+         --parallel-workers 2 \
+         --cmake-args -DCMAKE_BUILD_TYPE=Release \
+    && rm -rf build log
+
+# --- Shell environment -------------------------------------------------------
+RUN echo 'source /opt/ros/jazzy/setup.bash' >> /root/.bashrc \
+    && echo 'source /ws/install/setup.bash'  >> /root/.bashrc
+
+CMD ["bash"]
