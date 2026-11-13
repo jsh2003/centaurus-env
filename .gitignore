@@ -4,3 +4,8 @@
 .DS_Store
 __pycache__/
 *.pyc
+
+# colcon build output (stray copies were once committed under packages/eps_bringup/launch/)
+build/
+install/
+log/
