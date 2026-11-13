@@ -9,6 +9,8 @@ sources needed to reconstruct the rest.
 **ROS distribution:** ROS 2 Jazzy (Ubuntu 24.04, x86_64)
 **Status:** work in progress — the environment rebuild is not yet validated end to end.
 
+> **Before touching real hardware, read [`docs/SAFETY.md`](docs/SAFETY.md).**
+
 ---
 
 ## Purpose

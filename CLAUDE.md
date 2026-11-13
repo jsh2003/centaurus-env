@@ -39,6 +39,7 @@ Name commits/PRs after the SD and requirement, e.g. `SD5.3: limit base speed (SR
   Software limits: Ridgeback **max 0.1 m/s**, Kinova **min 8 s per movement**. Requests above a limit
   are **refused with a reason**, never silently clipped. The Kinova has **no mechanical brakes**:
   on power loss the arm drops.
+  Lab rules (zones, roles, stop concept, session checklist): `docs/SAFETY.md` (draft until SR-2 approval).
 - **Never run** `eps_kinova.launch.py` or `scripts/eps_kinova_connect.sh` (they target the real arm /
   rewrite network config and disable the firewall). This machine has no hardware access anyway.
 - **Never deploy to a robot from CI.** CI only builds, tests and packages.
