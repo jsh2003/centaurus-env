@@ -332,7 +332,8 @@ handover Docker image and publish it with a test summary. Headless Gazebo on thi
 
 - `eps_bringup/package.xml` declares no run dependencies (needs `clearpath_gz`, `clearpath_nav2_demos`,
   `kortex_bringup`, `tf2_ros`, `topic_tools`, `eps_mirror`).
-- Arm mount: `robot.yaml` says `parent_link: top_link`, the running model uses `default_mount`. Sim TF
+- Arm mount: `robot.yaml` says `parent_link: top_link`, the running model uses `default_mount`, because
+  Clearpath reads the key `parent` and ignores `parent_link` (`clearpath_config` 2.9.6, read 17 Nov; ADR-008). Sim TF
   12 Nov: `default_mount` is 0.295 m above `chassis_link`, `top_link` 0.015 m → **0.28 m** difference.
   The splitter model assumes "Ridgeback top + 25 mm plate"; the correct height comes from the mounting
   plate design (Jean). `splitter.ridgeback_top_height_m` / `front_tip_offset_m` stay 0.0 placeholders.
