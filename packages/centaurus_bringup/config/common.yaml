@@ -46,9 +46,9 @@
       status_rate_hz: 5.0                                    # BaseStatus rate [Hz]; proposal
     splitter:
       standoff_m: 0.5                                        # d, horizontal distance arm base -> target [m]; proposal, tune in sim
-      t_mount_m: 0.025                                       # plate thickness = arm base height above the Ridgeback top surface [m]; given (decided 10 Nov)
-      arm_base_x_m: 0.0                                      # arm base x on the plate from the base centre [m]; to confirm (Jean's plate drawing)
-      arm_base_y_m: 0.0                                      # arm base y on the plate from the base centre [m]; to confirm (Jean's plate drawing)
+      t_mount_m: 0.025                                       # plate thickness = arm base height above the Ridgeback top surface [m]; given (decided 10 Nov, confirmed by docs/hardware/2026-11-05_mounting_plate.step)
+      arm_base_x_m: 0.0                                      # arm base x on the plate from the base centre [m]; to confirm (Jean's assembly Assem39, not in the plate drawing; docs/hardware/README.md)
+      arm_base_y_m: 0.0                                      # arm base y on the plate from the base centre [m]; to confirm (Jean's assembly Assem39, not in the plate drawing; docs/hardware/README.md)
       ridgeback_top_height_m: 0.0                            # Ridgeback top surface above the floor [m]; TODO VERIFY (0.0 = placeholder, refused). Sim TF 12 Nov: arm on default_mount 0.295 m above chassis_link, robot.yaml says top_link 0.015 m -> 0.28 m open; chassis_link height above floor not measured
       front_tip_offset_m: 0.0                                # base reference point -> front tip along x [m]; TODO VERIFY from the URDF (0.0 = placeholder, refused)
       reach_m: 0.902                                         # arm reach used by the reachability check [m]; given

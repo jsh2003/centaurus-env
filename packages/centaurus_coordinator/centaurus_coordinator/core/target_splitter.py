@@ -22,7 +22,7 @@ Owner role: target decomposition (SD5.4). Geometric baseline from appendix B10 (
        projection; base heading theta_B = atan2(u_y, u_x).
     3. Base goal p_B = p_T,xy - d * u - R(theta_B) * t, where d = stand-off arm base -> target and
        t = horizontal position of the arm base on the plate relative to the base centre
-       (splitter.arm_base_x_m / arm_base_y_m, from Jean's plate drawing — open).
+       (splitter.arm_base_x_m / arm_base_y_m, from Jean's assembly Assem39 — open).
     4. AFTER the base stopped: arm target = inverse(T_task->base * T_base->armbase) * p_T using the
        MEASURED base pose (FR-7), then IK in centaurus_arm (ComputeArmGoal).
     The arm base height above the floor = Ridgeback top surface + t_mount (25 mm plate, decided
