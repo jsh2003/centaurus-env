@@ -200,7 +200,9 @@ class TaskRunner:
         #              frame) -> odom_to_task -> target_in_arm_base_frame ->
         #              arm.compute_arm_goal; FAILED -> STEP_FAILED with the reason of
         #              base_interface (e.g. its time limit); still PENDING after
-        #              base_step_timeout_s (fallback) -> cancel + STEP_FAILED
+        #              base_step_timeout_s (fallback) -> read base.snapshot().moving BEFORE
+        #              cancel, then cancel; moving -> _enter_stop (SAFETY_STOP, SR-5),
+        #              standing still -> STEP_FAILED (ADR-007)
         # TODO(SD5.5): 5. ARM_REACH: IK result -> arm.move_joints(...); joints SUCCEEDED -> DONE
         #              with the error estimate; IK refused -> STEP_FAILED with the reason
         # TODO(SD5.5): 6. DONE / FAILED: mark finished, then ACKNOWLEDGED -> IDLE on the next tick

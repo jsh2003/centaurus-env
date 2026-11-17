@@ -189,9 +189,10 @@ def test_base_time_limit_of_base_interface_fails_task(fake_clock, splitter_confi
 @tdd_red
 def test_base_step_timeout_fails_task(fake_clock, splitter_config, runner_config):
     """
-    Fail (not STOP) and cancel the base when it never answers within base_step_timeout_s.
+    Fail (not STOP) and cancel the base when it never answers but stands still.
 
     Fallback only (constant, 120 s here): not before the timeout, and not much later.
+    BaseStatus.moving is false at the timeout, so the robot already stands still.
 
     Requirement: FR-7 (FAILED, no retry).
     """
@@ -200,12 +201,37 @@ def test_base_step_timeout_fails_task(fake_clock, splitter_config, runner_config
                          fake_clock)
     runner.submit(TARGET)
     run_until(runner, lambda s: s.state is State.BASE_MOVE, clock=fake_clock)
+    base.moving_override = False
     t_start = fake_clock()
     final = run_until(runner, lambda s: s.finished, max_ticks=2000, clock=fake_clock, dt_s=0.1)
     assert not final.success and final.state in (State.FAILED, State.IDLE)
     assert runner_config.base_step_timeout_s <= fake_clock() - t_start <= 125.0
     assert base.handles[-1].cancelled
     assert not final.reset_required
+
+
+@tdd_red
+def test_base_step_timeout_while_moving_stops_task(fake_clock, splitter_config, runner_config):
+    """
+    Enter STOP (reset required) when the base never answers and still drives.
+
+    BaseStatus.moving is true at the timeout: base_interface does not answer but still
+    commands velocity, a software failure (SR-5). The base is cancelled and nothing moves until
+    the operator resets (SR-4).
+
+    Requirement: SR-4, SR-5, FR-7.
+    """
+    base = StubBaseClient(fake_clock, polls_until_done=HANG)
+    runner = make_runner(StubArmClient(fake_clock), base, splitter_config, runner_config,
+                         fake_clock)
+    runner.submit(TARGET)
+    run_until(runner, lambda s: s.state is State.BASE_MOVE, clock=fake_clock)
+    t_start = fake_clock()
+    final = run_until(runner, lambda s: s.state is State.STOP, max_ticks=2000,
+                      clock=fake_clock, dt_s=0.1)
+    assert final.state is State.STOP and final.reset_required
+    assert runner_config.base_step_timeout_s <= fake_clock() - t_start <= 125.0
+    assert base.handles[-1].cancelled
 
 
 @tdd_red

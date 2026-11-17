@@ -1,7 +1,7 @@
 # ADR-007 — MoveBase goals in the odometry frame
 
-- **Status:** proposed (12 Nov 2026, Lartey). Changes the meaning of a `centaurus_interfaces` field,
-  so it needs the review of all interface owners (Hof: FR-7, sequencer) before it is accepted.
+- **Status:** accepted (17 Nov 2026, reviewed by Hof: FR-7, sequencer). Proposed 12 Nov 2026 by
+  Lartey. Changes the meaning of a `centaurus_interfaces` field.
 - **Requirements:** FR-7 (arm goal recomputed from where the base actually stopped), FR-4 (arrival
   within 10 cm and 5°), FR-3 (refuse with a reason), FR-2 (no frame name in code).
 - **Evidence:** `docs/2026-11-12_sim_checks.md`, section 2 (odometry `frame_id: odom`,
@@ -74,5 +74,16 @@ The skeleton computed the base time limit twice, in `base_interface` and in `tas
 Now `base_interface` is the only owner (`core.limits.base_time_limit_s`); its reason (for example
 `time limit 42.0 s exceeded`) reaches the operator unchanged. `task_server` keeps one constant
 fallback, `task.base_step_timeout_s` (300 s, proposal), for a `base_interface` that never answers.
+
+What happens at the fallback timeout depends on whether the base still drives (review Hof,
+17 Nov). `task_runner` reads `BaseStatus.moving` before it cancels the step:
+
+| `BaseStatus.moving` at the timeout | Result |
+|---|---|
+| false: the base stands still | cancel, `STEP_FAILED` → `FAILED` → `IDLE` by itself (FR-7) |
+| true: `base_interface` does not answer but still commands velocity | cancel, `SAFETY_STOP` → `STOP`, manual reset required (SR-4, SR-5) |
+
+A stale `BaseStatus` is already a `STOP` through the safety supervisor (SR-5), so `moving` is
+only read from a fresh status.
 Guarding tests: `test_base_time_limit_of_base_interface_fails_task`,
-`test_base_step_timeout_fails_task`.
+`test_base_step_timeout_fails_task`, `test_base_step_timeout_while_moving_stops_task`.
