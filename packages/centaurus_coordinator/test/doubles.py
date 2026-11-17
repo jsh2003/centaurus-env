@@ -306,6 +306,9 @@ class StubBaseClient(BaseClient):
         self.estop = False
         self.watchdog_tripped = False
         self.status_age_s = 0.0
+        # None = moving while a handle is not done; True / False = scripted BaseStatus.moving
+        # (e.g. a hanging MoveBase while the base stands still).
+        self.moving_override: bool | None = None
 
     def move_to(self, goal: Pose2D, frame_id: str) -> StepHandle:
         """
@@ -352,5 +355,7 @@ class StubBaseClient(BaseClient):
 
         """
         moving = any(not h.done for h in self.handles)
+        if self.moving_override is not None:
+            moving = self.moving_override
         return BaseSnapshot(self.pose, self.frame_id, moving, self.estop,
                             self.watchdog_tripped, self.status_age_s)

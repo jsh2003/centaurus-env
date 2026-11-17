@@ -101,6 +101,10 @@ def test_stub_base_stop_offset_hang_and_cancel(fake_clock):
     handle.cancel()
     assert handle.cancelled and not hanging.snapshot().moving
     assert handle.poll().status is StepStatus.FAILED
+    still = StubBaseClient(fake_clock, polls_until_done=HANG)
+    still.moving_override = False
+    still.move_to(Pose2D(1.0, 0.0, 0.0), 'odom')
+    assert not still.snapshot().moving
 
 
 def test_stub_base_reports_frame_and_refuses_other_frames(fake_clock):

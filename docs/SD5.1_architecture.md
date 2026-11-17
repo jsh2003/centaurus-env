@@ -162,9 +162,9 @@ every pair not listed is refused with a reason and the state stays unchanged.
 | ARM_TRANSPORT | STEP_SUCCEEDED | BASE_MOVE | MoveArm('transport') succeeded **and** SR-6 interlock OK |
 | BASE_MOVE | STEP_SUCCEEDED | ARM_REACH | MoveBase succeeded (10 cm / 5°); arm goal recomputed from the measured stop pose (FR-7) |
 | ARM_REACH | STEP_SUCCEEDED | DONE | ComputeArmGoal + MoveArm(joints) succeeded (FR-5) |
-| ARM_TRANSPORT / BASE_MOVE / ARM_REACH | STEP_FAILED | FAILED | step failed, IK refused, base time limit reported by `base_interface`, fallback step timeout (robot already stopped) |
+| ARM_TRANSPORT / BASE_MOVE / ARM_REACH | STEP_FAILED | FAILED | step failed, IK refused, base time limit reported by `base_interface`, fallback step timeout while the robot stands still |
 | ARM_TRANSPORT / BASE_MOVE / ARM_REACH | CANCEL | STOP | operator cancel (FR-8: both robots stop within 1 s) |
-| ARM_TRANSPORT / BASE_MOVE / ARM_REACH | SAFETY_STOP | STOP | safety_supervisor: e-stop, watchdog, status lost (SR-5), arm left transport during BASE_MOVE (SR-6) |
+| ARM_TRANSPORT / BASE_MOVE / ARM_REACH | SAFETY_STOP | STOP | safety_supervisor: e-stop, watchdog, status lost (SR-5), arm left transport during BASE_MOVE (SR-6); task_runner: base step fallback timeout while `BaseStatus.moving` (ADR-007) |
 | DONE | ACKNOWLEDGED | IDLE | task_runner right after the result was sent |
 | FAILED | ACKNOWLEDGED | IDLE | task_runner right after the result — **by itself, no retry** |
 | STOP | RESET | IDLE | operator `/centaurus/reset` (SR-4), only while both robots stand still |
