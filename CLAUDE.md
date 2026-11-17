@@ -160,8 +160,9 @@ arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) �
 | Controllers | `joint_trajectory_controller`, `joint_state_broadcaster` active; `twist_controller` inactive | |
 
 - These are the names of the **standalone** arm. Mounted and started through the Clearpath configuration, names
-  may change (sim: `arm_0_` prefix, `/r100_0000/`). `config/real.yaml` arm entries therefore stay `''` + TODO VERIFY;
-  note that `joint_prefix: ''` is also the "unverified" sentinel there.
+  may change (sim: `arm_0_` prefix, `/r100_0000/`). `config/real.yaml` arm entries therefore stay `''` + TODO VERIFY.
+  `joint_prefix: ''` is a valid value, so its verification is the separate flag `arm.joint_prefix_verified`
+  (false in `real.yaml` until checked on the mounted arm; `config_schema.VERIFIED_BY_FLAG`).
 - J4 limits differ: URDF ±2.57 rad, ros2_control command limit ±2.66 rad. The real arm was found at −2.6514 rad.
   `arm_interface` joint-limit checks must state which limit they use.
 - J3 sits near ±π in the retract pose; a direct goal across ±π may turn almost a full revolution.

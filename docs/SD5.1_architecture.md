@@ -335,7 +335,10 @@ process that still runs DDS threads from the node tests (that deadlocked once on
 
 ## 10. Open items (TODO VERIFY)
 
-Names are never invented (CLAUDE.md §2). Empty values block the start until verified:
+Names are never invented (CLAUDE.md §2). Empty values block the start until verified.
+Exception: `arm.joint_prefix` may legitimately be `''` (standalone real arm: `joint_1` … `joint_7`,
+13 Nov), so its verification is the separate flag `arm.joint_prefix_verified`; the start is refused
+while the flag is not `true`, whatever the prefix (`config_schema.VERIFIED_BY_FLAG`).
 
 - Sim (verified 12 Nov, see `docs/2026-11-12_sim_checks.md`): only `arm.ik_service` is open (no
   `move_group` yet). The own twist_mux input `centaurus/cmd_vel` (ADR-006) must still be created.

@@ -153,7 +153,9 @@ class ArmInterfaceNode(Node):
 
         """
         # TODO(SD5.2): 1. declare every parameter listed in ArmConfig (no defaults for names: an
-        #              empty name means TODO VERIFY and must stop the start-up)
+        #              empty name means TODO VERIFY and must stop the start-up). Exception:
+        #              arm.joint_prefix may be '' (real Kortex arm); refuse the start unless
+        #              arm.joint_prefix_verified is true (config_schema.VERIFIED_BY_FLAG)
         # TODO(SD5.2): 2. joint_names = [f'{prefix}joint_{i}' for i in 1..7]
         # TODO(SD5.2): 3. raise ValueError naming the parameter if a check fails
         raise NotImplementedError('SD5.2: ArmInterfaceNode._load_config')

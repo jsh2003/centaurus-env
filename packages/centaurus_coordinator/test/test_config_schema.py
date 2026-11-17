@@ -51,12 +51,43 @@ def test_real_refuses_unverified_names(valid_params):
 
     Requirement: FR-2.
     """
-    params = {**valid_params, 'arm.trajectory_action': '', 'arm.joint_prefix': ''}
+    params = {**valid_params, 'arm.trajectory_action': '', 'arm.joint_prefix_verified': False}
     result = validate_config(params, 'real')
     assert isinstance(result, Refused)
     assert 'arm.trajectory_action' in result.reason and 'arm.joint_prefix' in result.reason
     assert 'base.estop_topic' in result.reason
     assert 'TODO VERIFY' in result.reason
+
+
+@tdd_red
+def test_empty_joint_prefix_accepted_when_verified(valid_params):
+    """
+    Accept joint_prefix '' when arm.joint_prefix_verified is true (real Kortex arm, no prefix).
+
+    '' is a valid prefix, not the TODO VERIFY marker; the flag carries the verification.
+
+    Requirement: FR-2.
+    """
+    params = {**valid_params, 'arm.joint_prefix': '', 'arm.joint_prefix_verified': True,
+              'base.estop_topic': '/r100_0135/platform/emergency_stop'}
+    assert validate_config(params, 'real') == Ok(params)
+
+
+@tdd_red
+def test_unverified_joint_prefix_refused_whatever_its_value(valid_params):
+    """
+    Refuse joint_prefix while the flag is false, missing or not a bool, also when non-empty.
+
+    A prefix guessed from the sim ('arm_0_') must not pass on the real robot unverified.
+
+    Requirement: FR-2.
+    """
+    unverified = {**valid_params, 'arm.joint_prefix_verified': False}
+    missing = {k: v for k, v in valid_params.items() if k != 'arm.joint_prefix_verified'}
+    text = {**valid_params, 'arm.joint_prefix_verified': 'true'}
+    for params in (unverified, missing, text):
+        result = validate_config(params, 'sim')
+        assert isinstance(result, Refused) and 'arm.joint_prefix' in result.reason
 
 
 @tdd_red

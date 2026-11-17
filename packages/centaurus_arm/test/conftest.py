@@ -75,6 +75,7 @@ def arm_params():
                 'trajectory_action': f'{prefix}/fjt',
                 'joint_states_topic': f'{prefix}/joint_states',
                 'joint_prefix': 'arm_0_',
+                'joint_prefix_verified': True,
                 'base_frame': 'arm_base_test',
                 'min_move_duration_s': 8.0,
                 'transport_tolerance_rad': 0.05,

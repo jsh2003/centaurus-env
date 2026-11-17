@@ -7,6 +7,7 @@
     arm:
       trajectory_action: /r100_0000/arm_0_joint_trajectory_controller/follow_joint_trajectory  # FollowJointTrajectory server; verified 5 + 12 Nov (ros2 action list)
       joint_prefix: arm_0_                                   # controller joints arm_0_joint_1 .. arm_0_joint_7; verified 5 + 12 Nov
+      joint_prefix_verified: true                            # joint_prefix verified 5 + 12 Nov ('' is a valid prefix, so the flag carries the verification)
       joint_states_topic: /r100_0000/platform/joint_states   # JointState, arm AND 4 wheel joints on one topic (~16 Hz); verified 12 Nov (topic echo --field name)
       base_frame: arm_0_base_link                            # arm base link frame for IK requests; verified 12 Nov (tf_static, child of default_mount)
       ik_service: ''                                         # MoveIt GetPositionIK service; TODO VERIFY after the MoveIt gate (no move_group on 12 Nov)

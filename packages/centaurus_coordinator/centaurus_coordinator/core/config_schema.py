@@ -22,6 +22,9 @@ What it does:
     or empty names, limits above the hard limits and forbidden topics. Empty names are how
     real.yaml marks 'TODO VERIFY' (CLAUDE.md §2: never invent a name), so a start with target:=real
     is refused until every name was verified on the robot.
+    Exception: a name for which '' is a valid value (arm.joint_prefix: the Kortex driver of the
+    standalone real arm uses joint_1 .. joint_7 without prefix, 13 Nov) cannot use '' as the
+    TODO VERIFY marker. Such a name carries its own boolean flag (VERIFIED_BY_FLAG) instead.
 
 Called by: task_server_node at start-up (and the bringup README tells humans to run it).
 Calls: centaurus_coordinator.core.result.
@@ -49,13 +52,15 @@ REQUIRED_NAMES = (  # dotted keys that must be non-empty strings for every targe
     'centaurus.base_status_topic',
     'centaurus.heartbeat_topic',
     'arm.trajectory_action',
-    'arm.joint_prefix',
     'arm.joint_states_topic',
     'arm.base_frame',
     'base.cmd_vel_topic',
     'base.odom_topic',
 )
 REQUIRED_ON_REAL = ('base.estop_topic',)  # safety inputs that may be empty only in sim
+# Names for which '' is a valid value, so '' cannot mean TODO VERIFY. The value must be a string
+# (empty allowed); the flag must be present and exactly True for every target, whatever the value.
+VERIFIED_BY_FLAG = {'arm.joint_prefix': 'arm.joint_prefix_verified'}
 HARD_LIMITS = {  # dotted key -> (comparison, hard value); SR-3
     'base.max_linear_speed_mps': ('<=', 0.1),
     'base.max_angular_speed_radps': ('<=', 0.1),
@@ -95,6 +100,10 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
     # TODO(SD5.1): 1. refuse unknown target (not 'sim' / 'real')
     # TODO(SD5.1): 2. every REQUIRED_NAMES key present and a non-empty string; on real also
     #              REQUIRED_ON_REAL; message for empty values mentions TODO VERIFY
+    # TODO(SD5.1): 2b. VERIFIED_BY_FLAG: value present and a string ('' allowed); flag present
+    #              and `is True` (a missing flag or a string 'true' is refused), otherwise
+    #              "arm.joint_prefix not verified: set arm.joint_prefix_verified (TODO VERIFY on
+    #              the lab machine)"
     # TODO(SD5.1): 3. every HARD_LIMITS key present, numeric, and satisfies the comparison
     # TODO(SD5.1): 4. FORBIDDEN_SUFFIXES: refuse values ending in the suffix
     # TODO(SD5.1): 5. POSITIVE_GEOMETRY: refuse values <= 0 ('placeholder, TODO VERIFY: URDF')
