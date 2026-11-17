@@ -1,0 +1,12 @@
+[Unit]
+Description=CENTAURUS: Wi-Fi power save off on wlp2s0 (smooth cmd_vel over Wi-Fi)
+Wants=sys-subsystem-net-devices-wlp2s0.device
+After=sys-subsystem-net-devices-wlp2s0.device systemd-networkd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/iw dev wlp2s0 set power_save off
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
