@@ -93,6 +93,7 @@ def valid_params():
         'arm.trajectory_action': '/r100_0000/arm_0_joint_trajectory_controller/'
                                  'follow_joint_trajectory',
         'arm.joint_prefix': 'arm_0_',
+        'arm.joint_prefix_verified': True,
         'arm.joint_states_topic': '/r100_0000/platform/joint_states',
         'arm.base_frame': 'arm_0_base_link',
         'arm.min_move_duration_s': 8.0,

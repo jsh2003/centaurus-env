@@ -7,7 +7,8 @@
   ros__parameters:
     arm:
       trajectory_action: ''                                  # Kortex driver FollowJointTrajectory action; TODO VERIFY on lab machine (ros2 action list)
-      joint_prefix: ''                                       # Kortex joint name prefix; TODO VERIFY on lab machine
+      joint_prefix: ''                                       # Kortex joint name prefix; '' is a VALID value (standalone arm: joint_1 .. joint_7, 13 Nov); mounted arm may differ
+      joint_prefix_verified: false                           # true only after joint_prefix was checked on the MOUNTED arm (ros2 topic echo <joint_states> --field name); TODO VERIFY on lab machine
       joint_states_topic: ''                                 # Kortex JointState topic; TODO VERIFY on lab machine
       base_frame: ''                                         # arm base link frame; TODO VERIFY on lab machine
       ik_service: ''                                         # MoveIt GetPositionIK service; TODO VERIFY on lab machine
