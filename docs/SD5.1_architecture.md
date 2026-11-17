@@ -221,7 +221,7 @@ from the launch arguments. Status: given / proposal / to confirm / TODO VERIFY.
 | `task.arm_step_timeout_s` / `task.base_step_timeout_s` | 60.0 / 300.0 | s | proposal; constant fallbacks of `task_server` if a layer never answers |
 | `splitter.standoff_m` (d) | 0.5 | m | proposal (tune in sim) |
 | `splitter.t_mount_m` | 0.025 | m | given (plate thickness, 10 Nov) |
-| `splitter.arm_base_x_m` / `arm_base_y_m` (t) | 0.0 / 0.0 | m | to confirm (plate drawing) |
+| `splitter.arm_base_x_m` / `arm_base_y_m` (t) | 0.0 / 0.0 | m | to confirm (Jean's assembly Assem39) |
 | `splitter.ridgeback_top_height_m` | 0.0 placeholder | m | TODO VERIFY (URDF) — refused while 0 |
 | `splitter.front_tip_offset_m` | 0.0 placeholder | m | TODO VERIFY (URDF) — refused while 0 |
 | `splitter.reach_m` / `arm.reach_m` | 0.902 | m | given (Gen3) |
@@ -349,7 +349,7 @@ while the flag is not `true`, whatever the prefix (`config_schema.VERIFIED_BY_FL
 - Geometry: `splitter.ridgeback_top_height_m`, `splitter.front_tip_offset_m` (URDF). Sim TF: arm
   on `default_mount` 0.295 m above `chassis_link`, `robot.yaml` says `top_link` (0.015 m), 0.28 m
   apart; height of `chassis_link` above the floor not measured. `splitter.arm_base_x_m` /
-  `arm_base_y_m` from the plate drawing.
+  `arm_base_y_m` from Jean's assembly (Assem39).
 - Named poses `transport` / `home` (choose and check in sim, then set `named_poses_verified`).
   The SRDF has group states `home` and `zero` that can serve as a starting point.
 - RViz: robot model display (fixed frame `odom` verified in sim).

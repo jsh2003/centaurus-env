@@ -241,7 +241,7 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
   | Parameter | Value | Status |
   |---|---|---|
   | t_mount, plate thickness (arm base height above the Ridgeback top surface) | 25 mm | decided 10 Nov |
-  | t, arm base position on the plate (x, y from base centre) | from Jean's plate drawing | open |
+  | t, arm base position on the plate (x, y from base centre) | from Jean's assembly `Assem39` (the plate drawing does not contain it; `docs/hardware/README.md`) | open |
   | d, stand-off arm base → target | 0.5 m start value, tune in sim (Gen3 reach 902 mm) | proposal |
   | u, approach direction | start pose → target floor projection | proposal |
   | ω_max, base rotation limit | 0.1 rad/s (≤ 0.1 m/s at 1 m radius) | proposal for SR-2 extension |
