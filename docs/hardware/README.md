@@ -36,7 +36,11 @@ plate centre lies 211.25 mm from the origin along −y. That may be the offset f
 origin, but neither the assembly origin (Ridgeback centre? floor or top surface?) nor the axis
 direction (forward, left?) is known.
 
-Needed from the assembly (export `Assem39` as STEP, or read in SOLIDWORKS):
+**To do (Jean Gielen, 18 Nov 2026):** export `Assem39` as STEP and add it here as
+`docs/hardware/2026-11-18_assem39.step` (via PR). The values below are then read from it and entered in
+`common.yaml` and `robot.yaml`.
+
+Needed from the assembly:
 1. x, y of the plate centre relative to the Ridgeback centre (`base_link`), x forward, y left.
 2. Rotation of the plate about z (direction of the arm's mounting pattern).
 3. Height of the Ridgeback top surface under the plate above the floor (`splitter.ridgeback_top_height_m`).
