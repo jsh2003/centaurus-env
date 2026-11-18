@@ -15,16 +15,15 @@
 """
 L1 TDD tests for centaurus_coordinator.core.task_runner with stub clients (SD5.5, FR-7, FR-8).
 
-TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
-green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
-and strict=True fails until the owner removes the marker (red -> green -> refactor). The
+TDD: written before the implementation (red); the xfail markers were removed once
+TaskRunner was implemented (green, 18 Nov 2026). The
 StubArmClient / StubBaseClient doubles replace the ROS clients (constructor injection) and the
 FakeClock drives the fallback step timeouts.
 
 Called by: pytest (colcon test). Calls: centaurus_coordinator.core.task_runner, test/doubles.py.
 Units and frames: m, rad; targets in the task frame, StubBaseClient goals and poses in its
     odometry frame ('odom', ADR-007); time in s (FakeClock).
-Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+Deliberately NOT done here: no ROS (L1).
 
 Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 """
@@ -38,9 +37,6 @@ from centaurus_coordinator.core.task_frame import Pose2D
 from centaurus_coordinator.core.task_runner import TaskRunner
 from doubles import HANG, StubArmClient, StubBaseClient
 import pytest
-
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.5: task runner not implemented')
 
 TARGET = TaskTarget((2.0, 0.0, 0.5), (0.0, 0.0, -1.0))
 
@@ -62,7 +58,6 @@ def run_until(runner, predicate, max_ticks=200, clock=None, dt_s=0.05):
     raise AssertionError(f'condition not reached, last state {snapshot.state}')
 
 
-@tdd_red
 def test_steps_run_in_order_and_each_waits_for_the_previous(stub_arm, stub_base,
                                                             splitter_config, runner_config,
                                                             fake_clock):
@@ -78,7 +73,6 @@ def test_steps_run_in_order_and_each_waits_for_the_previous(stub_arm, stub_base,
     assert stub_arm.handles[0].done
 
 
-@tdd_red
 def test_arm_goal_recomputed_from_measured_stop_pose(fake_clock, splitter_config,
                                                      runner_config):
     """Send the IK the target as seen from where the base actually stopped (FR-7)."""
@@ -92,7 +86,6 @@ def test_arm_goal_recomputed_from_measured_stop_pose(fake_clock, splitter_config
     assert ik_call[1] == pytest.approx((0.53, -0.04, 0.1))
 
 
-@tdd_red
 def test_base_goal_and_stop_pose_converted_between_task_and_odometry_frame(
         fake_clock, splitter_config, runner_config):
     """
@@ -118,7 +111,6 @@ def test_base_goal_and_stop_pose_converted_between_task_and_odometry_frame(
     assert ik_call[1] == pytest.approx((0.53, -0.04, 0.1))
 
 
-@tdd_red
 def test_submit_refused_while_base_pose_frame_unknown(fake_clock, splitter_config,
                                                       runner_config):
     """
@@ -135,7 +127,6 @@ def test_submit_refused_while_base_pose_frame_unknown(fake_clock, splitter_confi
     assert arm.calls == [] and base.calls == []
 
 
-@tdd_red
 def test_unreachable_target_fails_without_moving(stub_arm, stub_base, splitter_config,
                                                  runner_config, fake_clock):
     """Finish FAILED with the splitter's reason and send nothing to the robots (FR-3)."""
@@ -147,7 +138,6 @@ def test_unreachable_target_fails_without_moving(stub_arm, stub_base, splitter_c
     assert run_until(runner, lambda s: s.state is State.IDLE, clock=fake_clock)
 
 
-@tdd_red
 def test_cancel_during_base_move_stops_both_and_requires_reset(fake_clock, splitter_config,
                                                                runner_config):
     """Cancel both active steps in the cancel call itself and enter STOP (FR-8, SR-4)."""
@@ -164,7 +154,6 @@ def test_cancel_during_base_move_stops_both_and_requires_reset(fake_clock, split
     assert runner.snapshot().state is State.IDLE
 
 
-@tdd_red
 def test_base_time_limit_of_base_interface_fails_task(fake_clock, splitter_config,
                                                       runner_config):
     """
@@ -186,7 +175,6 @@ def test_base_time_limit_of_base_interface_fails_task(fake_clock, splitter_confi
     assert not any(c[0] in ('compute_arm_goal', 'move_joints') for c in arm.calls)
 
 
-@tdd_red
 def test_base_step_timeout_fails_task(fake_clock, splitter_config, runner_config):
     """
     Fail (not STOP) and cancel the base when it never answers but stands still.
@@ -210,7 +198,6 @@ def test_base_step_timeout_fails_task(fake_clock, splitter_config, runner_config
     assert not final.reset_required
 
 
-@tdd_red
 def test_base_step_timeout_while_moving_stops_task(fake_clock, splitter_config, runner_config):
     """
     Enter STOP (reset required) when the base never answers and still drives.
@@ -234,7 +221,6 @@ def test_base_step_timeout_while_moving_stops_task(fake_clock, splitter_config, 
     assert base.handles[-1].cancelled
 
 
-@tdd_red
 def test_ik_refusal_fails_with_reason(fake_clock, splitter_config, runner_config):
     """
     Fail with the IK reason when the arm cannot reach from where the base stopped.
@@ -250,7 +236,6 @@ def test_ik_refusal_fails_with_reason(fake_clock, splitter_config, runner_config
     assert not any(c[0] == 'move_joints' for c in arm.calls)
 
 
-@tdd_red
 def test_lost_base_status_triggers_safety_stop(fake_clock, splitter_config, runner_config):
     """Enter STOP and cancel the base when BaseStatus is older than 1 s (SR-5)."""
     base = StubBaseClient(fake_clock, polls_until_done=HANG)
@@ -263,7 +248,6 @@ def test_lost_base_status_triggers_safety_stop(fake_clock, splitter_config, runn
     assert snapshot.state is State.STOP and base.handles[-1].cancelled
 
 
-@tdd_red
 def test_reports_remaining_distance_during_base_move(fake_clock, splitter_config,
                                                      runner_config):
     """Report a positive remaining distance while the base drives (feedback, FR-8)."""
@@ -273,3 +257,76 @@ def test_reports_remaining_distance_during_base_move(fake_clock, splitter_config
     runner.submit(TARGET)
     snapshot = run_until(runner, lambda s: s.state is State.BASE_MOVE, clock=fake_clock)
     assert snapshot.remaining_distance_m > 0.0
+
+
+def test_cancel_during_arm_transport_cancels_the_arm_now(fake_clock, splitter_config,
+                                                         runner_config):
+    """
+    Cancel the running arm move in the cancel call itself and enter STOP; no base goal is sent.
+
+    Requirement: FR-8 (stop within 1 s), SR-4.
+    """
+    arm = StubArmClient(fake_clock, polls_until_done=HANG)
+    base = StubBaseClient(fake_clock)
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    runner.submit(TARGET)
+    run_until(runner, lambda s: s.state is State.ARM_TRANSPORT, clock=fake_clock)
+    runner.cancel('operator cancel')
+    assert arm.handles[-1].cancelled
+    assert runner.snapshot().state is State.STOP and runner.snapshot().reset_required
+    runner.tick()
+    assert base.calls == []
+
+
+def test_second_task_refused_while_one_is_running(stub_arm, stub_base, splitter_config,
+                                                  runner_config, fake_clock):
+    """
+    Refuse a second submit with a reason while a task runs; the first one is not disturbed.
+
+    Requirement: FR-7.
+    """
+    runner = make_runner(stub_arm, stub_base, splitter_config, runner_config, fake_clock)
+    assert runner.submit(TARGET).ok
+    second = runner.submit(TARGET)
+    assert not second.ok and 'already active' in second.reason
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert final.success
+
+
+def test_arm_step_timeout_while_moving_stops_task(fake_clock, splitter_config, runner_config):
+    """
+    Enter STOP (reset required) when the arm never answers and still moves.
+
+    Same rule as the base fallback timeout: ArmStatus.moving is read before the cancel.
+
+    Requirement: SR-4, SR-5, FR-7.
+    """
+    arm = StubArmClient(fake_clock, polls_until_done=HANG)
+    runner = make_runner(arm, StubBaseClient(fake_clock), splitter_config, runner_config,
+                         fake_clock)
+    runner.submit(TARGET)
+    run_until(runner, lambda s: s.state is State.ARM_TRANSPORT, clock=fake_clock)
+    t_start = fake_clock()
+    final = run_until(runner, lambda s: s.state is State.STOP, max_ticks=2000,
+                      clock=fake_clock, dt_s=0.1)
+    assert final.reset_required and 'still moves' in final.message
+    assert runner_config.arm_step_timeout_s <= fake_clock() - t_start <= 65.0
+    assert arm.handles[-1].cancelled
+
+
+def test_arm_step_timeout_standing_still_fails_task(fake_clock, splitter_config, runner_config):
+    """
+    Fail (not STOP) and cancel the arm step when the arm never answers but stands still.
+
+    Requirement: FR-7 (FAILED, no retry).
+    """
+    arm = StubArmClient(fake_clock, polls_until_done=HANG)
+    runner = make_runner(arm, StubBaseClient(fake_clock), splitter_config, runner_config,
+                         fake_clock)
+    runner.submit(TARGET)
+    run_until(runner, lambda s: s.state is State.ARM_TRANSPORT, clock=fake_clock)
+    arm.moving_override = False
+    final = run_until(runner, lambda s: s.finished, max_ticks=2000, clock=fake_clock, dt_s=0.1)
+    assert not final.success and final.state in (State.FAILED, State.IDLE)
+    assert not final.reset_required and 'did not answer' in final.message
+    assert arm.handles[-1].cancelled

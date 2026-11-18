@@ -233,6 +233,9 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
   robot already stands still → returns to `IDLE` **by itself**, no retry.
 - `STOP` (operator cancel, safety limit exceeded, connection lost; only from the three moving states):
   both robots stop within 1 s, pending goals discarded, **manual reset required**.
+- Fallback step timeout (`task.arm_step_timeout_s` / `task.base_step_timeout_s`, a layer never answers):
+  `task_runner` reads `ArmStatus.moving` / `BaseStatus.moving` **before** cancelling — still moving →
+  `STOP`, standing still → `FAILED` (ADR-007; arm rule added 18 Nov).
 - Status (`TaskStatus`) published at ≥ 1 Hz (plan: 2 Hz) in every state.
 
 ### Target splitter (geometric baseline, appendix B10)
@@ -361,6 +364,10 @@ handover Docker image and publish it with a test summary. Headless Gazebo on thi
   Nav2 belongs in `centaurus_bringup` (D4, open).
 - 11 Ridgeback links (e.g. `front_cover_link`, `axle_link`, `imu_1_link`) have no collision geometry —
   matters for MoveIt collision checking (FR-6).
+- **`ExecuteTask` error estimate missing:** `position_error_m` / `orientation_error_deg` in the result are
+  always 0.0, because no interface carries the achieved end-effector pose (forward kinematics) from
+  `arm_interface` to `task_server`. Needs an interface change (end-effector pose in `ArmStatus` or in the
+  `MoveArm` result), reviewed by all owners (Lartey, Hof). Details: `docs/SD5.1_architecture.md` §10.
 
 ## 9. How to work in this repo
 
