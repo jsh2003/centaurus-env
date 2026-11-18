@@ -1,9 +1,9 @@
 # ADR-012 — Create the own twist_mux input and add a hard speed limit in robot.yaml
 
-- **Status:** proposed (18 Nov 2026, Lartey). Team decision from Test #4 ("Hard velocity limit in
-  robot.yaml; own twist_mux input `centaurus/cmd_vel` (ADR-006)"). Needs: Hof (network / robot
-  configuration, SR-3 owner), Rico (safety review, SR-2), Gielen (informed). Nothing is applied yet:
-  not on `~/clearpath` (shared sim configuration) and not on R100-0135.
+- **Status:** accepted (18 Nov 2026, team decision: **option B**, per-axis limit 0.1 m/s and
+  0.1 rad/s, plus the own input). Proposed by Lartey; decided by the team after the question from
+  Test #4 ("Hard velocity limit in robot.yaml; own twist_mux input `centaurus/cmd_vel` (ADR-006)").
+  Not applied yet: first the sim (`~/clearpath`), then R100-0135, as in "Consequences".
 - **Requirements:** SR-3 (0.1 m/s, refuse above), SR-5 (stop chain), FR-8, VR-1 (same settings in the
   Digital Twin first), FR-2.
 - **Builds on:** ADR-006 (own input `centaurus/cmd_vel`, priority 5, timeout 0.5 s — decided, never
@@ -50,7 +50,7 @@ In the sim configuration (`~/clearpath/robot.yaml`, repository copy `config/robo
 R100-0135 (`/etc/clearpath/robot.yaml`, draft `config/robot_r100-0135_DRAFT.yaml`). The input
 `external` (`cmd_vel`) stays for Nav2 and the lab tools of Test #4.
 
-### 2. Add a hard per-axis limit of 0.1 m/s and 0.1 rad/s (option B below)
+### 2. Add a hard per-axis limit of 0.1 m/s and 0.1 rad/s (option B, chosen)
 
 ```yaml
       platform_velocity_controller:
@@ -66,7 +66,7 @@ Both blocks are in the two repository files of this PR, so the review sees the e
 
 ### Options for the speed limit
 
-| | A. No hard limit (today) | **B. Per axis 0.1 m/s, 0.1 rad/s (proposed)** | C. Per axis 0.071 m/s (0.1 / √2) |
+| | A. No hard limit (today) | **B. Per axis 0.1 m/s, 0.1 rad/s (chosen)** | C. Per axis 0.071 m/s (0.1 / √2) |
 |---|---|---|---|
 | Worst case if our software fails | 1.3 m/s per axis, 4.0 rad/s | **0.141 m/s** diagonal, 0.1 m/s on one axis | 0.1 m/s in every direction |
 | SR-3 norm (0.1 m/s) guaranteed by the controller | no | no (41 % over, diagonal only) | yes |
