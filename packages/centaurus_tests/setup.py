@@ -32,6 +32,7 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml', 'README.md']),
+        ('share/' + package_name + '/config', ['config/stations.yaml']),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -56,6 +57,7 @@ setup(
             'record_profiles = centaurus_tests.sysid.record_profiles:main',
             'analyse_steps = centaurus_tests.sysid.analyse_steps:main',
             'gap_report = centaurus_tests.sysid.gap_report:main',
+            'go_to_station = centaurus_tests.tools.go_to_station:main',
         ],
     },
 )

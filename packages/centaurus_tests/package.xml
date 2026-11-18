@@ -16,6 +16,10 @@
   <depend>std_msgs</depend>
   <depend>std_srvs</depend>
   <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <!-- go_to_station also reads centaurus_bringup/config/common.yaml at run time. Not declared:
+       centaurus_bringup depends on centaurus_base, which test-depends on centaurus_tests. -->
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
