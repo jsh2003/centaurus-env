@@ -141,8 +141,7 @@ class TaskStateMachine:
             True in ARM_TRANSPORT, BASE_MOVE and ARM_REACH.
 
         """
-        # TODO(SD5.5): 1. return self.state in MOVING_STATES
-        raise NotImplementedError('SD5.5: TaskStateMachine.is_moving')
+        return self.state in MOVING_STATES
 
     def handle(self, event: Event, reason: str = '') -> Transition:
         """
@@ -161,9 +160,16 @@ class TaskStateMachine:
             TRANSITIONS (e.g. "TASK_ACCEPTED refused in STOP: manual reset required (SR-4)").
 
         """
-        # TODO(SD5.5): 1. key = (self.state, event); if key not in TRANSITIONS -> refused
-        #              Transition (special reason text in STOP: 'manual reset required (SR-4)')
-        # TODO(SD5.5): 2. new = TRANSITIONS[key]; reset_required = True when new is STOP,
-        #              False when leaving STOP via RESET
-        # TODO(SD5.5): 3. self.state = new; return the accepted Transition
-        raise NotImplementedError('SD5.5: TaskStateMachine.handle')
+        previous = self.state
+        new = TRANSITIONS.get((previous, event))
+        if new is None:
+            refusal = f'{event.value} refused in {previous.value}'
+            if previous is State.STOP:
+                refusal += ': manual reset required (SR-4)'
+            return Transition(previous, event, previous, accepted=False, reason=refusal)
+        if new is State.STOP:
+            self.reset_required = True
+        elif previous is State.STOP:  # only RESET leaves STOP (TRANSITIONS)
+            self.reset_required = False
+        self.state = new
+        return Transition(previous, event, new, accepted=True, reason=reason)

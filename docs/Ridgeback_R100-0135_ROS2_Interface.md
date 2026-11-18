@@ -1,7 +1,7 @@
 # Ridgeback R100-0135 — ROS 2 Jazzy Interface (coding baseline)
 
 **Project:** CENTAURUS, EPS Autumn 2026 (ENIT/UTTOP Tarbes, LGP)
-**Status as of:** 9 Nov 2026, verified on the real robot after the ROS 2 migration
+**Status as of:** 9 Nov 2026, verified on the real robot after the ROS 2 migration; updated 17 Nov 2026 with the results of Test #4 (`docs/tests/2026-11-17_test4_ridgeback_ros2_summary.md`)
 **Purpose:** Single reference for writing our own nodes (O-3 *Enable coordinated operation*, FR-3/FR-4/FR-7) against the real Ridgeback and the simulation.
 
 > Supersedes the ROS 1 / bridge / ESP32 descriptions in *Rigdeback report* and *Final Document Centaurus 2026* (`/cmd_vel` as `geometry_msgs/Twist`, `/scan`, `ROS_MASTER_URI`, `ros1_ros2_bridge`). Those are obsolete for R100-0135.
@@ -17,7 +17,9 @@
 | Namespace | `r100_0135` | `ros2 topic list` |
 | ROS_DOMAIN_ID | `0` | `/etc/clearpath/robot.yaml` |
 | RMW | `rmw_fastrtps_cpp` | `/etc/clearpath/robot.yaml` |
-| IPs on `br0` | `192.168.131.1` (robot net) and `172.27.161.34` (probably DHCP from lab/router net) | login banner |
+| IPs on `br0` | `192.168.131.1/24` (robot net; bridges `enp1s0` + `eno1`). On 9 Nov the banner also showed `172.27.161.34`; not present on 10 and 17 Nov. 172.27.160.0/21 is the school network (the router's WAN gets 172.27.161.41 there), so it was probably a DHCP lease over a cable — not confirmed | login banner, `ip -br a` (Test #4) |
+| Wi-Fi | `wlp2s0` `192.168.4.2/24` on SSID `CENTAURUS-LAB` (static DHCP lease on the router), driver `iwlwifi` | Test #4, 17 Nov |
+| ROS_AUTOMATIC_DISCOVERY_RANGE | `SUBNET` | `printenv` (Test #4.1) |
 | Offboard computer (planned) | `192.168.131.5` | `robot.yaml` hosts |
 | Lidar | Hokuyo UST-10LX at `192.168.131.20:10940`, ~39.9 Hz on `scan` | `ros2 topic hz` |
 
@@ -25,6 +27,15 @@
 
 **Running nodes (all under `/r100_0135/`):**
 `battery_state_control`, `battery_state_estimator`, `clearpath_diagnostic_updater`, `controller_manager`, `diagnostic_aggregator`, `ekf_node`, `foxglove_bridge`, `imu_filter_madgwick`, `joint_state_broadcaster`, `joy_node`, `lighting_node`, `platform_velocity_controller`, `puma_control`, `puma_hardware_interface`, `r100_hardware`, `robot_state_publisher`, `sensors/lidar2d_0/urg_node`, `teleop_twist_joy_node`, `twist_mux`, `twist_server_node`, `vcan0_socket_can_receiver`, `vcan0_socket_can_sender`, `wireless_watcher`.
+
+### 1.1 Network with the router (17 Nov 2026, Test #4)
+
+- Router: MikroTik hAP, RouterOS 7.23.4, LAN `192.168.4.1/24`, DHCP pool `.100`–`.199`, WAN by DHCP from the school network with NAT and firewall (to be confirmed with the tutors). Credentials are in the team access inventory (T8.4.d), **never in the repository**.
+- SSID `CENTAURUS-LAB`, 5 GHz only. On 17 Nov the robot linked on channel 140 (5700 MHz), a DFS channel in Europe: radar detection can move the channel and drop the Wi-Fi for a minute or more. Proposal: fix a channel in 36–48 (postponed by the team).
+- Robot `192.168.4.2` (static lease); lab VM adapter 1 bridged on the laptop's Ethernet port, laptop cabled to the router, VM `192.168.4.x` by DHCP. Keep the old ESP32 access point off (same 192.168.4.x range).
+- ROS 2 discovery with the default `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` works over the router (VM on cable, robot on Wi-Fi): 56 robot topics, odometry at the robot's rate. No discovery server or static peers needed in this set-up. Not tested: a computer that is itself on Wi-Fi.
+- **Wi-Fi power save is switched off at every boot** by the systemd unit `/etc/systemd/system/wifi-powersave-off.service` (copy in `config/r100-0135_wifi-powersave-off.service`), installed and enabled on 17 Nov. With power save on, commands from the VM arrived bunched (gaps of ~0.2 s = two beacon intervals) and the base moved jerkily; with it off, ping VM → robot fell from 61 ms to 4.7 ms and the moves were smooth. The robot's network is netplan with `renderer: networkd` (NetworkManager inactive), so a plain `iw ... set power_save off` is lost at reboot. Check: `iw dev wlp2s0 get power_save` → `off`. Remove: `sudo systemctl disable --now wifi-powersave-off.service` and delete the file.
+- The robot still has no internet access through the router (Ubuntu changelog check fails); not investigated.
 
 Note: the first `ros2 topic list` right after `systemctl start` was missing `cmd_vel` and the Wi-Fi topics — the stack was still starting. After a few seconds everything was present. **Wait for the full bringup before testing.**
 
@@ -44,23 +55,38 @@ All names relative to `/r100_0135/`.
 
 **Do NOT publish on `platform/cmd_vel`** — that is the `twist_mux` output to the controller; publishing there bypasses the mux and the e-stop/safety logic.
 
-Other `twist_mux` inputs (same type): `joy_teleop/cmd_vel` (PS4), `rc_teleop/cmd_vel`, `twist_marker_server/cmd_vel` (RViz/Foxglove marker). Priorities are not yet checked → see §6.
+`twist_mux` configuration, read with `ros2 param dump /r100_0135/twist_mux` (17 Nov, Test #4 §12.3), `use_stamped: true`:
+
+| Input / lock | Topic | Priority | Timeout (s) |
+|---|---|---|---|
+| Lock `e_stop` | `platform/emergency_stop` | 255 | 0.0 |
+| Lock `safety_stop` | `platform/safety_stop` | 254 | 0.0 |
+| Lock `bt_quality` | `joy_teleop/bt_quality_stop` | 253 | 0.0 |
+| Input `rc` | `rc_teleop/cmd_vel` | 12 | 0.5 |
+| Input `joy` (PS4) | `joy_teleop/cmd_vel` | 10 | 0.5 |
+| Input `interactive_marker` | `twist_marker_server/cmd_vel` (RViz/Foxglove marker) | 8 | 0.5 |
+| Input `external` (**ours today**) | `cmd_vel` | 1 | 0.5 |
+
+- The joystick overrides our commands; keep it switched off during tests.
+- Our own input `centaurus/cmd_vel` (priority 5, timeout 0.5 s, ADR-006) **does not exist on the robot yet**.
+- The limiting timeout is not the mux (0.5 s) but the wheel controller (`reference_timeout` 0.1 s, §3.1): **publish base commands at 20 Hz or more.** At 10 Hz there is no margin; intervals above 0.1 s were measured over Ethernet and Wi-Fi (Test #4 §12.2).
+- All Test #4 commands left `header.stamp` at zero and the robot accepted them. Whether the Jazzy mecanum controller judges command age from the stamp is not verified; a node that stamps commands on another computer needs synchronised clocks (offset well below 0.1 s).
 
 ### 2.2 State we subscribe to
 
 | Topic | Type | Use |
 |---|---|---|
-| `platform/odom/filtered` | `nav_msgs/msg/Odometry` | **Base pose for FR-4** (wheel odom + IMU via `ekf_node`). |
-| `platform/odom` | `nav_msgs/msg/Odometry` | Raw wheel odometry (fallback/comparison). |
+| `platform/odom/filtered` | `nav_msgs/msg/Odometry` | **Base pose for FR-4** (wheel odom + IMU via `ekf_node`). ~50 Hz on the real robot; no drift at rest in 60 s (Test #4.4). |
+| `platform/odom` | `nav_msgs/msg/Odometry` | Raw wheel odometry (fallback/comparison). ~20 Hz. |
 | `tf`, `tf_static` | `tf2_msgs/msg/TFMessage` | Namespaced TF — remap `/tf`→`/r100_0135/tf` in our nodes/RViz. |
-| `platform/emergency_stop` | `std_msgs/msg/Bool` | E-stop state. Clearpath documents Sensor-Data QoS → subscribe best-effort. |
-| `platform/safety_stop` | `std_msgs/msg/Bool` | Meaning not yet checked. |
+| `platform/emergency_stop` | `std_msgs/msg/Bool` | E-stop state. Clearpath documents Sensor-Data QoS → subscribe best-effort. Verified 16 Nov (Test #4.5): `true` while any of the 4 chassis buttons is pressed; after release the robot needs the reset button (see `platform/mcu/status/stop`). |
+| `platform/safety_stop` | `std_msgs/msg/Bool` | `twist_mux` lock, priority 254 (§2.1). Source and meaning not yet checked (§6, check 5). |
 | `platform/joint_states` | `sensor_msgs/msg/JointState` | Wheel joints. |
 | `platform_velocity_controller/controller_state` | `control_msgs/msg/MecanumDriveControllerState` | Controller feedback — the R100 uses a **mecanum drive controller**. |
 | `sensors/lidar2d_0/scan` | `sensor_msgs/msg/LaserScan` | ~40 Hz. Not needed for O-3 (Nav2 out of scope, Spec 6.3). |
 | `sensors/imu_0/data`, `data_raw` | `sensor_msgs/msg/Imu` | Built-in IMU, generated automatically (no `imu` entry needed in `robot.yaml`). |
-| `platform/bms/state` | `sensor_msgs/msg/BatteryState` | Present although `battery` is not set — values still to check. |
-| `platform/mcu/status`, `.../power`, `.../stop`, `.../alerts` | `clearpath_platform_msgs/...`, `std_msgs/String` | Health / stop loop. |
+| `platform/bms/state` | `sensor_msgs/msg/BatteryState` | Present although `battery` is not set. 10 Nov: 25.4 V, health good — use the voltage, the percentage is estimated. |
+| `platform/mcu/status`, `.../power`, `.../stop`, `.../alerts` | `clearpath_platform_msgs/...`, `std_msgs/String` | Health / stop loop. `platform/mcu/status/stop` field `needs_reset` is `true` after an e-stop release until the reset button is pressed (Test #4.5). |
 | `platform/motors/feedback`, `platform/motors/status` | `clearpath_motor_msgs/msg/PumaMultiFeedback`, `PumaMultiStatus` | Motor drivers. |
 | `platform/wifi_connected`, `platform/wifi_status` | `std_msgs/Bool`, `wireless_msgs/msg/Connection` | Wi-Fi link (wireless watcher). |
 | `diagnostics`, `diagnostics_agg`, `diagnostics_toplevel_state` | `diagnostic_msgs/...` | System health. |
@@ -74,7 +100,7 @@ Other topics present but irrelevant for us: `controller_manager/*`, `joy_teleop/
 |---|---|---|
 | Namespace | `r100_0000` | `r100_0135` |
 | Base command | `/r100_0000/cmd_vel` `TwistStamped` | `/r100_0135/cmd_vel` `TwistStamped` |
-| Kinova | inside robot namespace: `/r100_0000/arm_0_joint_trajectory_controller/follow_joint_trajectory`, joints `arm_0_joint_1..7` | separate launch `eps_kinova.launch.py`; **namespace/action name on hardware still to verify** |
+| Kinova | inside robot namespace: `/r100_0000/arm_0_joint_trajectory_controller/follow_joint_trajectory`, joints `arm_0_joint_1..7` | standalone arm (13 Nov): Kortex driver from Docker, no namespace, `/joint_trajectory_controller/follow_joint_trajectory`, joints `joint_1..7` (§4). **Mounted arm: names still to verify** (ADR-008, proposed) |
 
 → **Namespace and every topic/action name must be ROS parameters in our nodes**, never hard-coded. Same code for sim and real.
 
@@ -87,19 +113,33 @@ Other topics present but irrelevant for us: `controller_manager/*`, `joy_teleop/
 - `controller: ps4`, `enable_wireless_watcher: true`, no `battery` entry
 - `teleop_twist_joy_node`: linear x/y = 0.1 m/s (normal + turbo), yaw 0.3 rad/s
 - lidar2d `hokuyo_ust`, parent `base_link`, xyz `[0.393, 0.0, 0.233]`, rpy `[0, 0, 0]`
-- **`platform_velocity_controller` limit still commented out** → see §6
+- **`platform_velocity_controller` limit still commented out** → the controller's own values are in §3.1
 - no `manipulators` section (Kinova not mounted)
+
+### 3.1 Wheel controller `platform_velocity_controller` (read 17 Nov, Test #4 §12.2 and §12.4)
+
+Read with `ros2 param dump /r100_0135/platform_velocity_controller` (mecanum drive controller).
+
+| Parameter | Value | Consequence |
+|---|---|---|
+| `reference_timeout` | 0.1 s | The wheel command is reset 0.1 s after the last reference. Publish at ≥ 20 Hz. |
+| `update_rate` | 20 Hz | The controller runs every 0.05 s. |
+| `max_velocity` (three limit blocks) | 4.0, 1.3, 1.3 (min −4.0, −1.3, −1.3) | Far above 0.1 m/s: **SR-3 is enforced only by our software**, which refuses commands above the limit with a reason. |
+| `max_acceleration` | 2.0, 1.0, 1.0 | Deceleration and jerk unset (`.nan`). |
+
+The axis names of the three limit blocks were filtered out of the dump; read them with `ros2 param list /r100_0135/platform_velocity_controller` before setting a hard limit in `robot.yaml` (team decision, `config/robot_r100-0135_DRAFT.yaml`).
 
 ---
 
-## 4. Kinova Gen3 (from project instructions / handover docs)
+## 4. Kinova Gen3 (standalone arm verified 13 Nov; see `docs/2026-11-13_kinova-docker-real-arm.md`)
 
-- Ethernet: robot `192.168.1.10`, offboard adapter `192.168.1.11`
-- Start: `ros2 launch eps_bringup eps_kinova.launch.py`
-- Controllers: `joint_state_broadcaster`, `joint_trajectory_controller`
-- Motion: action `control_msgs/action/FollowJointTrajectory`, 7 joint angles in rad
+- Ethernet: arm `192.168.1.10`; offboard `192.168.1.12` (Docker on the Mac, 13 Nov) or `192.168.1.11` (handover VM).
+- Start: `kortex_bringup/gen3.launch.py ... use_internal_bus_gripper_comm:=false` from `Dockerfile.kinova` (the flag is mandatory on the real arm). **Never use `eps_kinova.launch.py`** (`CLAUDE.md` §2: it targets the real arm, rewrites the network configuration and disables the firewall).
+- Controllers: `joint_state_broadcaster`, `joint_trajectory_controller` active; `twist_controller` inactive.
+- Motion: action `/joint_trajectory_controller/follow_joint_trajectory` (`control_msgs/action/FollowJointTrajectory`), joints `joint_1..7`, no namespace — names of the **standalone** arm.
+- Mounted arm: start through the Clearpath configuration on the Ridgeback PC is proposed in ADR-008 (Route B; needs the arm owner's review and the safety review, SR-2). Names may change (sim: `arm_0_` prefix, robot namespace).
 - Real hardware: `time_from_start` **≥ 8 s** (Safety Guidelines; handover used 6–10 s → use 8–10 s)
-- Gripper not usable; MoveIt not configured
+- Gripper not usable; MoveIt built, `move_group` not running yet
 - **No mechanical brakes: arm drops on power loss**
 
 ---
@@ -112,9 +152,9 @@ Proposal — to be agreed in the team:
 2. **Base interface abstracted** (backlog requirement): a `BaseMover` interface with a `cmd_vel` implementation now, replaceable by a Nav2 `NavigateToPose` action client later without touching the sequencer.
 3. **FR-4 arrival check** from `platform/odom/filtered`: position error ≤ 0.10 m **and** yaw error ≤ 5°; only then report "arrived".
 4. **FR-7 sequence:** arm → transport pose → base moves → read actual base pose → recompute arm goal (FR-3 split) → arm moves.
-5. **Software speed clamp in our own node** at 0.1 m/s linear (second safety layer, independent of the controller limit).
+5. **Software speed limit in our own node** at 0.1 m/s linear (the only effective limit today: the controller allows 4.0/1.3/1.3, §3.1). Requests above it are **refused with a reason, never clipped** (`CLAUDE.md` §2, SR-3).
 6. **Stop on e-stop:** subscribe `platform/emergency_stop` (best-effort QoS); abort sequence and stop publishing when `true`.
-7. **Watchdog:** publish `cmd_vel` at a fixed rate (handover used 20 Hz); publish zero twist on cancel/abort/shutdown.
+7. **Watchdog:** publish `cmd_vel` at a fixed rate of **≥ 20 Hz** (controller `reference_timeout` 0.1 s, §3.1); publish zero twist on cancel/abort/shutdown.
 8. **Status feedback** to the caller (state machine state, errors) — FR requirement "Statusdaten zurückmelden".
 9. Python (`rclpy`), ROS 2 Jazzy, English comments.
 
@@ -122,26 +162,30 @@ Proposal — to be agreed in the team:
 
 ## 6. Open checks before the first real drive
 
-| # | Check | Command / action |
-|---|---|---|
-| 1 | E-stop topic flips to `true` when pressed (not yet run — `topic hz` blocked the following lines) | `ros2 topic echo --once /r100_0135/platform/emergency_stop` |
-| 2 | Battery values plausible | `ros2 topic echo --once /r100_0135/platform/bms/state` |
-| 3 | **Hard velocity limit on the controller.** The controller is a *mecanum* drive controller; the commented keys `linear.x.max_velocity` come from the A300 (diff drive) example and may not exist here | `ros2 param list /r100_0135/platform_velocity_controller` → then set the correct keys in `robot.yaml` extras |
-| 4 | `twist_mux` priorities and timeouts (joystick should override `cmd_vel`) | `ros2 param dump /r100_0135/twist_mux` |
-| 5 | Meaning/source of `platform/safety_stop` | `ros2 topic info -v /r100_0135/platform/safety_stop` |
-| 6 | Disable Ubuntu release-upgrade prompt (26.04 offered — **never** `do-release-upgrade`, Jazzy needs 24.04) | `sudo sed -i 's/^Prompt=.*/Prompt=never/' /etc/update-manager/release-upgrades` |
-| 7 | Offboard computer sees robot topics (same domain 0, Fast DDS, network per router plan) | on offboard: `ros2 topic list` |
-| 8 | Network: role of `172.27.161.34` on `br0`, final router plan (Melanie) | — |
-| 9 | Lidar mounting pose lines up in RViz/Foxglove | visual check |
-| 10 | Kinova action/namespace on real hardware | `ros2 action list` after `eps_kinova.launch.py` |
+Status after Test #4 (10, 16 and 17 Nov 2026; summary in `docs/tests/`).
+
+| # | Check | Command / action | Status (17 Nov) |
+|---|---|---|---|
+| 1 | E-stop topic flips to `true` when pressed | `ros2 topic echo /r100_0135/platform/emergency_stop` | **Done** 16 Nov: 4 chassis buttons, `true`/`false`; reset button needed after release (Test #4.5) |
+| 2 | Battery values plausible | `ros2 topic echo --once /r100_0135/platform/bms/state` | **Done** 10 Nov: 25.4 V, health good |
+| 3 | **Hard velocity limit on the controller.** The controller is a *mecanum* drive controller; the commented keys `linear.x.max_velocity` come from the A300 (diff drive) example and may not exist here | `ros2 param list /r100_0135/platform_velocity_controller` → then set the correct keys in `robot.yaml` extras | **Partly**: values read (§3.1: 4.0/1.3/1.3, `reference_timeout` 0.1 s); axis names still to read; setting a limit is a team decision |
+| 4 | `twist_mux` priorities and timeouts (joystick should override `cmd_vel`) | `ros2 param dump /r100_0135/twist_mux` | **Done** 17 Nov: §2.1 (joystick 10 > ours 1; locks 253–255) |
+| 5 | Meaning/source of `platform/safety_stop` | `ros2 topic info -v /r100_0135/platform/safety_stop` | Open. Known only that it is a `twist_mux` lock (priority 254) |
+| 6 | Disable Ubuntu release-upgrade prompt (26.04 offered — **never** `do-release-upgrade`, Jazzy needs 24.04) | `sudo sed -i 's/^Prompt=.*/Prompt=never/' /etc/update-manager/release-upgrades` | Open: 26.04 still offered on 17 Nov; prompt not disabled |
+| 7 | Offboard computer sees robot topics (same domain 0, Fast DDS, network per router plan) | on offboard: `ros2 topic list` | **Done**: Ethernet 10 Nov, router Wi-Fi 17 Nov (56 topics, Test #4.3) |
+| 8 | Network: role of `172.27.161.34` on `br0`, final router plan (Melanie) | — | **Router in use** (§1.1). `172.27.161.34` not seen since 9 Nov. Open: DFS channel, WAN on the school network |
+| 9 | Lidar mounting pose lines up in RViz/Foxglove | visual check | **Done** 10 Nov (room outline OK). Open: distance vs tape |
+| 10 | Kinova action/namespace on real hardware | `ros2 action list` with the Kortex driver from Docker (§4) — **not** `eps_kinova.launch.py` | Standalone arm done 13 Nov (§4). Mounted arm open (ADR-008). Test #4.8 (arm and base on one network) planned 18 Nov |
 
 ---
 
 ## 7. Safety (Operation & Safety Guidelines)
 
 - Safety perimeter set up before any motion
-- Ridgeback **max 0.1 m/s**
+- Ridgeback **max 0.1 m/s**; with the arm mounted, the outermost point of the extended arm max 0.1 m/s while turning (Spec V1.4 SR-3)
 - Kinova **min 8 s** per motion
 - One person **only** at the emergency stop
 - Two-person rule when entering commands
+- All emergency stops checked before and after each session; PS4 joystick off during tests (it overrides `cmd_vel`, §2.1)
 - Kinova has no mechanical brakes — arm sinks on power loss
+- Both robots never move together until the extended guidelines are approved (SR-2)

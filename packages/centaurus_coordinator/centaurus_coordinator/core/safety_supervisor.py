@@ -35,8 +35,8 @@ Deliberately NOT done here: no velocity limits (enforced in base_interface / arm
 
 from dataclasses import dataclass
 
-from centaurus_coordinator.core.result import Result
-from centaurus_coordinator.core.state_machine import State
+from centaurus_coordinator.core.result import Ok, Refused, Result
+from centaurus_coordinator.core.state_machine import MOVING_STATES, State
 
 
 @dataclass(frozen=True)
@@ -119,10 +119,14 @@ class SafetySupervisor:
             moves; acceptance of new tasks is handled by may_accept_task).
 
         """
-        # TODO(SD5.5): 1. return SafetyDecision(False) if state not in MOVING_STATES
-        # TODO(SD5.5): 2. check e-stop, watchdog, both ages (> timeout), SR-6 in BASE_MOVE
-        # TODO(SD5.5): 3. first violated rule -> SafetyDecision(True, reason with numbers + req ID)
-        raise NotImplementedError('SD5.5: SafetySupervisor.evaluate')
+        if state not in MOVING_STATES:
+            return SafetyDecision(False)
+        problems = self._link_problems(inputs)
+        if state is State.BASE_MOVE and not inputs.arm_in_transport:
+            problems.append('arm left the transport posture while the base drives (SR-6)')
+        if problems:
+            return SafetyDecision(True, problems[0])
+        return SafetyDecision(False)
 
     def may_start_base_move(self, inputs: SafetyInputs) -> Result:
         """
@@ -138,9 +142,11 @@ class SafetySupervisor:
             Refused('arm not in transport posture (SR-6)') or a stale-status reason, else Ok().
 
         """
-        # TODO(SD5.5): 1. refuse if not arm_in_transport or arm status stale
-        # TODO(SD5.5): 2. refuse if base status stale, e-stop or watchdog tripped
-        raise NotImplementedError('SD5.5: SafetySupervisor.may_start_base_move')
+        problems = []
+        if not inputs.arm_in_transport:
+            problems.append('arm not in transport posture (SR-6)')
+        problems += self._link_problems(inputs)
+        return Refused('; '.join(problems)) if problems else Ok()
 
     def may_accept_task(self, reset_required: bool, inputs: SafetyInputs) -> Result:
         """
@@ -159,6 +165,36 @@ class SafetySupervisor:
             e-stop, else Ok().
 
         """
-        # TODO(SD5.5): 1. refuse if reset_required
-        # TODO(SD5.5): 2. refuse if any status stale or e-stop active
-        raise NotImplementedError('SD5.5: SafetySupervisor.may_accept_task')
+        problems = []
+        if reset_required:
+            problems.append('manual reset required after STOP (SR-4)')
+        problems += self._link_problems(inputs)
+        return Refused('; '.join(problems)) if problems else Ok()
+
+    def _link_problems(self, inputs: SafetyInputs) -> list[str]:
+        """
+        List e-stop, watchdog and stale-status problems, most severe first.
+
+        A status counts as fresh only if its age is <= status_timeout_s; NaN or inf is stale.
+
+        Parameters
+        ----------
+        inputs
+            Latest status snapshot.
+
+        Returns
+        -------
+        list[str]
+            Reasons with numbers and requirement IDs; empty if everything is fine.
+
+        """
+        problems = []
+        if inputs.base_estop:
+            problems.append('base e-stop active (SR-5)')
+        if inputs.base_watchdog_tripped:
+            problems.append('base watchdog tripped (SR-5)')
+        for name, age in (('base', inputs.base_status_age_s), ('arm', inputs.arm_status_age_s)):
+            if not age <= self.status_timeout_s:  # written so that NaN counts as stale
+                problems.append(f'{name} status lost for {age:.1f} s '
+                                f'(timeout {self.status_timeout_s:.1f} s, SR-5)')
+        return problems
