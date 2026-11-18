@@ -189,7 +189,10 @@ in steady state 1.0–1.3 ms about once per second (2 missed cycles), almost all
 
 - [ ] Run and log 10 trials of Test #1 from the container (C4 format) to compare with the VM (9/10).
 - [ ] Record what the Web App "Warning" was.
-- [ ] Ask the supervisors why the arm can stand at J4 = −151.9° when the URDF allows ±147.3°.
+- [x] J4 = −151.9°: inside the Clearpath URDF (±152.4°, Route B), outside `kortex_description` (±147.3°,
+      Route A). Since 18 Nov `arm_interface` uses the limits of the description it runs with and allows a
+      way back inside (`centaurus_arm/core/limits.py`). Still worth asking the supervisors which firmware
+      limits the Web App shows (Actuators › Safety).
 - [ ] Add the gripper flag and the J3/J4 notes to the team's Kinova setup & test procedure.
 - [ ] Decide whether real-arm control from an emulated container is acceptable for later tests,
       or whether an x86 host is required (CLAUDE.md §4, compute location).

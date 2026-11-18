@@ -233,6 +233,8 @@ from the launch arguments. Status: given / proposal / to confirm / TODO VERIFY.
 | `arm.ik_roll_samples` | 8 | – | proposal (gate 17 Nov: 120 of 120 targets) |
 | `arm.ik_timeout_s` | 0.5 | s | proposal |
 | `arm.half_turn_margin_rad` | 0.1 | rad | proposal (ADR-011: refuse a near half turn of a continuous joint) |
+| `arm.joint_limit_margin_rad` | 0.05 | rad | decided 18 Nov: targets inside the description limits minus this; continuous joints unlimited |
+| `arm.robot_description_topic` | sim `/r100_0000/robot_description` | – | verified 18 Nov; source of the joint limits (real: TODO VERIFY) |
 | `arm.joint_state_timeout_s` | 0.3 | s | proposal (Kinova link loss: `ArmStatus` silent, SR-5, ADR-008); `config_schema` requires joint-state timeout + `base.arm_status_timeout_s` + 1 / `base.control_rate_hz` < 1 s |
 | `arm.named_poses_verified` | false | – | TODO (VR-1) |
 
