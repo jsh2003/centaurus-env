@@ -40,18 +40,24 @@ Frames and units: targets and the computed base goal in the task frame; everythi
 
 Time limits: base_interface owns the real base time limit (distance-dependent, FR-4) and
     reports it as a failed step; the runner only keeps constant fallback timeouts per step
-    (task.arm_step_timeout_s, task.base_step_timeout_s) in case a layer never answers.
+    (task.arm_step_timeout_s, task.base_step_timeout_s) in case a layer never answers. At such a
+    timeout the runner reads ArmStatus.moving / BaseStatus.moving BEFORE it cancels: still
+    moving -> STOP with manual reset (SR-4, SR-5), standing still -> FAILED (ADR-007;
+    arm rule added by Hof, 18 Nov).
 
 Deliberately NOT done here: no ROS, no publishing (the node publishes TaskSnapshot as TaskStatus).
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass
+import math
 
-from centaurus_coordinator.core.clients import ArmClient, BaseClient
-from centaurus_coordinator.core.result import Result
-from centaurus_coordinator.core.safety_supervisor import SafetySupervisor
-from centaurus_coordinator.core.state_machine import State, TaskStateMachine
+from centaurus_coordinator.core import target_splitter, task_frame
+from centaurus_coordinator.core.clients import ArmClient, BaseClient, StepHandle, StepStatus
+from centaurus_coordinator.core.result import Ok, Refused, Result
+from centaurus_coordinator.core.safety_supervisor import SafetyInputs, SafetySupervisor
+from centaurus_coordinator.core.state_machine import (Event, MOVING_STATES, State,
+                                                      TaskStateMachine)
 from centaurus_coordinator.core.target_splitter import SplitterConfig, TaskTarget
 
 
@@ -106,9 +112,12 @@ class TaskSnapshot:
     success
         True only for DONE.
     position_error_m
-        Logged self-estimate of the end-effector error [m] (DONE only).
+        Logged self-estimate of the end-effector error [m] (DONE only). OPEN: always 0.0 for
+        now — the estimate needs the achieved end-effector pose (forward kinematics), which
+        neither ArmStatus nor ArmClient carries yet (SD5.1 architecture §10).
     orientation_error_deg
-        Logged self-estimate of the tool-axis error [deg] (DONE only).
+        Logged self-estimate of the tool-axis error [deg] (DONE only). OPEN: always 0.0, same
+        reason as position_error_m.
 
     """
 
@@ -155,6 +164,9 @@ class TaskRunner:
         self.config = config
         self.clock = clock
         self.machine = TaskStateMachine()
+        self._step = 'idle'
+        self._message = ''
+        self._clear_task()
 
     def submit(self, target: TaskTarget) -> Result:
         """
@@ -172,14 +184,28 @@ class TaskRunner:
             BaseStatus with a frame_id yet, ADR-007).
 
         """
-        # TODO(SD5.5): 1. supervisor.may_accept_task(machine.reset_required, inputs) and state IDLE
-        # TODO(SD5.5): 2. snap = base.snapshot(); Refused('base pose frame unknown ...') if
-        #              snap.frame_id is empty
-        # TODO(SD5.5): 3. task frame = task_frame.fix_task_frame(snap.pose_odom,
-        #              config.front_tip_offset_m); remember snap.frame_id (odometry frame) and
-        #              the start pose in the task frame (odom_to_task) for this task
-        # TODO(SD5.5): 4. store target; machine.handle(Event.TASK_ACCEPTED)
-        raise NotImplementedError('SD5.5: TaskRunner.submit')
+        inputs = self._inputs()
+        accepted = self.supervisor.may_accept_task(self.machine.reset_required, inputs)
+        if not accepted.ok:
+            return accepted
+        if self.machine.state is not State.IDLE:
+            return Refused(f'a task is already active (state {self.machine.state.value})')
+        snap = self.base.snapshot()
+        if not snap.frame_id:
+            return Refused('base pose frame unknown: no BaseStatus with a frame_id yet (ADR-007)')
+        try:
+            frame = task_frame.fix_task_frame(snap.pose_odom, self.config.front_tip_offset_m)
+        except ValueError as error:
+            return Refused(f'task frame not fixable: {error}')
+        self._clear_task()
+        self._target = target
+        self._frame = frame
+        self._odom_frame_id = snap.frame_id
+        self._start_task = task_frame.odom_to_task(snap.pose_odom, frame)
+        self.machine.handle(Event.TASK_ACCEPTED)
+        self._step = 'validating target'
+        self._message = ''
+        return Ok()
 
     def tick(self) -> TaskSnapshot:
         """
@@ -190,23 +216,24 @@ class TaskRunner:
             The TaskSnapshot after this tick.
 
         """
-        # TODO(SD5.5): 1. decision = supervisor.evaluate(state, inputs); stop -> _enter_stop
-        # TODO(SD5.5): 2. VALIDATE: splitter.compute_base_goal; Refused -> VALIDATION_FAILED;
-        #              else start arm.move_named('transport', ...) and VALIDATION_PASSED
-        # TODO(SD5.5): 3. ARM_TRANSPORT: poll; SUCCEEDED -> may_start_base_move (Refused ->
-        #              STEP_FAILED) -> base.move_to(task_to_odom(goal, frame), odometry frame
-        #              id from submit); FAILED / arm_step_timeout_s -> STEP_FAILED
-        # TODO(SD5.5): 4. BASE_MOVE: poll; SUCCEEDED -> payload = measured stop pose (odometry
-        #              frame) -> odom_to_task -> target_in_arm_base_frame ->
-        #              arm.compute_arm_goal; FAILED -> STEP_FAILED with the reason of
-        #              base_interface (e.g. its time limit); still PENDING after
-        #              base_step_timeout_s (fallback) -> read base.snapshot().moving BEFORE
-        #              cancel, then cancel; moving -> _enter_stop (SAFETY_STOP, SR-5),
-        #              standing still -> STEP_FAILED (ADR-007)
-        # TODO(SD5.5): 5. ARM_REACH: IK result -> arm.move_joints(...); joints SUCCEEDED -> DONE
-        #              with the error estimate; IK refused -> STEP_FAILED with the reason
-        # TODO(SD5.5): 6. DONE / FAILED: mark finished, then ACKNOWLEDGED -> IDLE on the next tick
-        raise NotImplementedError('SD5.5: TaskRunner.tick')
+        state = self.machine.state
+        if state in MOVING_STATES:
+            decision = self.supervisor.evaluate(state, self._inputs())
+            if decision.stop:
+                self._enter_stop(Event.SAFETY_STOP, decision.reason)
+                return self.snapshot()
+        if state is State.VALIDATE:
+            self._tick_validate()
+        elif state is State.ARM_TRANSPORT:
+            self._tick_arm_transport()
+        elif state is State.BASE_MOVE:
+            self._tick_base_move()
+        elif state is State.ARM_REACH:
+            self._tick_arm_reach()
+        elif state in (State.DONE, State.FAILED):
+            self.machine.handle(Event.ACKNOWLEDGED)
+            self._step = 'idle'
+        return self.snapshot()
 
     def cancel(self, reason: str = 'operator cancel') -> None:
         """
@@ -218,9 +245,12 @@ class TaskRunner:
             Why the task is cancelled; published in TaskStatus.message.
 
         """
-        # TODO(SD5.5): 1. call cancel() on every active handle in this call (not on the next tick)
-        # TODO(SD5.5): 2. machine.handle(Event.CANCEL, reason); drop pending goals (SR-4)
-        raise NotImplementedError('SD5.5: TaskRunner.cancel')
+        if self.machine.is_moving:
+            self._enter_stop(Event.CANCEL, reason)
+        elif self.machine.state is State.VALIDATE:
+            self._finish(Event.CANCEL, reason)
+        else:
+            self._cancel_active()
 
     def reset(self) -> Result:
         """
@@ -232,10 +262,15 @@ class TaskRunner:
             Ok() after the reset, or Refused(reason).
 
         """
-        # TODO(SD5.5): 1. Refused unless state is STOP
-        # TODO(SD5.5): 2. Refused while arm or base snapshot reports moving
-        # TODO(SD5.5): 3. machine.handle(Event.RESET); clear target and handles; Ok()
-        raise NotImplementedError('SD5.5: TaskRunner.reset')
+        if self.machine.state is not State.STOP:
+            return Refused(f'reset only in STOP (state {self.machine.state.value})')
+        if self.arm.snapshot().moving or self.base.snapshot().moving:
+            return Refused('reset refused: a robot still reports moving (SR-4)')
+        self.machine.handle(Event.RESET)
+        self._clear_task()
+        self._step = 'idle'
+        self._message = 'reset by operator'
+        return Ok()
 
     def snapshot(self) -> TaskSnapshot:
         """
@@ -247,5 +282,243 @@ class TaskRunner:
             The current TaskSnapshot.
 
         """
-        # TODO(SD5.5): 1. build TaskSnapshot from machine.state, step text, last message
-        raise NotImplementedError('SD5.5: TaskRunner.snapshot')
+        return TaskSnapshot(
+            state=self.machine.state,
+            step=self._step,
+            message=self._message,
+            reset_required=self.machine.reset_required,
+            remaining_distance_m=(self._remaining_m if self.machine.state is State.BASE_MOVE
+                                  else 0.0),
+            finished=self._finished,
+            success=self._success)
+
+    # ------------------------------------------------------------------ step handlers
+
+    def _tick_validate(self) -> None:
+        """Compute the base goal; start the transport move or fail with the reason (FR-3)."""
+        goal = target_splitter.compute_base_goal(self._target, self._start_task, self.splitter)
+        if not goal.ok:
+            self._finish(Event.VALIDATION_FAILED, goal.reason)
+            return
+        self._base_goal_task = goal.value
+        self._start_step(self.arm.move_named('transport', self.config.arm_transport_duration_s))
+        self.machine.handle(Event.VALIDATION_PASSED)
+        self._step = 'arm: moving to transport posture'
+
+    def _tick_arm_transport(self) -> None:
+        """
+        Wait for the transport move, then for the SR-6 interlock; only then start the base.
+
+        ArmStatus arrives periodically, so right after MoveArm succeeded the latest status may
+        not show the transport posture yet. The runner waits up to the supervisor's
+        status_timeout_s for may_start_base_move; still refused after that -> FAILED with the
+        SR-6 reason. The base never starts without the interlock.
+        """
+        if self._handle is not None:
+            result = self._handle.poll()
+            if result.status is StepStatus.FAILED:
+                self._handle = None
+                self._finish(Event.STEP_FAILED, f'arm transport failed: {result.reason}')
+                return
+            if result.status is StepStatus.PENDING:
+                if self._step_elapsed() >= self.config.arm_step_timeout_s:
+                    self._arm_step_timeout('transport')
+                return
+            self._handle = None
+            self._interlock_since_s = self.clock()
+            self._step = 'arm: waiting for the transport posture to be confirmed (SR-6)'
+        allowed = self.supervisor.may_start_base_move(self._inputs())
+        if not allowed.ok:
+            if self.clock() - self._interlock_since_s > self.supervisor.status_timeout_s:
+                self._finish(Event.STEP_FAILED, allowed.reason)
+            return
+        self._goal_odom = task_frame.task_to_odom(self._base_goal_task, self._frame)
+        self._start_step(self.base.move_to(self._goal_odom, self._odom_frame_id))
+        self.machine.handle(Event.STEP_SUCCEEDED)
+        self._step = 'base: driving to goal'
+        self._update_remaining()
+
+    def _tick_base_move(self) -> None:
+        """Wait for the base; recompute the arm goal from the MEASURED stop pose (FR-7)."""
+        result = self._handle.poll()
+        if result.status is StepStatus.SUCCEEDED:
+            self._handle = None
+            stop_task = task_frame.odom_to_task(result.payload, self._frame)
+            position, axis = target_splitter.target_in_arm_base_frame(
+                self._target, stop_task, self.splitter)
+            self._start_step(self.arm.compute_arm_goal(position, axis))
+            self._reach_phase = 'ik'
+            self.machine.handle(Event.STEP_SUCCEEDED)
+            self._step = 'arm: computing goal from the measured stop pose'
+        elif result.status is StepStatus.FAILED:
+            self._handle = None
+            self._finish(Event.STEP_FAILED, f'base move failed: {result.reason}')
+        elif self._step_elapsed() >= self.config.base_step_timeout_s:
+            # ADR-007: read BaseStatus.moving BEFORE the cancel; still driving -> STOP (SR-5)
+            still_driving = self.base.snapshot().moving
+            elapsed = self._step_elapsed()
+            if still_driving:
+                self._enter_stop(Event.SAFETY_STOP,
+                                 f'base step fallback timeout {elapsed:.1f} s while the base '
+                                 'still drives (SR-5)')
+            else:
+                self._finish(Event.STEP_FAILED,
+                             f'base step fallback timeout {elapsed:.1f} s: base_interface did '
+                             'not answer')
+        else:
+            self._update_remaining()
+
+    def _tick_arm_reach(self) -> None:
+        """Wait for the IK, then for the reach move; DONE only after the controller confirms."""
+        result = self._handle.poll()
+        if result.status is StepStatus.FAILED:
+            self._handle = None
+            what = 'arm goal refused' if self._reach_phase == 'ik' else 'arm reach failed'
+            self._finish(Event.STEP_FAILED, f'{what}: {result.reason}')
+        elif result.status is StepStatus.SUCCEEDED and self._reach_phase == 'ik':
+            self._start_step(self.arm.move_joints(tuple(result.payload),
+                                                  self.config.arm_reach_duration_s))
+            self._reach_phase = 'reach'
+            self._step = 'arm: reaching the target'
+        elif result.status is StepStatus.SUCCEEDED:
+            self._handle = None
+            self._finish(Event.STEP_SUCCEEDED, 'task done', success=True)
+        elif self._step_elapsed() >= self.config.arm_step_timeout_s:
+            self._arm_step_timeout(self._reach_phase)
+
+    def _arm_step_timeout(self, step: str) -> None:
+        """
+        Handle an arm step that did not finish within task.arm_step_timeout_s.
+
+        Same rule as the base fallback timeout (ADR-007): read ArmStatus.moving BEFORE the
+        cancel. Still moving -> STOP with manual reset (SR-4, SR-5); standing still -> FAILED.
+
+        Parameters
+        ----------
+        step
+            'transport', 'ik' or 'reach' (for the reason text).
+
+        """
+        still_moving = self.arm.snapshot().moving
+        elapsed = self._step_elapsed()
+        if still_moving:
+            self._enter_stop(Event.SAFETY_STOP,
+                             f'arm {step} step timeout {elapsed:.1f} s while the arm still '
+                             'moves (SR-5)')
+        else:
+            self._finish(Event.STEP_FAILED,
+                         f'arm {step} step timeout {elapsed:.1f} s: arm_interface did not '
+                         'answer')
+
+    # ------------------------------------------------------------------ helpers
+
+    def _inputs(self) -> SafetyInputs:
+        """
+        Build the supervisor inputs from the latest arm and base snapshots.
+
+        Returns
+        -------
+        SafetyInputs
+            Snapshot for the safety supervisor.
+
+        """
+        arm = self.arm.snapshot()
+        base = self.base.snapshot()
+        return SafetyInputs(arm_in_transport=arm.in_transport_posture,
+                            arm_status_age_s=arm.age_s, base_status_age_s=base.age_s,
+                            base_estop=base.estop, base_watchdog_tripped=base.watchdog_tripped)
+
+    def _start_step(self, handle: StepHandle) -> None:
+        """
+        Remember the started step and its start time.
+
+        Parameters
+        ----------
+        handle
+            The started step.
+
+        """
+        self._handle = handle
+        self._step_started_s = self.clock()
+
+    def _step_elapsed(self) -> float:
+        """
+        Return the time since the current step started.
+
+        Returns
+        -------
+        float
+            Elapsed time [s].
+
+        """
+        return self.clock() - self._step_started_s
+
+    def _update_remaining(self) -> None:
+        """Update the remaining base distance from the latest BaseStatus (odometry frame)."""
+        pose = self.base.snapshot().pose_odom
+        self._remaining_m = math.hypot(self._goal_odom.x - pose.x, self._goal_odom.y - pose.y)
+
+    def _cancel_active(self) -> None:
+        """Cancel the active step now (not on the next tick) and forget it (FR-8, SR-4)."""
+        if self._handle is not None:
+            self._handle.cancel()
+            self._handle = None
+
+    def _finish(self, event: Event, reason: str, success: bool = False) -> None:
+        """
+        Cancel the active step, apply a finishing event and record the result.
+
+        Parameters
+        ----------
+        event
+            STEP_SUCCEEDED (last step), STEP_FAILED, VALIDATION_FAILED or CANCEL (in VALIDATE).
+        reason
+            Result text.
+        success
+            True only for the completed task.
+
+        """
+        self._cancel_active()
+        transition = self.machine.handle(event, reason)
+        self._message = reason
+        self._finished = True
+        self._success = success and transition.new is State.DONE
+        self._step = 'done' if self._success else 'failed'
+
+    def _enter_stop(self, event: Event, reason: str) -> None:
+        """
+        Cancel the active step now, discard pending goals and enter STOP (FR-8, SR-4).
+
+        Parameters
+        ----------
+        event
+            CANCEL or SAFETY_STOP.
+        reason
+            Why; published in TaskStatus.message.
+
+        """
+        self._cancel_active()
+        self.machine.handle(event, reason)
+        self._message = reason
+        self._finished = True
+        self._success = False
+        self._step = 'stopped: manual reset required'
+        self._target = None
+        self._base_goal_task = None
+        self._goal_odom = None
+
+    def _clear_task(self) -> None:
+        """Forget every per-task value (pending goals are discarded, SR-4)."""
+        self._target = None
+        self._frame = None
+        self._odom_frame_id = ''
+        self._start_task = None
+        self._base_goal_task = None
+        self._goal_odom = None
+        self._handle = None
+        self._step_started_s = 0.0
+        self._interlock_since_s = 0.0
+        self._reach_phase = ''
+        self._remaining_m = 0.0
+        self._finished = False
+        self._success = False

@@ -172,6 +172,9 @@ class StubArmClient(ArmClient):
         self.handles: list[StubStepHandle] = []
         self.in_transport_posture = False
         self.status_age_s = 0.0
+        # None = moving while a move handle is not done; True / False = scripted
+        # ArmStatus.moving (e.g. a hanging MoveArm while the arm stands still).
+        self.moving_override: bool | None = None
 
     def _handle(self, result: StepResult, on_success=None, is_move=True) -> StubStepHandle:
         handle = StubStepHandle(result, self.polls_until_done, on_success)
@@ -265,6 +268,8 @@ class StubArmClient(ArmClient):
 
         """
         moving = any(h.is_move and not h.done for h in self.handles)
+        if self.moving_override is not None:
+            moving = self.moving_override
         return ArmSnapshot(self.in_transport_posture, moving, self.status_age_s)
 
 

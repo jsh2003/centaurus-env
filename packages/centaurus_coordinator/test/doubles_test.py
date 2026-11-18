@@ -81,6 +81,11 @@ def test_stub_arm_ik_and_failures(fake_clock):
     result = poll_until_done(refusing.compute_arm_goal((2.0, 0, 0), (0, 0, -1)))
     assert result.status is StepStatus.FAILED and result.reason == 'no solution'
     assert poll_until_done(refusing.move_named('home', 8.0)).reason == 'controller error'
+    hanging = StubArmClient(fake_clock, polls_until_done=HANG)
+    hanging.move_named('transport', 8.0)
+    assert hanging.snapshot().moving
+    hanging.moving_override = False
+    assert not hanging.snapshot().moving
 
 
 def test_stub_base_stop_offset_hang_and_cancel(fake_clock):
