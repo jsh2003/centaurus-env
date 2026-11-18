@@ -15,13 +15,12 @@
 """
 L1 TDD tests for centaurus_coordinator.core.task_frame (SD5.4).
 
-TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
-green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
-and strict=True fails until the owner removes the marker (red -> green -> refactor).
+TDD: written before the implementation (red); the xfail markers were removed once
+the task frame was implemented (green, 18 Nov 2026).
 
 Called by: pytest (colcon test). Calls: centaurus_coordinator.core.task_frame.
 Units and frames: m, rad; odometry frame and task frame.
-Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+Deliberately NOT done here: no ROS (L1).
 
 Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 """
@@ -32,11 +31,7 @@ from centaurus_coordinator.core.task_frame import (fix_task_frame, odom_to_task,
                                                    task_to_odom)
 import pytest
 
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.4: task frame not implemented')
 
-
-@tdd_red
 def test_origin_is_front_tip_of_start_pose():
     """
     Put the origin 0.5 m ahead of a base at (1, 2) facing +y, with the base heading.
@@ -48,7 +43,6 @@ def test_origin_is_front_tip_of_start_pose():
     assert frame.origin.yaw == pytest.approx(math.pi / 2)
 
 
-@tdd_red
 def test_start_base_pose_in_task_frame_is_behind_origin():
     """
     See the start base pose at x = -offset, y = 0, yaw = 0 in the task frame.
@@ -61,7 +55,6 @@ def test_start_base_pose_in_task_frame_is_behind_origin():
     assert (got.x, got.y, got.yaw) == pytest.approx((-0.5, 0.0, 0.0), abs=1e-12)
 
 
-@tdd_red
 def test_round_trip_and_yaw_wrap():
     """
     Round-trip odom -> task -> odom; yaw stays wrapped to (-pi, pi].
@@ -77,7 +70,6 @@ def test_round_trip_and_yaw_wrap():
     assert math.cos(back.yaw - pose.yaw) == pytest.approx(1.0)
 
 
-@tdd_red
 def test_negative_offset_raises():
     """
     Raise ValueError for a negative front-tip offset.
@@ -86,3 +78,15 @@ def test_negative_offset_raises():
     """
     with pytest.raises(ValueError):
         fix_task_frame(Pose2D(0.0, 0.0, 0.0), -0.1)
+
+
+def test_nan_offset_raises_and_minus_pi_wraps_to_pi():
+    """
+    Raise ValueError for a NaN offset; report a heading of exactly -pi as +pi.
+
+    Requirement: FR-3, FR-7 (task frame, CLAUDE.md §6).
+    """
+    with pytest.raises(ValueError):
+        fix_task_frame(Pose2D(0.0, 0.0, 0.0), float('nan'))
+    frame = fix_task_frame(Pose2D(0.0, 0.0, 0.0), 0.0)
+    assert odom_to_task(Pose2D(0.0, 0.0, -math.pi), frame).yaw == math.pi

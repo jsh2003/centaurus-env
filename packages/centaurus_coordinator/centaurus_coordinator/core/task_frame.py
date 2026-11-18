@@ -36,6 +36,7 @@ Deliberately NOT done here: no tf2 broadcast (optional in the node), no external
 """
 
 from dataclasses import dataclass
+import math
 
 
 @dataclass(frozen=True)
@@ -96,9 +97,12 @@ def fix_task_frame(start_base_pose: Pose2D, front_tip_offset_m: float) -> TaskFr
         If front_tip_offset_m is negative.
 
     """
-    # TODO(SD5.4): 1. refuse negative offset
-    # TODO(SD5.4): 2. ox = x + cos(yaw) * offset, oy = y + sin(yaw) * offset; yaw unchanged
-    raise NotImplementedError('SD5.4: fix_task_frame')
+    if not front_tip_offset_m >= 0.0:  # written so that NaN is refused too
+        raise ValueError(f'front_tip_offset_m must be >= 0, got {front_tip_offset_m}')
+    yaw = start_base_pose.yaw
+    return TaskFrame(Pose2D(start_base_pose.x + math.cos(yaw) * front_tip_offset_m,
+                            start_base_pose.y + math.sin(yaw) * front_tip_offset_m,
+                            _wrap(yaw)))
 
 
 def odom_to_task(pose: Pose2D, frame: TaskFrame) -> Pose2D:
@@ -118,8 +122,10 @@ def odom_to_task(pose: Pose2D, frame: TaskFrame) -> Pose2D:
         The pose in the task frame, yaw wrapped to (-pi, pi].
 
     """
-    # TODO(SD5.4): 1. d = pose - origin; rotate by -origin.yaw; yaw = wrap(pose.yaw - origin.yaw)
-    raise NotImplementedError('SD5.4: odom_to_task')
+    origin = frame.origin
+    dx, dy = pose.x - origin.x, pose.y - origin.y
+    c, s = math.cos(origin.yaw), math.sin(origin.yaw)
+    return Pose2D(c * dx + s * dy, -s * dx + c * dy, _wrap(pose.yaw - origin.yaw))
 
 
 def task_to_odom(pose: Pose2D, frame: TaskFrame) -> Pose2D:
@@ -139,5 +145,26 @@ def task_to_odom(pose: Pose2D, frame: TaskFrame) -> Pose2D:
         The pose in the odometry frame, yaw wrapped to (-pi, pi].
 
     """
-    # TODO(SD5.4): 1. rotate by +origin.yaw, add origin; yaw = wrap(pose.yaw + origin.yaw)
-    raise NotImplementedError('SD5.4: task_to_odom')
+    origin = frame.origin
+    c, s = math.cos(origin.yaw), math.sin(origin.yaw)
+    return Pose2D(origin.x + c * pose.x - s * pose.y, origin.y + s * pose.x + c * pose.y,
+                  _wrap(pose.yaw + origin.yaw))
+
+
+def _wrap(angle: float) -> float:
+    """
+    Wrap an angle to (-pi, pi].
+
+    Parameters
+    ----------
+    angle
+        Angle [rad].
+
+    Returns
+    -------
+    float
+        The same direction in (-pi, pi] [rad].
+
+    """
+    wrapped = math.remainder(angle, 2.0 * math.pi)  # in [-pi, pi]
+    return math.pi if wrapped == -math.pi else wrapped
