@@ -44,6 +44,7 @@ from nav_msgs.msg import Odometry
 import pytest
 from rclpy.action import ActionClient
 from rclpy.qos import QoSProfile, ReliabilityPolicy
+from rclpy.time import Time
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Bool
 from trajectory_msgs.msg import JointTrajectoryPoint
@@ -210,10 +211,16 @@ def test_fake_odometry_integrates_command_and_goes_stale(ros):
     assert fake.last_command() == (0.0, 0.0, 0.0)
     assert ros.wait_for(lambda: len(odoms) > 5, 2.0)
     fake.go_stale()
+    t_stale_ns = fake.get_clock().now().nanoseconds
     # A message published just before go_stale() may still be in flight; on a slow CI runner it
-    # can arrive later than a fixed settle time (seen 18 Nov: 12 != 11). Wait until the stream is
-    # quiet, then require that it stays quiet. A broken go_stale() never gets quiet and fails here.
-    assert _wait_until_quiet(odoms, quiet_s=0.2, timeout_s=2.0)
+    # can arrive later than a fixed settle time (seen 18 Nov: 12 != 11). So the test does not
+    # count messages after a fixed sleep. Instead it requires:
+    # 1. no received message is stamped after go_stale() returned (catches a go_stale() that
+    #    stops late, however short the delay),
+    # 2. the stream gets quiet within 1 s (the SR-5 stop budget) and then stays quiet.
+    assert _wait_until_quiet(odoms, quiet_s=0.2, timeout_s=1.0)
+    late = [m for m in odoms if Time.from_msg(m.header.stamp).nanoseconds > t_stale_ns]
+    assert not late, f'{len(late)} odometry message(s) stamped after go_stale()'
     count = len(odoms)
     time.sleep(0.3)
     assert len(odoms) == count
