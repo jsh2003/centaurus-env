@@ -102,6 +102,9 @@ def valid_params():
         'base.estop_topic': '',
         'base.max_linear_speed_mps': 0.1,
         'base.max_angular_speed_radps': 0.1,
+        'base.control_rate_hz': 20.0,
+        'base.arm_status_timeout_s': 0.5,
+        'arm.joint_state_timeout_s': 0.3,
         'splitter.ridgeback_top_height_m': 0.375,
         'splitter.front_tip_offset_m': 0.5,
     }

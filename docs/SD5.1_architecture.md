@@ -69,7 +69,7 @@ no localhost or shared-file assumptions).
 | task_server → base_interface | `/centaurus/heartbeat` (10 Hz) | topic | `centaurus_interfaces/msg/Heartbeat` | best effort, depth 1 |
 | arm_interface → robot | `<arm.trajectory_action>` | action | `control_msgs/action/FollowJointTrajectory` | action default |
 | robot → arm_interface | `<arm.joint_states_topic>` (sim: `/r100_0000/platform/joint_states`, shared with the 4 wheel joints) | topic | `sensor_msgs/msg/JointState` | reliable, depth 10 |
-| arm_interface → MoveIt | `<arm.ik_service>` (TODO VERIFY after the MoveIt gate; group `arm_0`) | service | `moveit_msgs/srv/GetPositionIK` | service default |
+| arm_interface → MoveIt | `<arm.ik_service>` (sim: `/r100_0000/compute_ik`, verified 17 Nov; group `arm_0`) | service | `moveit_msgs/srv/GetPositionIK` | service default |
 | base_interface → robot | `<base.cmd_vel_topic>` = own twist_mux input `<ns>/centaurus/cmd_vel` (ADR-006, prio 5) | topic | `geometry_msgs/msg/TwistStamped`, frame `base_link` | reliable, depth 10 |
 | robot → base_interface | `<base.odom_topic>` | topic | `nav_msgs/msg/Odometry` | reliable, depth 10 |
 | robot → base_interface | `<base.estop_topic>` (`<ns>/platform/emergency_stop`; no publisher in sim, silence is not a stop) | topic | `std_msgs/msg/Bool` | **best effort**, depth 1 |
@@ -215,6 +215,7 @@ from the launch arguments. Status: given / proposal / to confirm / TODO VERIFY.
 | `task.status_rate_hz` / `task.heartbeat_rate_hz` | 2.0 / 10.0 | Hz | given / proposal |
 | `task.status_timeout_s` | 1.0 | s | proposal (SR-5) |
 | `base.heartbeat_timeout_s` / `base.odom_timeout_s` | 0.5 / 0.5 | s | proposal (SR-5) |
+| `base.arm_status_timeout_s` | 0.5 | s | proposal (SR-6 interlock; Kinova link loss, SR-5, ADR-008) |
 | `base.k_p_linear` / `base.k_theta` | 0.5 / 0.5 | 1/s | proposal (from sysid) |
 | `base.control_rate_hz` | 20.0 | Hz | proposal |
 | `base.time_limit_factor` / `base.time_limit_margin_s` | 2.0 / 10.0 | – / s | proposal; the base time limit, computed only in `base_interface` |
@@ -227,7 +228,10 @@ from the launch arguments. Status: given / proposal / to confirm / TODO VERIFY.
 | `splitter.reach_m` / `arm.reach_m` | 0.902 | m | given (Gen3) |
 | `splitter.z_min_m` / `splitter.z_max_m` | 0.20 / 1.10 | m | proposal |
 | `arm.transport_tolerance_rad` | 0.05 | rad | proposal |
-| `arm.ik_backend` | numeric | – | proposal until the MoveIt gate (13 Nov) |
+| `arm.ik_backend` | moveit | – | proposal; MoveIt gate passed in the sim 17 Nov |
+| `arm.ik_roll_samples` | 8 | – | proposal (gate 17 Nov: 120 of 120 targets) |
+| `arm.ik_timeout_s` | 0.5 | s | proposal |
+| `arm.joint_state_timeout_s` | 0.3 | s | proposal (Kinova link loss: `ArmStatus` silent, SR-5, ADR-008); `config_schema` requires joint-state timeout + `base.arm_status_timeout_s` + 1 / `base.control_rate_hz` < 1 s |
 | `arm.named_poses_verified` | false | – | TODO (VR-1) |
 
 Robot names: see `sim.yaml` (verified 5 Nov) and `real.yaml` (Ridgeback verified 9 Nov; Kinova TODO
@@ -248,7 +252,8 @@ same PR):
    cancels, and every step reports success only after the layer below confirmed it.
 2. **IK lives in `centaurus_arm`** (`ComputeArmGoal` service, `IkBackend` seam). CLAUDE.md's diagram
    had the coordinator call `move_group` directly; now only one package depends on MoveIt and the
-   numeric fallback (if MoveIt is not running by 13 Nov) is swapped inside `centaurus_arm`.
+   numeric fallback is swapped inside `centaurus_arm`. MoveIt gate passed in the sim on 17 Nov
+   (`docs/2026-11-17_moveit_gate.md`), so the default is `moveit`.
 3. **Heartbeat** `task_server → base_interface` at 10 Hz plus a latching watchdog in
    `base_interface` (stale odometry, missing heartbeat, e-stop, Wi-Fi loss) for SR-5 — works even when
    the coordinator runs on another computer.
@@ -340,8 +345,8 @@ Exception: `arm.joint_prefix` may legitimately be `''` (standalone real arm: `jo
 13 Nov), so its verification is the separate flag `arm.joint_prefix_verified`; the start is refused
 while the flag is not `true`, whatever the prefix (`config_schema.VERIFIED_BY_FLAG`).
 
-- Sim (verified 12 Nov, see `docs/2026-11-12_sim_checks.md`): only `arm.ik_service` is open (no
-  `move_group` yet). The own twist_mux input `centaurus/cmd_vel` (ADR-006) must still be created.
+- Sim (verified 12 Nov, see `docs/2026-11-12_sim_checks.md`; `arm.ik_service` verified 17 Nov,
+  `docs/2026-11-17_moveit_gate.md`): all names set. Who starts `move_group` is open. The own twist_mux input `centaurus/cmd_vel` (ADR-006) must still be created.
   `base.cmd_frame_id = base_link` is derived from the odometry, not checked in the twist_mux code.
 - Real: all Kinova names (`arm.*`, check with `ros2 action list` / `ros2 topic list` on the lab
   machine), `base.cmd_frame_id`, the twist_mux input on R100-0135; e-stop behaviour and `twist_mux`

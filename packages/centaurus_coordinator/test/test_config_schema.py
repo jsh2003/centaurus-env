@@ -27,6 +27,7 @@ Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verif
 
 from centaurus_coordinator.core.config_schema import flatten, validate_config
 from centaurus_coordinator.core.result import Ok, Refused
+import pytest
 
 
 def test_valid_sim_config_accepted(valid_params):
@@ -125,6 +126,39 @@ def test_refuses_placeholder_geometry(valid_params):
     """
     result = validate_config({**valid_params, 'splitter.front_tip_offset_m': 0.0}, 'sim')
     assert isinstance(result, Refused) and 'splitter.front_tip_offset_m' in result.reason
+
+
+def test_refuses_too_slow_kinova_link_stop_chain(valid_params):
+    """
+    Refuse timeouts whose sum would stop the base later than 1 s after a lost Kinova link.
+
+    Requirement: SR-5 (ADR-008): joint-state timeout + ArmStatus age limit + one control period.
+    """
+    result = validate_config({**valid_params, 'base.arm_status_timeout_s': 1.0}, 'sim')
+    assert isinstance(result, Refused)
+    assert '1.35 s, must be < 1.0 s' in result.reason and 'SR-5' in result.reason
+
+
+def test_accepts_default_kinova_link_stop_chain(valid_params):
+    """
+    Accept the proposed values 0.3 s + 0.5 s + 1 / 20 Hz = 0.85 s.
+
+    Requirement: SR-5 (ADR-008).
+    """
+    assert validate_config(valid_params, 'sim').ok
+
+
+@pytest.mark.parametrize('key', ['arm.joint_state_timeout_s', 'base.arm_status_timeout_s',
+                                 'base.control_rate_hz'])
+def test_refuses_missing_or_zero_stop_chain_value(valid_params, key):
+    """
+    Refuse a missing or zero value in the stop chain instead of skipping the check.
+
+    Requirement: SR-5 (ADR-008).
+    """
+    missing = {k: v for k, v in valid_params.items() if k != key}
+    assert key in validate_config(missing, 'sim').reason
+    assert key in validate_config({**valid_params, key: 0.0}, 'sim').reason
 
 
 def test_refuses_unknown_target(valid_params):

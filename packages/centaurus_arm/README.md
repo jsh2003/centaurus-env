@@ -27,6 +27,7 @@ publishes `ArmStatus.in_transport_posture` for the SR-6 interlock.
 | `centaurus_arm/core/named_poses.py` | core stub | `NamedPose`, `load_named_poses`, `select_pose` (VR-1 gate) |
 | `centaurus_arm/core/limits.py` | core stub | `check_move_duration` (≥ 8 s, SR-3), `check_joint_count`, `check_joint_limits` |
 | `centaurus_arm/core/transport_check.py` | core stub | `joint_deviation` (wrapped), `is_in_transport_posture` (SR-6) |
+| `centaurus_arm/core/link_check.py` | core (implemented) | `joint_state_problem`: last complete joint state older than `arm.joint_state_timeout_s` = Kinova link lost; `ArmStatus` goes silent (SR-5, ADR-008) |
 | `centaurus_arm/core/ik_backend.py` | core seam + stub | abstract `IkBackend`, `IkRequest`, `NumericIkBackend` (fallback, incl. FK) |
 | `centaurus_arm/moveit_ik_backend.py` | ROS stub | `MoveItIkBackend` via GetPositionIK, collision-aware (FR-6) |
 | `centaurus_arm/arm_interface_node.py` | ROS node stub | `ArmInterfaceNode`, `ArmConfig`, `main` |
@@ -37,6 +38,7 @@ publishes `ArmStatus.in_transport_posture` for the SR-6 interlock.
 | `test/test_named_poses.py` | L1 TDD (xfail) | loading, unknown pose, unverified poses |
 | `test/test_transport_check.py` | L1 TDD (xfail) | tolerance boundary, angle wrap ±pi |
 | `test/test_ik_backend.py` | L1 TDD (xfail) | unreachable target refused with reason, FK round trip |
+| `test/test_link_check.py` | L1 (green) | fresh / boundary / stale joint state, NaN, invalid timeout |
 | `test/test_arm_interface_node.py` | L2 TDD (xfail) | node vs `FakeTrajectoryServer`: 5 s refused, success only after controller, cancel, IK, status |
 | `test/test_flake8.py`, `test/test_pep257.py`, `test/test_copyright.py` | linters (active) | ament linters |
 | `setup.py`, `setup.cfg`, `package.xml`, `resource/centaurus_arm` | packaging | console script `arm_interface`; pytest limited to `test/` |
