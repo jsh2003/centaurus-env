@@ -123,8 +123,8 @@ old joint data. Proposal, no interface change:
 
 - `arm_interface` publishes `ArmStatus` only while its last complete arm joint state is not older than
   `arm.joint_state_timeout_s` (proposal 0.3 s; `centaurus_arm.core.link_check`; the real joint-state
-  rate is measured in step 6). While it is older, `ArmStatus` stays silent and new `MoveArm` goals are refused with the
-  reason.
+  rate is measured in step 6). While it is older, `ArmStatus` stays silent and new `MoveArm` goals
+  are refused with the reason.
 - Both consumers already treat a silent `ArmStatus` as a lost link: `base_interface` counts a stale
   `ArmStatus` as "not in transport posture" and stops (SR-6 interlock), `task_server` goes to `STOP`
   (`SafetySupervisor._link_problems`), so both robots are cancelled and a manual reset is needed.

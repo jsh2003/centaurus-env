@@ -20,8 +20,8 @@ Owner role: arm motion layer (Lartey).
 What it does:
     Defines the interface every IK implementation must provide, so arm_interface_node can use
     MoveIt (moveit_ik_backend.MoveItIkBackend, collision-aware, FR-6) or the numeric fallback
-    (NumericIkBackend, no collision model) without code changes. Fallback decision: if move_group
-    is not running by 13 Nov, arm.ik_backend = numeric (CLAUDE.md §5).
+    (NumericIkBackend, no collision model) without code changes. MoveIt gate passed in the sim on
+    17 Nov (docs/2026-11-17_moveit_gate.md): arm.ik_backend = moveit, numeric stays the fallback.
 
 Called by: arm_interface_node (ComputeArmGoal service), tests via FakeIkBackend (test/doubles.py).
 Calls: centaurus_arm.core.result, centaurus_arm.core.limits.
