@@ -18,8 +18,8 @@ L2 TDD node tests: task_server against mock arm_interface / base_interface (SD5.
 Requirements: FR-7 (step order), FR-8 (status >= 1 Hz in every state, cancel stops both within
 1 s), SR-4 (reset service), SR-5 (heartbeat for the base watchdog).
 Runs in-process with centaurus_tests.doubles (RosHarness, MockArmServer, MockBaseServer) and unique
-names. The node is created inside each test so the stub's NotImplementedError makes it xfail.
-xfail(raises=NotImplementedError, strict=True) until implemented (red -> green -> refactor).
+names. Written before the implementation (red); xfail markers removed once task_server was
+implemented (green, 18 Nov 2026).
 
 Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 Called by: pytest (colcon test). Calls: centaurus_coordinator.task_server_node,
@@ -40,9 +40,6 @@ from centaurus_tests.doubles.mock_base_server import MockBaseServer
 import pytest
 from rclpy.action import ActionClient
 from std_srvs.srv import Trigger
-
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.5: task_server node not implemented')
 
 
 class Rig:
@@ -80,6 +77,7 @@ class Rig:
         goal.target.pose.position.x, goal.target.pose.position.y = x, y
         goal.target.pose.position.z = z
         goal.target.pose.orientation.x = 1.0  # 180 deg about x: local +z points down
+        goal.target.pose.orientation.w = 0.0  # ROS default w = 1.0 would make |q| = 1.41
         return goal
 
     def send(self, goal):
@@ -89,7 +87,6 @@ class Rig:
         return handle
 
 
-@tdd_red
 def test_status_published_at_least_1hz_in_idle(ros, coordinator_params):
     """Publish TaskStatus >= 1 Hz (planned 2 Hz) while IDLE (FR-8)."""
     rig = Rig(ros, coordinator_params)
@@ -98,7 +95,6 @@ def test_status_published_at_least_1hz_in_idle(ros, coordinator_params):
     assert rig.statuses[-1].state == 'IDLE' and not rig.statuses[-1].reset_required
 
 
-@tdd_red
 def test_heartbeat_reaches_base_at_10hz(ros, coordinator_params):
     """Publish the heartbeat at about 10 Hz for the base watchdog (SR-5)."""
     rig = Rig(ros, coordinator_params)
@@ -107,7 +103,6 @@ def test_heartbeat_reaches_base_at_10hz(ros, coordinator_params):
     assert rig.base.heartbeats == sorted(rig.base.heartbeats)
 
 
-@tdd_red
 def test_full_task_runs_steps_in_order(ros, coordinator_params):
     """Run transport -> base -> IK -> reach through the mocks and succeed (FR-7)."""
     rig = Rig(ros, coordinator_params)
@@ -121,7 +116,6 @@ def test_full_task_runs_steps_in_order(ros, coordinator_params):
         assert name in states
 
 
-@tdd_red
 def test_cancel_stops_both_robots_within_1s(ros, coordinator_params):
     """Cancel the base goal within 1 s of the operator cancel, enter STOP (FR-8, SR-4)."""
     rig = Rig(ros, coordinator_params, base_delay_s=30.0)
@@ -135,7 +129,6 @@ def test_cancel_stops_both_robots_within_1s(ros, coordinator_params):
                         and rig.statuses[-1].reset_required, 2.0)
 
 
-@tdd_red
 def test_reset_service_leaves_stop_only(ros, coordinator_params):
     """Refuse reset in IDLE; after a STOP, reset returns to IDLE and accepts tasks (SR-4)."""
     rig = Rig(ros, coordinator_params, base_delay_s=30.0)
@@ -153,10 +146,37 @@ def test_reset_service_leaves_stop_only(ros, coordinator_params):
     assert ros.wait_for(lambda: rig.statuses[-1].state == 'IDLE', 2.0)
 
 
-@tdd_red
 def test_unreachable_target_rejected_with_reason(ros, coordinator_params):
     """Finish with success = false and a reason; no robot goal is sent (FR-3)."""
     rig = Rig(ros, coordinator_params)
     result = ros.wait_future(rig.send(rig.goal(z=1.6)).get_result_async(), 5.0).result
     assert not result.success and 'FR-3' in result.reason
     assert rig.arm.move_goals == [] and rig.base.move_goals == []
+
+
+def test_non_unit_quaternion_aborted_with_reason(ros, coordinator_params):
+    """
+    Abort a target whose orientation is not a unit quaternion; no robot goal is sent.
+
+    The ROS default orientation.w = 1.0 plus x = 1.0 gives |q| = 1.41 (tool axis undefined).
+
+    Requirement: FR-3 (refuse with a reason).
+    """
+    rig = Rig(ros, coordinator_params)
+    goal = rig.goal()
+    goal.target.pose.orientation.w = 1.0
+    result = ros.wait_future(rig.send(goal).get_result_async(), 5.0).result
+    assert not result.success and 'unit quaternion' in result.reason
+    assert rig.arm.move_goals == [] and rig.base.move_goals == []
+
+
+def test_refuses_to_start_with_placeholder_geometry(ros, coordinator_params):
+    """
+    Raise ValueError at start-up while the URDF geometry is still a 0.0 placeholder.
+
+    Requirement: FR-2 (validated target YAML before anything moves).
+    """
+    params = coordinator_params(unique_prefix())
+    params['splitter']['front_tip_offset_m'] = 0.0
+    with pytest.raises(ValueError, match='front_tip_offset_m'):
+        TaskServerNode(context=ros.context, parameter_overrides=flatten_parameters(params))
