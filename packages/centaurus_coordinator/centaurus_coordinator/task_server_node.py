@@ -101,6 +101,7 @@ NAME_PARAMETERS = (
 FLAG_PARAMETERS = ('arm.joint_prefix_verified',)
 NUMBER_PARAMETERS = (
     'arm.min_move_duration_s', 'base.max_linear_speed_mps', 'base.max_angular_speed_radps',
+    'arm.joint_state_timeout_s', 'base.arm_status_timeout_s', 'base.control_rate_hz',
     'splitter.standoff_m', 'splitter.arm_base_x_m', 'splitter.arm_base_y_m',
     'splitter.ridgeback_top_height_m', 'splitter.t_mount_m', 'splitter.front_tip_offset_m',
     'splitter.reach_m', 'splitter.z_min_m', 'splitter.z_max_m',

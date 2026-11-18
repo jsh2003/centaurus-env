@@ -121,17 +121,20 @@ between the onboard computer and the Kinova. Today nobody notices it: `arm_inter
 `ArmStatus` from its own timer, so a dead Kortex driver or cable leaves `ArmStatus` arriving with
 old joint data. Proposal, no interface change:
 
-- `arm_interface` publishes `ArmStatus` only while its last complete arm joint state is younger than
-  `arm.joint_state_timeout_s` (new parameter, proposal 0.3 s; the real joint-state rate is measured in
-  step 6). While it is older, `ArmStatus` stays silent and new `MoveArm` goals are refused with the
+- `arm_interface` publishes `ArmStatus` only while its last complete arm joint state is not older than
+  `arm.joint_state_timeout_s` (proposal 0.3 s; `centaurus_arm.core.link_check`; the real joint-state
+  rate is measured in step 6). While it is older, `ArmStatus` stays silent and new `MoveArm` goals are refused with the
   reason.
 - Both consumers already treat a silent `ArmStatus` as a lost link: `base_interface` counts a stale
   `ArmStatus` as "not in transport posture" and stops (SR-6 interlock), `task_server` goes to `STOP`
   (`SafetySupervisor._link_problems`), so both robots are cancelled and a manual reset is needed.
 - Timing: the base must stop within 1 s. With the 1 s `status_timeout_s` the chain is 0.3 + 1.0 s, so
-  `base_interface` needs its own, shorter `ArmStatus` age limit (proposal 0.5 s, i.e. 2.5 periods at
-  5 Hz): base stop ≤ 0.8 s plus one control period; `task_server` reaches `STOP` ≤ 1.3 s with the
-  base already standing.
+  `base_interface` needs its own, shorter `ArmStatus` age limit (`base.arm_status_timeout_s`, proposal
+  0.5 s, i.e. 2.5 periods at 5 Hz; `centaurus_base.core.arm_interlock`): base stop ≤ 0.8 s plus one
+  control period (0.85 s at 20 Hz); `task_server` reaches `STOP` ≤ 1.3 s with the base already standing.
+  `config_schema` refuses values whose sum reaches 1 s. Not in the 0.85 s: DDS latency, the wheel
+  controller's response and the deceleration of the platform; the lifted-platform test (step 9)
+  measures the real stop time.
 - A running arm move cannot be cancelled over a dead link; the Kortex controller then holds its last
   command (powered arm). Power loss is a separate case (no brakes, OPEN-3).
 
@@ -243,8 +246,12 @@ Not answered by this review; each point needs a decision before step 6 or step 9
 ## Open points
 
 - SR-5 connection-loss input: decided (option 2, operator heartbeat); interface PR still to do.
-- Kinova link loss: `arm.joint_state_timeout_s` and a separate `base_interface` `ArmStatus` age limit
-  (see above); to be implemented with `arm_interface` / `base_interface`.
+- Kinova link loss: the decisions are in pure code and configuration (branch
+  `sd5.2-kinova-link-loss`): `centaurus_arm.core.link_check`, `centaurus_base.core.arm_interlock`,
+  `arm.joint_state_timeout_s: 0.3`, `base.arm_status_timeout_s: 0.5`, and a `config_schema` rule that
+  keeps joint-state timeout + ArmStatus age limit + one base control period below 1 s. The node wiring
+  follows with `arm_interface` / `base_interface` (recipe steps in both stubs); the real joint-state
+  rate is measured in step 6.
 - Safety review (Rico), checklist above.
 - Ethernet for the arm: the Ridgeback PC has a Netgear switch on the robot network (presumably on
   `enp1s0`, part of `br0`; SD4.2). Still to check: which devices hang on it (LiDAR?) and a free port.

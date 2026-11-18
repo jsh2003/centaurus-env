@@ -38,6 +38,7 @@ owner of the base time limit (`core/limits.py`, `base.time_limit_factor`, `base.
 | `centaurus_base/core/goal_check.py` | core stub | `GoalTolerance`, `goal_error`, `is_goal_reached` (10 cm / 5°, inclusive) |
 | `centaurus_base/core/limits.py` | core stub | `check_configured_limits`, `check_command` (refuse, never clip), `base_time_limit_s` |
 | `centaurus_base/core/watchdog.py` | core stub | latching `Watchdog` (heartbeat, odometry, e-stop, link) |
+| `centaurus_base/core/arm_interlock.py` | core (implemented) | `check_arm_interlock`: drive only with a fresh `ArmStatus` (≤ `base.arm_status_timeout_s`) in transport posture (SR-6; stale = Kinova link lost, SR-5, ADR-008) |
 | `centaurus_base/pose_source.py` | seam 1 + stub | abstract `PoseSource`, `TimedPose`, `OdometryPoseSource` |
 | `centaurus_base/motion_backend.py` | seam 2 + stub | abstract `MotionBackend`, `CmdVelBackend` (injected publisher), `Nav2Backend` (out of scope) |
 | `centaurus_base/base_interface_node.py` | ROS node stub | `BaseInterfaceNode`, `BaseConfig`, `main` |
@@ -47,6 +48,7 @@ owner of the base time limit (`core/limits.py`, `base.time_limit_factor`, `base.
 | `test/test_geometry.py` | L1 TDD (xfail) | wrap at ±π, body/world frames |
 | `test/test_controller.py` | L1 TDD (xfail) | saturation by norm, body frame, short turn |
 | `test/test_goal_check.py` | L1 TDD (xfail) | `test_reports_arrival_only_within_10cm_5deg`, boundaries, ±π |
+| `test/test_arm_interlock.py` | L1 (green) | missing / stale / not-in-transport refused, boundary, base stop < 1 s after a lost Kinova link |
 | `test/test_limits.py` | L1 TDD (xfail) | refuse above 0.1 m/s (norm), time-limit formula |
 | `test/test_watchdog.py` | L1 TDD (xfail) | stale odometry, missing heartbeat, timeout boundary, latch |
 | `test/test_motion_backend.py` | L1 TDD (xfail) | `CmdVelBackend` running/arrival/stop with `RecordingPublisher` |

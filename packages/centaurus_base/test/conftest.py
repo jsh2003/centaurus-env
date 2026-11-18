@@ -118,6 +118,7 @@ def base_params():
                 'control_rate_hz': 20.0,
                 'heartbeat_timeout_s': 0.5,
                 'odom_timeout_s': 0.5,
+                'arm_status_timeout_s': 0.5,
                 'time_limit_factor': 2.0,
                 'time_limit_margin_s': 10.0,
                 'status_rate_hz': 10.0,
