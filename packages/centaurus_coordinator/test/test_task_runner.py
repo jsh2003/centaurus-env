@@ -30,6 +30,7 @@ Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verif
 
 import math
 
+from centaurus_coordinator.core.clients import ArmSnapshot
 from centaurus_coordinator.core.safety_supervisor import SafetySupervisor
 from centaurus_coordinator.core.state_machine import State
 from centaurus_coordinator.core.target_splitter import TaskTarget
@@ -330,3 +331,54 @@ def test_arm_step_timeout_standing_still_fails_task(fake_clock, splitter_config,
     assert not final.success and final.state in (State.FAILED, State.IDLE)
     assert not final.reset_required and 'did not answer' in final.message
     assert arm.handles[-1].cancelled
+
+
+class LateTransportArm(StubArmClient):
+    """StubArmClient whose ArmStatus confirms the transport posture only after a delay."""
+
+    def __init__(self, clock, confirm_after_s):
+        """Report in_transport_posture only from confirm_after_s after the move succeeded."""
+        super().__init__(clock)
+        self.confirm_after_s = confirm_after_s
+        self.succeeded_at = None
+
+    def snapshot(self):
+        """Hide the transport flag until the status 'arrives'."""
+        snap = super().snapshot()
+        if snap.in_transport_posture and self.succeeded_at is None:
+            self.succeeded_at = self.clock()
+        late = (self.succeeded_at is None
+                or self.clock() - self.succeeded_at < self.confirm_after_s)
+        return ArmSnapshot(snap.in_transport_posture and not late, snap.moving, snap.age_s)
+
+
+def test_base_waits_for_the_transport_posture_to_be_confirmed(fake_clock, splitter_config,
+                                                              runner_config):
+    """
+    Start the base only after ArmStatus confirms the transport posture (status lags the move).
+
+    Requirement: SR-6, FR-7.
+    """
+    arm = LateTransportArm(fake_clock, confirm_after_s=0.3)
+    base = StubBaseClient(fake_clock)
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    runner.submit(TARGET)
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert final.success
+    assert len(base.calls) == 1
+
+
+def test_base_never_starts_without_the_transport_posture(fake_clock, splitter_config,
+                                                         runner_config):
+    """
+    Fail with the SR-6 reason when ArmStatus never confirms the transport posture; no base goal.
+
+    Requirement: SR-6.
+    """
+    arm = LateTransportArm(fake_clock, confirm_after_s=float('inf'))
+    base = StubBaseClient(fake_clock)
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    runner.submit(TARGET)
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert not final.success and 'SR-6' in final.message
+    assert base.calls == []

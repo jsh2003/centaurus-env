@@ -306,24 +306,37 @@ class TaskRunner:
         self._step = 'arm: moving to transport posture'
 
     def _tick_arm_transport(self) -> None:
-        """Wait for the transport move; start the base only through the SR-6 interlock."""
-        result = self._handle.poll()
-        if result.status is StepStatus.SUCCEEDED:
-            self._handle = None
-            allowed = self.supervisor.may_start_base_move(self._inputs())
-            if not allowed.ok:
-                self._finish(Event.STEP_FAILED, allowed.reason)
+        """
+        Wait for the transport move, then for the SR-6 interlock; only then start the base.
+
+        ArmStatus arrives periodically, so right after MoveArm succeeded the latest status may
+        not show the transport posture yet. The runner waits up to the supervisor's
+        status_timeout_s for may_start_base_move; still refused after that -> FAILED with the
+        SR-6 reason. The base never starts without the interlock.
+        """
+        if self._handle is not None:
+            result = self._handle.poll()
+            if result.status is StepStatus.FAILED:
+                self._handle = None
+                self._finish(Event.STEP_FAILED, f'arm transport failed: {result.reason}')
                 return
-            self._goal_odom = task_frame.task_to_odom(self._base_goal_task, self._frame)
-            self._start_step(self.base.move_to(self._goal_odom, self._odom_frame_id))
-            self.machine.handle(Event.STEP_SUCCEEDED)
-            self._step = 'base: driving to goal'
-            self._update_remaining()
-        elif result.status is StepStatus.FAILED:
+            if result.status is StepStatus.PENDING:
+                if self._step_elapsed() >= self.config.arm_step_timeout_s:
+                    self._arm_step_timeout('transport')
+                return
             self._handle = None
-            self._finish(Event.STEP_FAILED, f'arm transport failed: {result.reason}')
-        elif self._step_elapsed() >= self.config.arm_step_timeout_s:
-            self._arm_step_timeout('transport')
+            self._interlock_since_s = self.clock()
+            self._step = 'arm: waiting for the transport posture to be confirmed (SR-6)'
+        allowed = self.supervisor.may_start_base_move(self._inputs())
+        if not allowed.ok:
+            if self.clock() - self._interlock_since_s > self.supervisor.status_timeout_s:
+                self._finish(Event.STEP_FAILED, allowed.reason)
+            return
+        self._goal_odom = task_frame.task_to_odom(self._base_goal_task, self._frame)
+        self._start_step(self.base.move_to(self._goal_odom, self._odom_frame_id))
+        self.machine.handle(Event.STEP_SUCCEEDED)
+        self._step = 'base: driving to goal'
+        self._update_remaining()
 
     def _tick_base_move(self) -> None:
         """Wait for the base; recompute the arm goal from the MEASURED stop pose (FR-7)."""
@@ -504,6 +517,7 @@ class TaskRunner:
         self._goal_odom = None
         self._handle = None
         self._step_started_s = 0.0
+        self._interlock_since_s = 0.0
         self._reach_phase = ''
         self._remaining_m = 0.0
         self._finished = False
