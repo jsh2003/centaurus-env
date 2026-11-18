@@ -15,22 +15,18 @@
 """
 L1 TDD tests for centaurus_coordinator.core.state_machine (SD5.5, FR-7, FR-8, SR-4).
 
-TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
-green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
-and strict=True fails until the owner removes the marker (red -> green -> refactor).
+TDD: written before the implementation (red); the xfail markers were removed once
+TaskStateMachine was implemented (green, 17 Nov 2026).
 
 Called by: pytest (colcon test). Calls: centaurus_coordinator.core.state_machine.
 Units and frames: none (discrete states and events).
-Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+Deliberately NOT done here: no ROS (L1).
 
 Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 """
 
 from centaurus_coordinator.core.state_machine import Event, State, TaskStateMachine
 import pytest
-
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.5: state machine not implemented')
 
 HAPPY_PATH = [Event.TASK_ACCEPTED, Event.VALIDATION_PASSED, Event.STEP_SUCCEEDED,
               Event.STEP_SUCCEEDED, Event.STEP_SUCCEEDED]
@@ -41,7 +37,6 @@ def drive(machine, events):
     return [machine.handle(event).new for event in events]
 
 
-@tdd_red
 def test_happy_path_runs_steps_in_order():
     """Visit VALIDATE, ARM_TRANSPORT, BASE_MOVE, ARM_REACH, DONE, then IDLE (FR-7)."""
     machine = TaskStateMachine()
@@ -50,7 +45,6 @@ def test_happy_path_runs_steps_in_order():
     assert machine.handle(Event.ACKNOWLEDGED).new is State.IDLE
 
 
-@tdd_red
 def test_failed_returns_to_idle_without_retry():
     """
     Go FAILED -> IDLE by itself after a refused target; never re-enter a moving state.
@@ -65,7 +59,6 @@ def test_failed_returns_to_idle_without_retry():
     assert not retry.accepted and machine.state is State.IDLE
 
 
-@tdd_red
 @pytest.mark.parametrize('failing_step', [2, 3, 4])
 def test_step_failure_goes_to_failed_from_every_moving_state(failing_step):
     """
@@ -80,7 +73,6 @@ def test_step_failure_goes_to_failed_from_every_moving_state(failing_step):
     assert machine.handle(Event.ACKNOWLEDGED).new is State.IDLE
 
 
-@tdd_red
 def test_stop_requires_manual_reset():
     """Enter STOP on cancel in BASE_MOVE, refuse new tasks until RESET (SR-4)."""
     machine = TaskStateMachine()
@@ -97,7 +89,6 @@ def test_stop_requires_manual_reset():
     assert machine.handle(Event.TASK_ACCEPTED).new is State.VALIDATE
 
 
-@tdd_red
 @pytest.mark.parametrize('event', [Event.CANCEL, Event.SAFETY_STOP])
 @pytest.mark.parametrize('moving_prefix', [2, 3, 4])
 def test_cancel_and_safety_stop_from_every_moving_state(event, moving_prefix):
@@ -111,7 +102,6 @@ def test_cancel_and_safety_stop_from_every_moving_state(event, moving_prefix):
     assert machine.handle(event).new is State.STOP
 
 
-@tdd_red
 def test_stop_only_from_moving_states():
     """
     Refuse SAFETY_STOP in IDLE and DONE (nothing moves); cancel in VALIDATE gives FAILED.
@@ -125,7 +115,6 @@ def test_stop_only_from_moving_states():
     assert not machine.reset_required
 
 
-@tdd_red
 def test_reset_outside_stop_is_refused():
     """
     Refuse RESET in IDLE and keep the state.
@@ -138,7 +127,6 @@ def test_reset_outside_stop_is_refused():
     assert machine.state is State.IDLE
 
 
-@tdd_red
 def test_second_task_refused_while_busy():
     """
     Refuse TASK_ACCEPTED while a task is running.
