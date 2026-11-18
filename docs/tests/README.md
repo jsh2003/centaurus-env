@@ -6,7 +6,7 @@ sources (Word) are in the team Drive, folder `Centaurus2 › Robot › 04_Softwa
 
 | Date | Test | Result | Files |
 |---|---|---|---|
-| 10–17 Nov 2026 | **Test #4** – Ridgeback R100-0135 ROS 2 Jazzy migration verification (sub-tests 4.1–4.8) | 4.1–4.7 Pass (Ethernet and Wi-Fi); 4.8 Kinova not run (planned 18 Nov) | [summary](2026-11-17_test4_ridgeback_ros2_summary.md), [full report V1.0](2026-11-17_test4_ridgeback_ros2_verification.pdf) |
+| 10–17 Nov 2026, concluded 18 Nov | **Test #4** – Ridgeback R100-0135 ROS 2 Jazzy migration verification (sub-tests 4.1–4.7) | **Concluded: Pass with observations** (Ethernet and Wi-Fi). 4.8 Kinova moved out to a separate Kinova test (arm owners) | [summary](2026-11-17_test4_ridgeback_ros2_summary.md), [full report V1.1](2026-11-17_test4_ridgeback_ros2_verification.pdf) |
 
 Earlier tests (Spring 2026 team, ROS 1): Test #1 (Kinova) and Test #2 (Ridgeback) in the inherited
 *Test and Verification Report* V0.1. Test #4 supersedes Test #2 for the base.
