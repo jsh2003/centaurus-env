@@ -2,11 +2,11 @@
 
 | Item | Value |
 |---|---|
-| Version | Summary of V1.0 – 17 Nov 2026 |
+| Version | Summary of V1.1 – 18 Nov 2026 |
 | Robot | Clearpath Ridgeback R100-0135, Ubuntu 24.04.5, ROS 2 Jazzy |
-| Sessions | 10, 16 and 17 Nov 2026 |
+| Sessions | 10, 16 and 17 Nov 2026; concluded 18 Nov 2026 |
 | Author | Manuel Rico (safety, verification and documentation) |
-| Full report | [`2026-11-17_test4_ridgeback_ros2_verification.pdf`](2026-11-17_test4_ridgeback_ros2_verification.pdf) (V1.0: procedures, scripts, logs, 84 screenshots) |
+| Full report | [`2026-11-17_test4_ridgeback_ros2_verification.pdf`](2026-11-17_test4_ridgeback_ros2_verification.pdf) (V1.1: procedures, scripts, logs, 84 screenshots) |
 | Tools | [`scripts/lab/`](../../scripts/lab/README.md); robot service [`config/r100-0135_wifi-powersave-off.service`](../../config/r100-0135_wifi-powersave-off.service) |
 
 ## Purpose
@@ -24,9 +24,9 @@ Check that the Ridgeback works under ROS 2 Jazzy after the migration and that th
 | 4.5 Emergency stop | Pass | 4 chassis buttons; reset button needed after release |
 | 4.6 Single motions | Pass with observation | Translations within 0.2 cm of the tape; 90° turns OK after the first jerky ones |
 | 4.7 Reliability | Pass | Ethernet 10/10, Wi-Fi 10/10 |
-| 4.8 Kinova regression | Not run | Redefined with the team's Docker driver; planned 18 Nov |
+| 4.8 Kinova regression | Moved out | Moved to a separate Kinova test (arm owners), Docker driver method |
 
-**Overall:** the base part (4.1–4.7) is complete. Test #4 closes when 4.8 is run.
+**Overall: Test #4 is concluded – Pass with observations (18 Nov 2026).** All seven Ridgeback sub-tests pass. 4.8 was moved to a separate Kinova test because the Kinova is not yet on the team network; until it passes, the precondition for FR-1 (one computer sees both robots) is not verified.
 
 ## Key findings and actions
 
@@ -51,14 +51,14 @@ Check that the Ridgeback works under ROS 2 Jazzy after the migration and that th
 
 Taped safety box, nobody inside; Ridgeback max 0.1 m/s; one person only on the emergency stop; two people when commands are entered; all stops checked before and after each session; joystick off. Kinova: at least 8 s per movement, no mechanical brakes (the arm drops if power is cut). Both robots never move together until the extended guidelines (SR-2) are approved.
 
-## Open issues and next steps
+## Follow-ups (do not block the conclusion)
 
 | Item | Owner / date |
 |---|---|
-| Test 4.8 with the Docker driver method | Melanie Hof, Joshua Lartey – 18 Nov |
+| Separate Kinova test (former 4.8) with the Docker driver method | Melanie Hof, Joshua Lartey |
 | Use ≥ 20 Hz in the coordination software and in Test #5 | Software team |
 | LiDAR distance vs tape (4.4); ROS 1 disk backup (4.1) | Verification |
 | Router: fixed Wi-Fi channel 36–48 (channel 140 can drop for radar); confirm the school-network WAN with the tutors; new admin password | Network |
 | Hard velocity limit in robot.yaml; own twist_mux input `centaurus/cmd_vel` (ADR-006) | Team decision |
-| Update the Ridgeback procedure, SD3.4, T&V report and access inventory (repo interface document updated 17 Nov) | Documentation |
+| Update the Ridgeback procedure, SD3.4, T&V report and access inventory (repo interface document updated 18 Nov, PR #20) | Documentation |
 | Proposal: Kinova wired to the Ridgeback, driver on the onboard computer (Kinova at 192.168.131.40); see ADR-008 (proposed, safety review SR-2 pending) | To decide with the tutors |
