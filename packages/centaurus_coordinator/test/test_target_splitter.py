@@ -15,14 +15,13 @@
 """
 L1 TDD tests for centaurus_coordinator.core.target_splitter (SD5.4, FR-3, FR-7).
 
-TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
-green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
-and strict=True fails until the owner removes the marker (red -> green -> refactor).
+TDD: written before the implementation (red); the xfail markers were removed once
+the target splitter was implemented (green, 18 Nov 2026).
 Edge cases: height band boundaries, reach limit, degenerate approach direction, measured stop pose.
 
 Called by: pytest (colcon test). Calls: centaurus_coordinator.core.target_splitter.
 Units and frames: m, rad, deg; task frame and arm base frame.
-Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+Deliberately NOT done here: no ROS (L1).
 
 Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 """
@@ -36,14 +35,10 @@ from centaurus_coordinator.core.target_splitter import (approach_direction, chec
 from centaurus_coordinator.core.task_frame import Pose2D
 import pytest
 
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.4: target splitter not implemented')
-
 DOWN = (0.0, 0.0, -1.0)
 START = Pose2D(-0.5, 0.0, 0.0)  # base reference point at task start (front tip offset 0.5 m)
 
 
-@tdd_red
 def test_unreachable_target_refused_with_reason(splitter_config):
     """Refuse targets above the height band or beyond the reach, naming the numbers (FR-3)."""
     too_high = check_reachability(TaskTarget((2.0, 0.0, 1.60), DOWN), splitter_config)
@@ -55,7 +50,6 @@ def test_unreachable_target_refused_with_reason(splitter_config):
     assert isinstance(goal, Refused) and goal.reason == too_high.reason
 
 
-@tdd_red
 def test_height_band_boundaries_inclusive(splitter_config):
     """
     Accept targets exactly on z_min and z_max.
@@ -67,7 +61,6 @@ def test_height_band_boundaries_inclusive(splitter_config):
         assert check_reachability(target, splitter_config) == Ok(target)
 
 
-@tdd_red
 def test_reach_limit_refused(splitter_config):
     """
     Refuse a configuration where stand-off and height exceed the 0.902 m reach.
@@ -79,7 +72,6 @@ def test_reach_limit_refused(splitter_config):
     assert isinstance(result, Refused) and 'reach' in result.reason
 
 
-@tdd_red
 def test_non_unit_tool_axis_refused(splitter_config):
     """
     Refuse a tool axis that is not a unit vector.
@@ -90,7 +82,6 @@ def test_non_unit_tool_axis_refused(splitter_config):
                                          splitter_config), Refused)
 
 
-@tdd_red
 def test_base_goal_straight_ahead(splitter_config):
     """
     Stop d = 0.5 m before a target straight ahead, facing it (theta_B = 0).
@@ -102,7 +93,6 @@ def test_base_goal_straight_ahead(splitter_config):
     assert (goal.value.x, goal.value.y, goal.value.yaw) == pytest.approx((1.5, 0.0, 0.0))
 
 
-@tdd_red
 def test_base_goal_diagonal_with_arm_offset(splitter_config):
     """
     Face the target and subtract the rotated arm-base offset on the plate.
@@ -119,7 +109,6 @@ def test_base_goal_diagonal_with_arm_offset(splitter_config):
         (expected_x, expected_y, theta))
 
 
-@tdd_red
 def test_degenerate_approach_refused():
     """
     Refuse a target directly above the base start position (direction undefined).
@@ -130,7 +119,6 @@ def test_degenerate_approach_refused():
     assert isinstance(result, Refused)
 
 
-@tdd_red
 def test_arm_target_uses_measured_stop_pose(splitter_config):
     """Recompute the arm target from where the base ACTUALLY stopped (FR-7)."""
     target = TaskTarget((2.0, 0.0, 0.5), DOWN)
@@ -141,7 +129,6 @@ def test_arm_target_uses_measured_stop_pose(splitter_config):
     assert measured[1] == pytest.approx(DOWN)
 
 
-@tdd_red
 def test_arm_target_rotates_with_base_heading(splitter_config):
     """
     Express the target in the arm base frame of a base that stopped facing +y.
@@ -155,7 +142,6 @@ def test_arm_target_rotates_with_base_heading(splitter_config):
     assert axis == pytest.approx((0.0, -1.0, 0.0), abs=1e-12)
 
 
-@tdd_red
 def test_end_effector_error_estimate():
     """
     Report position error in metres and tool-axis error in degrees.
@@ -167,3 +153,18 @@ def test_end_effector_error_estimate():
     error_m, error_deg = end_effector_error((1.03, 0.04, 0.5), tilted, target)
     assert error_m == pytest.approx(0.05)
     assert error_deg == pytest.approx(4.0)
+
+
+def test_nan_target_refused(splitter_config):
+    """
+    Refuse a target with NaN height, NaN x / y or a NaN tool axis (never silently accepted).
+
+    Requirement: FR-3.
+    """
+    nan = float('nan')
+    assert isinstance(check_reachability(TaskTarget((2.0, 0.0, nan), DOWN), splitter_config),
+                      Refused)
+    assert isinstance(check_reachability(TaskTarget((2.0, 0.0, 0.5), (0.0, 0.0, nan)),
+                                         splitter_config), Refused)
+    assert isinstance(compute_base_goal(TaskTarget((nan, 0.0, 0.5), DOWN), START,
+                                        splitter_config), Refused)
