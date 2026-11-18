@@ -15,13 +15,12 @@
 """
 L1 TDD tests for centaurus_coordinator.core.safety_supervisor (SD5.5, SR-4, SR-5, SR-6).
 
-TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
-green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
-and strict=True fails until the owner removes the marker (red -> green -> refactor).
+TDD: written before the implementation (red); the xfail markers were removed once
+SafetySupervisor was implemented (green, 18 Nov 2026).
 
 Called by: pytest (colcon test). Calls: centaurus_coordinator.core.safety_supervisor.
 Units and frames: status ages [s].
-Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+Deliberately NOT done here: no ROS (L1).
 
 Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 """
@@ -30,9 +29,6 @@ from centaurus_coordinator.core.result import Ok, Refused
 from centaurus_coordinator.core.safety_supervisor import SafetyInputs, SafetySupervisor
 from centaurus_coordinator.core.state_machine import State
 import pytest
-
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.5: safety supervisor not implemented')
 
 SAFE = SafetyInputs(arm_in_transport=True, arm_status_age_s=0.1, base_status_age_s=0.1,
                     base_estop=False, base_watchdog_tripped=False)
@@ -43,7 +39,6 @@ def with_(**changes):
     return SafetyInputs(**{**SAFE.__dict__, **changes})
 
 
-@tdd_red
 def test_safe_inputs_do_not_stop():
     """
     Keep moving with fresh, safe inputs.
@@ -53,7 +48,6 @@ def test_safe_inputs_do_not_stop():
     assert not SafetySupervisor().evaluate(State.BASE_MOVE, SAFE).stop
 
 
-@tdd_red
 @pytest.mark.parametrize('changes, word', [
     ({'base_estop': True}, 'e-stop'),
     ({'base_watchdog_tripped': True}, 'watchdog'),
@@ -66,7 +60,6 @@ def test_unsafe_inputs_stop_with_reason(changes, word):
     assert decision.stop and word in decision.reason
 
 
-@tdd_red
 def test_status_age_boundary_is_fresh():
     """
     Treat a status exactly status_timeout_s old as fresh.
@@ -77,7 +70,6 @@ def test_status_age_boundary_is_fresh():
     assert not supervisor.evaluate(State.BASE_MOVE, with_(base_status_age_s=1.0)).stop
 
 
-@tdd_red
 def test_arm_leaving_transport_during_base_move_stops():
     """Stop if the arm leaves the transport posture while the base drives (SR-6)."""
     decision = SafetySupervisor().evaluate(State.BASE_MOVE, with_(arm_in_transport=False))
@@ -85,7 +77,6 @@ def test_arm_leaving_transport_during_base_move_stops():
     assert not SafetySupervisor().evaluate(State.ARM_REACH, with_(arm_in_transport=False)).stop
 
 
-@tdd_red
 def test_no_stop_outside_moving_states():
     """
     Do not request STOP in IDLE even with an active e-stop (nothing moves).
@@ -95,7 +86,6 @@ def test_no_stop_outside_moving_states():
     assert not SafetySupervisor().evaluate(State.IDLE, with_(base_estop=True)).stop
 
 
-@tdd_red
 def test_base_move_interlock():
     """Refuse to start the base unless the arm is in the transport posture (SR-6)."""
     supervisor = SafetySupervisor()
@@ -104,10 +94,22 @@ def test_base_move_interlock():
     assert isinstance(refused, Refused) and 'transport' in refused.reason
 
 
-@tdd_red
 def test_new_task_refused_until_reset():
     """Refuse a new task while reset is required (SR-4) or the link is lost (SR-5)."""
     supervisor = SafetySupervisor()
     assert isinstance(supervisor.may_accept_task(True, SAFE), Refused)
     assert isinstance(supervisor.may_accept_task(False, with_(base_status_age_s=5.0)), Refused)
     assert supervisor.may_accept_task(False, SAFE).ok
+
+
+def test_nan_status_age_counts_as_lost():
+    """
+    Treat a NaN status age as lost (never as fresh), in evaluate and in both checks.
+
+    Requirement: SR-5.
+    """
+    supervisor = SafetySupervisor(status_timeout_s=1.0)
+    nan = with_(base_status_age_s=float('nan'))
+    assert supervisor.evaluate(State.BASE_MOVE, nan).stop
+    assert isinstance(supervisor.may_start_base_move(nan), Refused)
+    assert isinstance(supervisor.may_accept_task(False, nan), Refused)
