@@ -57,6 +57,36 @@ def ros():
     harness.shutdown()
 
 
+def _wait_until_quiet(messages, quiet_s, timeout_s):
+    """
+    Wait until no message was appended to `messages` for quiet_s.
+
+    Parameters
+    ----------
+    messages
+        List that a subscription callback appends to.
+    quiet_s
+        Required time without a new message [s].
+    timeout_s
+        Give up after this time [s].
+
+    Returns
+    -------
+    bool
+        True once the list did not grow for quiet_s, False on timeout.
+
+    """
+    deadline = time.monotonic() + timeout_s
+    count, since = len(messages), time.monotonic()
+    while time.monotonic() < deadline:
+        time.sleep(0.02)
+        if len(messages) != count:
+            count, since = len(messages), time.monotonic()
+        elif time.monotonic() - since >= quiet_s:
+            return True
+    return False
+
+
 def _send_goal(ros, client, goal, timeout_s=5.0):
     """Send an action goal, wait for acceptance and return (goal_handle, result_future)."""
     assert client.wait_for_server(timeout_sec=timeout_s)
@@ -180,7 +210,10 @@ def test_fake_odometry_integrates_command_and_goes_stale(ros):
     assert fake.last_command() == (0.0, 0.0, 0.0)
     assert ros.wait_for(lambda: len(odoms) > 5, 2.0)
     fake.go_stale()
-    time.sleep(0.1)
+    # A message published just before go_stale() may still be in flight; on a slow CI runner it
+    # can arrive later than a fixed settle time (seen 18 Nov: 12 != 11). Wait until the stream is
+    # quiet, then require that it stays quiet. A broken go_stale() never gets quiet and fails here.
+    assert _wait_until_quiet(odoms, quiet_s=0.2, timeout_s=2.0)
     count = len(odoms)
     time.sleep(0.3)
     assert len(odoms) == count
