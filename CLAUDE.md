@@ -96,7 +96,11 @@ Priority if time is short: all Musts first; FR-6 (MoveIt collision planning) is 
   `packages/` into `~/clearpath_ws/src`. SSH key needs `ssh-add ~/.ssh/github` (passphrase) before push.
 - Sim launch: `ros2 launch eps_bringup eps_sim.launch.py` (Gazebo warehouse world, Clearpath stack,
   plus Nav2/AMCL that we do not use). Ready after ~2.6 min. RTF ~0.9 idle.
-- MoveIt: built from source (2.14.1) **overlaying** apt 2.12.4 — known ABI risk. `move_group` does not run yet.
+- MoveIt: built from source (2.14.1) **overlaying** apt 2.12.4 — known ABI risk, not seen so far. The sim never
+  starts `move_group`: `clearpath_generator_gz` writes an empty `manipulators-service.launch.py` whatever
+  `manipulators.moveit.enable` says (that flag only acts on the real robot). Start it by hand with
+  `ros2 launch clearpath_manipulators moveit.launch.py setup_path:=$HOME/clearpath/ use_sim_time:=true`
+  (MoveIt gate passed 17 Nov, `docs/2026-11-17_moveit_gate.md`).
 
 ### Verified sim interfaces (namespace `/r100_0000/` in sim; 5 Nov, re-checked read-only 12 Nov)
 
@@ -105,7 +109,8 @@ Full records: `docs/2026-11-12_sim_topics.md` (110 topics, 41 nodes, 18 actions,
 
 | Purpose | Name | Type / note |
 |---|---|---|
-| Arm motion | `/r100_0000/arm_0_joint_trajectory_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` (only arm interface; no gripper, no MoveIt running) |
+| Arm motion | `/r100_0000/arm_0_joint_trajectory_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` (only arm interface; no gripper) |
+| Arm IK | `/r100_0000/compute_ik` (with `move_group` started by hand, 17 Nov) | `moveit_msgs/srv/GetPositionIK`, group `arm_0`, KDL; tip `arm_0_end_effector_link`, +z = tool axis |
 | Arm joints | `arm_0_joint_1` … `arm_0_joint_7` | position + velocity command interfaces |
 | Joint states | `/r100_0000/platform/joint_states` (~16 Hz) | `sensor_msgs/msg/JointState`, **arm and 4 wheel joints on one topic** |
 | Arm frames | `arm_0_base_link` (on `default_mount`) … `arm_0_end_effector_link` | no `tool_frame`; MoveIt group `arm_0` in `~/clearpath/robot.srdf` |
@@ -246,7 +251,7 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
   | u, approach direction | start pose → target floor projection | proposal |
   | ω_max, base rotation limit | 0.1 rad/s (≤ 0.1 m/s at 1 m radius) | proposal for SR-2 extension |
   | base time limit | 2·(dist / 0.1 m/s + angle / ω_max) + 10 s, computed only in `base_interface`; `task_server` keeps a constant fallback `task.base_step_timeout_s` (300 s) | proposal |
-  | IK solver | MoveIt IK service (`moveit_msgs/srv/GetPositionIK`), default solver | pending MoveIt gate 13 Nov |
+  | IK solver | MoveIt IK service (`moveit_msgs/srv/GetPositionIK`), KDL, 8 roll angles about the tool axis | gate passed in sim 17 Nov |
 - Extension F2 (sample candidate base poses on a ring, minimise cost J) is research, **not** committed scope;
   only after M6.
 

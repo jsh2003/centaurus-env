@@ -131,7 +131,10 @@ class ArmInterfaceNode(Node):
         self._ik_backend = ik_backend
         # TODO(SD5.2): 1. self._config = self._load_config(); named poses via
         #              core.named_poses.load_named_poses
-        # TODO(SD5.2): 2. if ik_backend is None create it from arm.ik_backend
+        # TODO(SD5.2): 2. if ik_backend is None create it from arm.ik_backend: 'moveit' ->
+        #              MoveItIkBackend(self, arm.ik_service, arm.moveit_group, arm.tip_link,
+        #              arm.base_frame, joint_names, arm.ik_roll_samples, arm.ik_timeout_s);
+        #              refuse the start if arm.ik_service is '' (TODO VERIFY)
         # TODO(SD5.2): 3. self._create_interfaces() (action server, service, publisher,
         #              subscription, controller action client) with a ReentrantCallbackGroup
         # TODO(SD5.2): 4. start the ArmStatus timer at status_rate_hz

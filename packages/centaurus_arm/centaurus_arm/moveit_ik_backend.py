@@ -20,30 +20,66 @@ Owner role: arm motion layer (Lartey).
 What it does:
     Implements centaurus_arm.core.ik_backend.IkBackend by calling MoveIt's IK service with
     collision checking enabled (avoid_collisions = true), so solutions that hit the platform or the
-    mounting plate are refused (FR-6, SR-6). Selected with arm.ik_backend = moveit. Gate:
-    move_group must run by 13 Nov, otherwise the numeric fallback is used.
+    mounting plate are refused (FR-6, SR-6). Selected with arm.ik_backend = moveit. MoveIt gate
+    passed in the sim on 17 Nov (docs/2026-11-17_moveit_gate.md): move_group from
+    clearpath_manipulators/moveit.launch.py, KDL solver.
+    The task fixes only the tool axis, so the backend tries arm.ik_roll_samples roll angles about
+    it (core.tool_axis) and returns the first collision-free solution.
 
 Called by: arm_interface_node (constructor injection).
-Calls: service <arm.ik_service> (moveit_msgs/srv/GetPositionIK). Its name, the planning group, the
-    tip link and the base frame come from the target YAML and are still TODO VERIFY (move_group
-    does not run yet).
+Calls: service <arm.ik_service> (moveit_msgs/srv/GetPositionIK), centaurus_arm.core.tool_axis.
+    Service name, planning group, tip link and base frame come from the target YAML (sim
+    verified 17 Nov: /r100_0000/compute_ik, arm_0, arm_0_end_effector_link, arm_0_base_link;
+    real: TODO VERIFY).
 
 Frames and units: request in arm.base_frame [m]; joint angles [rad].
 
 Deliberately NOT done here: no planning or execution (only IK), no fallback logic (the node chooses
-    the backend once at start-up).
+    the backend once at start-up). avoid_collisions checks the GOAL state only, not the path to it
+    (path check: open item of the gate document).
 """
 
+import threading
+
 from centaurus_arm.core.ik_backend import IkBackend, IkRequest
-from centaurus_arm.core.result import Result
+from centaurus_arm.core.result import Ok, Refused, Result
+from centaurus_arm.core.tool_axis import quaternion_for_tool_axis, roll_candidates
+from geometry_msgs.msg import PoseStamped
+from moveit_msgs.msg import MoveItErrorCodes, RobotState
+from moveit_msgs.srv import GetPositionIK
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
+from rclpy.duration import Duration
 from rclpy.node import Node
+
+_ROUND_TRIP_MARGIN_S = 1.0  # service wait = solver timeout + this margin [s]
+ERROR_CODE_NAMES = {value: name for name, value in vars(MoveItErrorCodes).items()
+                    if name.isupper() and isinstance(value, int)}
+
+
+def error_code_name(code: int) -> str:
+    """
+    Return the MoveItErrorCodes constant name for a code value.
+
+    Parameters
+    ----------
+    code
+        MoveItErrorCodes.val, e.g. -31.
+
+    Returns
+    -------
+    str
+        Constant name, e.g. 'NO_IK_SOLUTION', or 'error code <n>' if unknown.
+
+    """
+    return ERROR_CODE_NAMES.get(code, f'error code {code}')
 
 
 class MoveItIkBackend(IkBackend):
     """Collision-aware IK through move_group."""
 
     def __init__(self, node: Node, service_name: str, group_name: str, tip_link: str,
-                 base_frame: str, timeout_s: float = 1.0) -> None:
+                 base_frame: str, joint_names: tuple[str, ...], roll_samples: int = 8,
+                 timeout_s: float = 1.0) -> None:
         """
         Create the service client.
 
@@ -52,21 +88,46 @@ class MoveItIkBackend(IkBackend):
         node
             Node that owns the client (arm_interface).
         service_name
-            GetPositionIK service (arm.ik_service, TODO VERIFY).
+            GetPositionIK service (arm.ik_service).
         group_name
-            MoveIt planning group (arm.moveit_group, TODO VERIFY).
+            MoveIt planning group (arm.moveit_group).
         tip_link
-            Link whose pose is solved (arm.tip_link, TODO VERIFY).
+            Link whose pose is solved; its +z axis is the tool axis (arm.tip_link).
         base_frame
-            Frame of the request (arm.base_frame, TODO VERIFY).
+            Frame of the request (arm.base_frame).
+        joint_names
+            The 7 arm joint names in order joint_1 .. joint_7 (prefix applied); used for the
+            seed and to pick the arm joints out of the solution (it also lists wheel joints).
+        roll_samples
+            Roll angles tried about the tool axis (arm.ik_roll_samples, >= 1).
         timeout_s
-            Service call timeout [s].
+            Solver timeout and service wait per roll angle [s] (arm.ik_timeout_s, > 0).
+
+        Raises
+        ------
+        ValueError
+            On an empty name, not exactly 7 joint names, roll_samples < 1 or timeout_s <= 0.
 
         """
-        # TODO(SD5.2): 1. store the arguments
-        # TODO(SD5.2): 2. create the client node.create_client(GetPositionIK, service_name) in its
-        #              own MutuallyExclusiveCallbackGroup so solve() may wait for the response
-        raise NotImplementedError('SD5.2: MoveItIkBackend.__init__')
+        for label, value in (('service_name', service_name), ('group_name', group_name),
+                             ('tip_link', tip_link), ('base_frame', base_frame)):
+            if not value:
+                raise ValueError(f'MoveItIkBackend: {label} is empty (TODO VERIFY)')
+        if len(joint_names) != 7:
+            raise ValueError(f'MoveItIkBackend: need 7 joint names, got {len(joint_names)}')
+        if timeout_s <= 0.0:
+            raise ValueError(f'MoveItIkBackend: timeout_s must be > 0, got {timeout_s}')
+        self._node = node
+        self._service_name = service_name
+        self._group_name = group_name
+        self._tip_link = tip_link
+        self._base_frame = base_frame
+        self._joint_names = tuple(joint_names)
+        self._rolls = roll_candidates(roll_samples)
+        self._timeout_s = timeout_s
+        # own group: solve() blocks in another callback while the response is processed here
+        self._client = node.create_client(GetPositionIK, service_name,
+                                          callback_group=MutuallyExclusiveCallbackGroup())
 
     @property
     def name(self) -> str:
@@ -83,7 +144,14 @@ class MoveItIkBackend(IkBackend):
 
     def solve(self, request: IkRequest) -> Result:
         """
-        Call GetPositionIK and map the answer to Ok / Refused.
+        Try each roll angle about the tool axis and return the first collision-free solution.
+
+        If every roll fails, the rolls are tried once more without collision checking only to
+        name the cause in the reason (collision vs out of reach); such a solution is never
+        returned.
+
+        Must not be called from a callback of the client's own callback group; the owning node
+        must be spun by an executor in another thread (arm_interface: MultiThreadedExecutor).
 
         Parameters
         ----------
@@ -95,12 +163,77 @@ class MoveItIkBackend(IkBackend):
             Ok(7 joint angles [rad]) or Refused with the MoveIt error code name in the reason.
 
         """
-        # TODO(SD5.2): 1. Refused('MoveIt IK service not available') if not wait_for_service
-        # TODO(SD5.2): 2. build GetPositionIK.Request: group_name, ik_link_name = tip_link,
-        #              pose_stamped in base_frame, orientation = any quaternion whose z axis is
-        #              request.tool_axis (rotation about it free), avoid_collisions = True (FR-6),
-        #              robot_state seeded with request.seed, timeout
-        # TODO(SD5.2): 3. call_async, wait up to timeout_s, Refused('IK timeout') on timeout
-        # TODO(SD5.2): 4. error_code.val != SUCCESS -> Refused('IK failed: <code name>')
-        # TODO(SD5.2): 5. pick the 7 arm joints from solution.joint_state by name, return Ok
-        raise NotImplementedError('SD5.2: MoveItIkBackend.solve')
+        if request.seed is not None and len(request.seed) != 7:
+            return Refused(f'IK seed needs 7 joint angles, got {len(request.seed)}')
+        try:
+            orientations = [quaternion_for_tool_axis(request.tool_axis, roll)
+                            for roll in self._rolls]
+        except ValueError as error:
+            return Refused(f'invalid tool axis: {error}')
+        if not self._client.wait_for_service(timeout_sec=self._timeout_s):
+            return Refused(f'MoveIt IK service {self._service_name} not available')
+        codes = []
+        for quaternion in orientations:
+            response = self._call(self._build(request, quaternion))
+            if response is None:
+                return Refused(f'IK service {self._service_name} gave no answer within '
+                               f'{self._timeout_s + _ROUND_TRIP_MARGIN_S:.1f} s')
+            if response.error_code.val == MoveItErrorCodes.SUCCESS:
+                return self._pick_joints(response)
+            codes.append(error_code_name(response.error_code.val))
+        summary = ', '.join(sorted(set(codes)))
+        return Refused(f'IK failed for all {len(self._rolls)} roll angles about the tool axis: '
+                       f'{summary}; {self._diagnose(request, orientations)}')
+
+    def _diagnose(self, request: IkRequest,
+                  orientations: list[tuple[float, float, float, float]]) -> str:
+        """Tell 'collides' from 'out of reach' by solving again without collision checking."""
+        for quaternion in orientations:
+            response = self._call(self._build(request, quaternion, avoid_collisions=False))
+            if response is None:
+                break
+            if response.error_code.val == MoveItErrorCodes.SUCCESS:
+                return ('reachable without collision checking, so every solution collides with '
+                        'the robot, the plate or the planning scene (FR-6)')
+        return 'no solution without collision checking either: out of reach for this tool axis'
+
+    def _build(self, request: IkRequest, quaternion: tuple[float, float, float, float],
+               avoid_collisions: bool = True) -> GetPositionIK.Request:
+        """Build one GetPositionIK request (avoid_collisions = True except for _diagnose)."""
+        msg = GetPositionIK.Request()
+        ik = msg.ik_request
+        ik.group_name = self._group_name
+        ik.ik_link_name = self._tip_link
+        ik.avoid_collisions = avoid_collisions
+        ik.timeout = Duration(seconds=self._timeout_s).to_msg()
+        if request.seed is not None:
+            ik.robot_state = RobotState()
+            ik.robot_state.joint_state.name = list(self._joint_names)
+            ik.robot_state.joint_state.position = [float(q) for q in request.seed]
+        pose = PoseStamped()
+        pose.header.frame_id = self._base_frame
+        pose.pose.position.x, pose.pose.position.y, pose.pose.position.z = (
+            float(c) for c in request.position_m)
+        o = pose.pose.orientation
+        o.x, o.y, o.z, o.w = quaternion
+        ik.pose_stamped = pose
+        return msg
+
+    def _call(self, msg: GetPositionIK.Request) -> GetPositionIK.Response | None:
+        """Call the service and wait for the response; None on timeout."""
+        done = threading.Event()
+        future = self._client.call_async(msg)
+        future.add_done_callback(lambda _: done.set())
+        if not done.wait(self._timeout_s + _ROUND_TRIP_MARGIN_S):
+            future.cancel()
+            return None
+        return future.result()
+
+    def _pick_joints(self, response: GetPositionIK.Response) -> Result:
+        """Return Ok(7 arm joint angles) from the solution, Refused if one is missing."""
+        state = dict(zip(response.solution.joint_state.name,
+                         response.solution.joint_state.position))
+        missing = [n for n in self._joint_names if n not in state]
+        if missing:
+            return Refused(f'IK solution lacks joints {missing}')
+        return Ok(tuple(float(state[n]) for n in self._joint_names))
