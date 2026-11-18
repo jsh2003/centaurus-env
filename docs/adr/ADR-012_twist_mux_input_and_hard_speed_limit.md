@@ -3,7 +3,7 @@
 - **Status:** accepted (18 Nov 2026, team decision: **option B**, per-axis limit 0.1 m/s and
   0.1 rad/s, plus the own input). Proposed by Lartey; decided by the team after the question from
   Test #4 ("Hard velocity limit in robot.yaml; own twist_mux input `centaurus/cmd_vel` (ADR-006)").
-  Not applied yet: first the sim (`~/clearpath`), then R100-0135, as in "Consequences".
+  **Applied in the sim 18 Nov 2026** (see "Sim application"); R100-0135 still open.
 - **Requirements:** SR-3 (0.1 m/s, refuse above), SR-5 (stop chain), FR-8, VR-1 (same settings in the
   Digital Twin first), FR-2.
 - **Builds on:** ADR-006 (own input `centaurus/cmd_vel`, priority 5, timeout 0.5 s — decided, never
@@ -100,6 +100,39 @@ position t on the plate is confirmed (preliminary |t| = 0.211 m → 0.09 rad/s).
 - The controller clips; it does not report. `base_interface` must keep refusing above 0.1 m/s itself
   (unchanged), so a clip would only ever show up as a too-slow base in the odometry.
 - Accelerations stay at the controller values (1.0 m/s² linear, 2.0 rad/s² angular).
+
+## Sim application (18 Nov 2026)
+
+- `~/clearpath/robot.yaml` got the two blocks (identical to `config/robot.yaml`); backup
+  `~/clearpath_backup_2026-11-18_before_ADR-012`. The sim was stopped (SIGINT; the three `gz sim`
+  processes needed a second SIGINT) and restarted on display `:3`; controllers active after ~70 s.
+- Checked: `twist_mux` has `topics.centaurus.topic = centaurus/cmd_vel`, priority 5, timeout 0.5;
+  `external` unchanged (priority 1). Wheel controller ±0.1 m/s (x, y) and ±0.1 rad/s.
+- Drive through `/r100_0000/centaurus/cmd_vel`: 0.3 m/s commanded → **0.100 m/s** measured.
+
+### Finding: the base does not stop when commands stop (sim)
+
+After the last command the sim base keeps moving (Gazebo pose, wheel velocities in
+`platform_velocity_controller/controller_state`), whatever the stamp:
+
+| `header.stamp` of the commands | Wheels after the last command | Moved in the next 3 s |
+|---|---|---|
+| 0 (controller uses the receive time) | never back to 0 within 3 s | 0.13 m |
+| sim time (as `base_interface` will stamp with `use_sim_time`) | never back to 0 | 0.12 m |
+| wall clock (other clock domain) | never back to 0 | 0.38 m |
+| 0, with the old limits 1.3 / 4.0 restored for the test | never back to 0 | 0.15 m |
+
+- Not caused by this ADR: the same with the old limits. Explicit zero commands stop the base at once.
+- Source of the controller (ros2_controllers jazzy): the reference age is `now − header.stamp` in the
+  controller's clock, and after a timeout all four wheels should be written to 0. The sim does not
+  show that; the cause (e.g. the early return when a wheel state is not available) is not determined.
+  Stamps from another clock domain are never "too old" (negative age), so the last command is held.
+- **Consequence:** in the sim the twist_mux timeout (0.5 s) and `reference_timeout` (0.1 s) are **not**
+  a second stale-command stop, as ADR-006 assumed. Stops rely on `base_interface` actively sending
+  zero velocity (watchdog, cancel, shutdown). If `base_interface` itself dies while driving, the sim base
+  keeps going. **On R100-0135 this must be tested before any CENTAURUS drive**: platform lifted, drive,
+  kill `base_interface` → wheels must stop within 1 s (SR-5; ADR-008 step 9; Clearpath's MCU may have
+  its own command timeout — unverified). Commands must carry the controller's clock or stamp 0.
 
 ## Open (checked on the VM only)
 
