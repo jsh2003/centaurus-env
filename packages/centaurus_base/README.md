@@ -38,6 +38,7 @@ owner of the base time limit (`core/limits.py`, `base.time_limit_factor`, `base.
 | `centaurus_base/core/goal_check.py` | core stub | `GoalTolerance`, `goal_error`, `is_goal_reached` (10 cm / 5°, inclusive) |
 | `centaurus_base/core/limits.py` | core stub | `check_configured_limits`, `check_command` (refuse, never clip), `base_time_limit_s` |
 | `centaurus_base/core/watchdog.py` | core stub | latching `Watchdog` (heartbeat, odometry, e-stop, link) |
+| `centaurus_base/core/proximity.py` | core (implemented, **off by default**) | `ProximityGuard`: LiDAR proximity stop, refuses blind directions, no avoidance (ADR-010, proposed; node integration open) |
 | `centaurus_base/pose_source.py` | seam 1 + stub | abstract `PoseSource`, `TimedPose`, `OdometryPoseSource` |
 | `centaurus_base/motion_backend.py` | seam 2 + stub | abstract `MotionBackend`, `CmdVelBackend` (injected publisher), `Nav2Backend` (out of scope) |
 | `centaurus_base/base_interface_node.py` | ROS node stub | `BaseInterfaceNode`, `BaseConfig`, `main` |
@@ -49,6 +50,7 @@ owner of the base time limit (`core/limits.py`, `base.time_limit_factor`, `base.
 | `test/test_goal_check.py` | L1 TDD (xfail) | `test_reports_arrival_only_within_10cm_5deg`, boundaries, ±π |
 | `test/test_limits.py` | L1 TDD (xfail) | refuse above 0.1 m/s (norm), time-limit formula |
 | `test/test_watchdog.py` | L1 TDD (xfail) | stale odometry, missing heartbeat, timeout boundary, latch |
+| `test/test_proximity.py` | L1 (active) | corridor stop, blind sector refused, rotation sweep, stale/invalid scan, REP 117 readings |
 | `test/test_motion_backend.py` | L1 TDD (xfail) | `CmdVelBackend` running/arrival/stop with `RecordingPublisher` |
 | `test/test_base_interface_node.py` | L2 TDD (xfail) | `test_cancel_stops_base_within_1s`, arrival, SR-6, stale odometry, heartbeat, e-stop |
 | `test/test_flake8.py`, `test/test_pep257.py`, `test/test_copyright.py` | linters (active) | ament linters |
