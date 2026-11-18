@@ -301,6 +301,9 @@ class ArmInterfaceNode(Node):
         # TODO(SD5.2): 1. in_transport_posture = transport_check.is_in_transport_posture(latest
         #              joints, transport pose, tolerance); False if no joint state yet or stale
         # TODO(SD5.2): 2. moving = a MoveArm goal is active; last_error = last refusal reason
+        # TODO(SD5.2): 3. Kinova link loss (SR-5, ADR-008): publish nothing while the last complete
+        #              arm joint state is older than arm.joint_state_timeout_s (proposal 0.3 s);
+        #              the silence makes task_server STOP and base_interface stop the base
         raise NotImplementedError('SD5.2: ArmInterfaceNode._publish_status')
 
 
