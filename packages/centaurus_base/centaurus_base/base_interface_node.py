@@ -321,8 +321,9 @@ class BaseInterfaceNode(Node):
             Received message.
 
         """
-        # TODO(SD5.3): 1. store msg and monotonic receive time; stale (> 1 s) counts as not in
-        #              transport posture
+        # TODO(SD5.3): 1. store msg and monotonic receive time; stale counts as not in transport
+        #              posture. ADR-008 proposes a limit below status_timeout_s (0.5 s) so a lost
+        #              Kinova link (silent ArmStatus) stops the base within 1 s (SR-5)
         raise NotImplementedError('SD5.3: BaseInterfaceNode._on_arm_status')
 
     def _on_estop(self, msg: Bool) -> None:
