@@ -117,7 +117,7 @@ Full records: `docs/2026-11-12_sim_topics.md` (110 topics, 41 nodes, 18 actions,
 | Arm joints | `arm_0_joint_1` … `arm_0_joint_7` | position + velocity command interfaces |
 | Joint states | `/r100_0000/platform/joint_states` (~16 Hz) | `sensor_msgs/msg/JointState`, **arm and 4 wheel joints on one topic** |
 | Arm frames | `arm_0_base_link` (on `default_mount`) … `arm_0_end_effector_link` | no `tool_frame`; MoveIt group `arm_0` in `~/clearpath/robot.srdf` |
-| Base command | own twist_mux input `/r100_0000/centaurus/cmd_vel` (ADR-006, **not yet created**) | `geometry_msgs/msg/TwistStamped`, frame `base_link`. `/r100_0000/cmd_vel` is input `external` (prio 1), shared with Nav2 `collision_monitor`/`docking_server` |
+| Base command | own twist_mux input `/r100_0000/centaurus/cmd_vel` (ADR-006, created 18 Nov via ADR-012; wheel controller limited to ±0.1 m/s, ±0.1 rad/s per axis) | `geometry_msgs/msg/TwistStamped`, frame `base_link`. `/r100_0000/cmd_vel` is input `external` (prio 1), shared with Nav2 `collision_monitor`/`docking_server` |
 | Base odometry | `/r100_0000/platform/odom/filtered` (~30 Hz; `platform/odom` ~16 Hz) | `nav_msgs/msg/Odometry`, `odom` → `base_link` |
 | E-stop / safety stop | `/r100_0000/platform/emergency_stop`, `platform/safety_stop` | `std_msgs/msg/Bool`, **no publisher in sim** |
 | Pose reset | `/r100_0000/set_pose` | `geometry_msgs/msg/PoseWithCovarianceStamped` |
@@ -359,8 +359,13 @@ handover Docker image and publish it with a test summary. Headless Gazebo on thi
   plate design (Jean). `splitter.ridgeback_top_height_m` / `front_tip_offset_m` stay 0.0 placeholders.
 - **Shared twist_mux input:** `<ns>/cmd_vel` (input `external`, prio 1) is also written by Nav2
   `collision_monitor` (zeros for 2 s after each Nav2 drive) and `docking_server`. Decision ADR-006: own
-  input `centaurus/cmd_vel` (prio 5, timeout 0.5 s) — still to be created via `robot.yaml`/generator on
-  the VM and on R100-0135. Until then `base_interface` publishes to a topic nobody reads (nothing moves).
+  input `centaurus/cmd_vel` (prio 5, timeout 0.5 s) — created in the sim 18 Nov (ADR-012, `robot.yaml`
+  `platform.extras.ros_parameters`); on R100-0135 still to do (with ADR-008 step 2).
+- **Stale commands do not stop the sim base** (18 Nov, ADR-012): after the last `cmd_vel` the base keeps
+  moving whatever the stamp; twist_mux and `reference_timeout` are no second stop there. Only explicit
+  zero commands from `base_interface` stop it. Test on R100-0135 (lifted, kill `base_interface` while
+  driving) before any CENTAURUS drive. Stamp commands with the controller's clock or 0, never wall time
+  in the sim.
 - `cmd_vel_relay` in `eps_sim.launch.py` forwards Nav2 `cmd_vel_smoothed` straight into
   `platform/cmd_vel`, bypassing `twist_mux` (its e-stop/safety-stop locks) and `collision_monitor`.
   Do not let Nav2 drive while CENTAURUS drives in the sim; never copy this relay to the real robot.

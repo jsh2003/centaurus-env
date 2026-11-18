@@ -1,6 +1,7 @@
 # ADR-006 — Own twist_mux input for CENTAURUS
 
-- **Status:** accepted (12 Nov 2026, Lartey). Implementation in the Clearpath configuration is still open.
+- **Status:** accepted (12 Nov 2026, Lartey). Implementation in the Clearpath configuration is still open;
+  proposed in ADR-012 (`platform.extras.ros_parameters.twist_mux`, checked with the generator 18 Nov).
 - **Requirements:** SR-5 (stop within 1 s, stop chain intact), FR-8 (cancel stops the base), FR-4.
 - **Evidence:** `docs/2026-11-12_sim_checks.md`, section 1.
 
@@ -27,7 +28,7 @@ CENTAURUS publishes on its own twist_mux input:
 | name | `centaurus` | |
 | topic | `centaurus/cmd_vel` (resolved `/r100_0000/centaurus/cmd_vel`, `/r100_0135/centaurus/cmd_vel`) | relative to the robot namespace like the other inputs |
 | priority | `5` | above `external` (1, Nav2); below interactive marker (8), joy (10) and RC (12), so a human with the gamepad always wins |
-| timeout | `0.5` s | twist_mux drops the input after 0.5 s without commands: a second stale-command stop next to the `base_interface` watchdog |
+| timeout | `0.5` s | twist_mux drops the input after 0.5 s without commands: intended as a second stale-command stop next to the `base_interface` watchdog. **Not effective in the sim (ADR-012, 18 Nov): the base keeps moving after the last command; to be tested on R100-0135** |
 
 `base.cmd_vel_topic` in `sim.yaml` and `real.yaml` points to this input. `config_schema` refuses a
 `cmd_vel_topic` that is a shared input (`<ns>/cmd_vel`) or the twist_mux output
