@@ -74,7 +74,6 @@ ARM_LINK_STOP_CHAIN = ('arm.joint_state_timeout_s', 'base.arm_status_timeout_s')
 ARM_LINK_STOP_BUDGET_S = 1.0
 POSITIVE_GEOMETRY = (  # geometry from the URDF: 0.0 in common.yaml is a TODO VERIFY placeholder
     'splitter.ridgeback_top_height_m',
-    'splitter.front_tip_offset_m',
 )
 # platform/cmd_vel is the twist_mux OUTPUT: publishing there bypasses the mux and the stop logic
 FORBIDDEN_SUFFIXES = {'base.cmd_vel_topic': 'platform/cmd_vel'}

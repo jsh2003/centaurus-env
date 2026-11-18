@@ -9,7 +9,8 @@
 
 ## Context
 
-The task frame (origin on the floor below the Ridgeback front tip at the start pose, fixed at task
+The task frame (origin on the floor below the Ridgeback front tip at the start pose — since ADR-013 the
+rotation centre — fixed at task
 start) is the frame of the operator's `ExecuteTask` target and of the acceptance measurement. The
 SD5.1 skeleton also required `MoveBase.frame_id` to be the task frame name. That could not work:
 

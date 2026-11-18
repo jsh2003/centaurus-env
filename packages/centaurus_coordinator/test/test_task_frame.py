@@ -32,27 +32,26 @@ from centaurus_coordinator.core.task_frame import (fix_task_frame, odom_to_task,
 import pytest
 
 
-def test_origin_is_front_tip_of_start_pose():
+def test_origin_is_the_start_rotation_centre():
     """
-    Put the origin 0.5 m ahead of a base at (1, 2) facing +y, with the base heading.
+    Put the origin at the start pose of base_link (rotation centre), with the base heading.
 
-    Requirement: FR-3, FR-7 (task frame, CLAUDE.md §6).
+    Requirement: FR-3, FR-7 (task frame, ADR-013).
     """
-    frame = fix_task_frame(Pose2D(1.0, 2.0, math.pi / 2), 0.5)
-    assert (frame.origin.x, frame.origin.y) == pytest.approx((1.0, 2.5))
+    frame = fix_task_frame(Pose2D(1.0, 2.0, math.pi / 2))
+    assert (frame.origin.x, frame.origin.y) == pytest.approx((1.0, 2.0))
     assert frame.origin.yaw == pytest.approx(math.pi / 2)
 
 
-def test_start_base_pose_in_task_frame_is_behind_origin():
+def test_start_base_pose_is_the_task_origin():
     """
-    See the start base pose at x = -offset, y = 0, yaw = 0 in the task frame.
+    See the start base pose at (0, 0, 0) in the task frame.
 
-    Requirement: FR-3, FR-7 (task frame, CLAUDE.md §6).
+    Requirement: FR-3, FR-7 (task frame, ADR-013).
     """
     start = Pose2D(3.0, -1.0, 2.5)
-    frame = fix_task_frame(start, 0.5)
-    got = odom_to_task(start, frame)
-    assert (got.x, got.y, got.yaw) == pytest.approx((-0.5, 0.0, 0.0), abs=1e-12)
+    got = odom_to_task(start, fix_task_frame(start))
+    assert (got.x, got.y, got.yaw) == pytest.approx((0.0, 0.0, 0.0), abs=1e-12)
 
 
 def test_round_trip_and_yaw_wrap():
@@ -61,7 +60,7 @@ def test_round_trip_and_yaw_wrap():
 
     Requirement: FR-3, FR-7 (task frame, CLAUDE.md §6).
     """
-    frame = fix_task_frame(Pose2D(0.0, 0.0, 3.0), 0.4)
+    frame = fix_task_frame(Pose2D(0.0, 0.0, 3.0))
     pose = Pose2D(1.0, 1.0, -3.0)
     in_task = odom_to_task(pose, frame)
     assert -math.pi < in_task.yaw <= math.pi
@@ -70,23 +69,23 @@ def test_round_trip_and_yaw_wrap():
     assert math.cos(back.yaw - pose.yaw) == pytest.approx(1.0)
 
 
-def test_negative_offset_raises():
+def test_non_finite_start_pose_raises():
     """
-    Raise ValueError for a negative front-tip offset.
+    Raise ValueError for a NaN start pose instead of fixing a meaningless frame.
 
-    Requirement: FR-3, FR-7 (task frame, CLAUDE.md §6).
-    """
-    with pytest.raises(ValueError):
-        fix_task_frame(Pose2D(0.0, 0.0, 0.0), -0.1)
-
-
-def test_nan_offset_raises_and_minus_pi_wraps_to_pi():
-    """
-    Raise ValueError for a NaN offset; report a heading of exactly -pi as +pi.
-
-    Requirement: FR-3, FR-7 (task frame, CLAUDE.md §6).
+    Requirement: FR-3, FR-7 (task frame, ADR-013).
     """
     with pytest.raises(ValueError):
-        fix_task_frame(Pose2D(0.0, 0.0, 0.0), float('nan'))
-    frame = fix_task_frame(Pose2D(0.0, 0.0, 0.0), 0.0)
+        fix_task_frame(Pose2D(math.nan, 0.0, 0.0))
+
+
+def test_nan_heading_raises_and_minus_pi_wraps_to_pi():
+    """
+    Raise ValueError for a NaN start heading; report a heading of exactly -pi as +pi.
+
+    Requirement: FR-3, FR-7 (task frame, ADR-013).
+    """
+    with pytest.raises(ValueError):
+        fix_task_frame(Pose2D(0.0, 0.0, float('nan')))
+    frame = fix_task_frame(Pose2D(0.0, 0.0, 0.0))
     assert odom_to_task(Pose2D(0.0, 0.0, -math.pi), frame).yaw == math.pi

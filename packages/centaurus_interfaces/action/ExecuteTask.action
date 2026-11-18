@@ -1,9 +1,11 @@
 # ExecuteTask — operator / test script -> task_server (centaurus_coordinator). SD5.1, FR-3, FR-7, FR-8.
 # Server: /centaurus/execute_task (config key centaurus.execute_task_action). Cancel = operator stop (STOP).
-# All coordinates are in the task frame (origin on the floor below the Ridgeback front tip at the start
-# pose, x forward, y left, z up; fixed at task start, CLAUDE.md §6).
+# Convention (ADR-013, 18 Nov): all coordinates are in the task frame = origin on the floor below the
+# Ridgeback ROTATION CENTRE (base_link) at the start pose, x = start heading, y left, z up; fixed at
+# task start. The target point is the centre of the tool flange face (arm.tip_link,
+# arm_0_end_effector_link; no gripper); the tool axis points out of the flange.
 # ---------------------------------------------------------------- Goal
-geometry_msgs/PoseStamped target  # end-effector target in the task frame [m]; header.frame_id = task frame name; orientation: tool axis = local +z of this quaternion (rotation about the tool axis is free and not evaluated, decided 10 Nov)
+geometry_msgs/PoseStamped target  # end-effector target in the task frame [m]; header.frame_id = centaurus.task_frame_id; position = flange centre; orientation: tool axis = local +z of this unit quaternion (rotation about the tool axis is free and not evaluated, decided 10 Nov); a non-unit quaternion is refused
 ---
 # ---------------------------------------------------------------- Result
 bool success                      # true only if all three steps completed and the arm controller confirmed (FR-5, FR-7)

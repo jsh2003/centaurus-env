@@ -37,8 +37,9 @@ starts Nav2/AMCL or connects to the Kinova. **Never run it from CI.**
   merged parameters with `centaurus_coordinator.core.config_schema` and **refuses to start** while a
   required name is empty — so `target:=real` cannot run before the Kinova names were checked with
   `ros2 action list` / `ros2 topic list` on the lab machine.
-- Geometry placeholders `0.0` (`splitter.ridgeback_top_height_m`, `splitter.front_tip_offset_m`) are
-  refused the same way until taken from the URDF.
+- The geometry placeholder `0.0` (`splitter.ridgeback_top_height_m`) is refused the same way until taken
+  from the URDF. (`splitter.front_tip_offset_m` is gone: the task frame origin is the rotation centre,
+  ADR-013.)
 - `arm_interface` refuses every named pose while `named_poses_verified` is false (VR-1).
 - `base.cmd_vel_topic` is the `twist_mux` **input**; `.../platform/cmd_vel` is refused (it bypasses
   the mux and the stop logic).

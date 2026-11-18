@@ -5,7 +5,7 @@
 /**:
   ros__parameters:
     centaurus:
-      task_frame_id: centaurus_task                          # name of the task frame (origin on the floor below the front tip at the start pose); only ExecuteTask targets use it, MoveBase uses the odometry frame (ADR-007); given 9-10 Nov
+      task_frame_id: centaurus_task                          # name of the task frame (origin on the floor below the rotation centre = base_link at the start pose, ADR-013); only ExecuteTask targets use it, MoveBase uses the odometry frame (ADR-007); given 9-10 Nov
       execute_task_action: /centaurus/execute_task           # ExecuteTask action, operator -> task_server; given SD5.1
       task_status_topic: /centaurus/task_status              # TaskStatus topic, 2 Hz; given SD5.1
       reset_service: /centaurus/reset                        # std_srvs/Trigger manual reset after STOP (SR-4); given SD5.1
@@ -55,7 +55,6 @@
       arm_base_x_m: 0.0                                      # arm base x on the plate from the base centre [m]; to confirm (Jean's assembly Assem39, not in the plate drawing; docs/hardware/README.md)
       arm_base_y_m: 0.0                                      # arm base y on the plate from the base centre [m]; to confirm (Jean's assembly Assem39, not in the plate drawing; docs/hardware/README.md)
       ridgeback_top_height_m: 0.0                            # Ridgeback top surface above the floor [m]; TODO VERIFY (0.0 = placeholder, refused). Sim TF 12 Nov: arm on default_mount 0.295 m above chassis_link, robot.yaml says top_link 0.015 m -> 0.28 m open; chassis_link height above floor not measured
-      front_tip_offset_m: 0.0                                # base reference point -> front tip along x [m]; TODO VERIFY from the URDF (0.0 = placeholder, refused)
       reach_m: 0.902                                         # arm reach used by the reachability check [m]; given
       z_min_m: 0.20                                          # lowest target height above the floor [m]; proposal
       z_max_m: 1.10                                          # highest target height above the floor [m]; proposal (reach-consistent with d = 0.5 m)

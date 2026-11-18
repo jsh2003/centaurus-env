@@ -231,6 +231,6 @@ def test_refuses_to_start_with_placeholder_geometry(ros, coordinator_params):
     Requirement: FR-2 (validated target YAML before anything moves).
     """
     params = coordinator_params(unique_prefix())
-    params['splitter']['front_tip_offset_m'] = 0.0
-    with pytest.raises(ValueError, match='front_tip_offset_m'):
+    params['splitter']['ridgeback_top_height_m'] = 0.0
+    with pytest.raises(ValueError, match='ridgeback_top_height_m'):
         TaskServerNode(context=ros.context, parameter_overrides=flatten_parameters(params))

@@ -80,8 +80,8 @@ publish on `platform/cmd_vel` (that is the `twist_mux` output; `config_schema` r
 
 ## 3. Interfaces field by field (`centaurus_interfaces`)
 
-Frames: **task frame** = origin on the floor below the Ridgeback front tip at the start pose, x
-forward, y left, z up, fixed at task start (decided 9–10 Nov). **Arm base frame** = frame
+Frames: **task frame** = origin on the floor below the Ridgeback rotation centre (`base_link`) at the
+start pose, x forward, y left, z up, fixed at task start (ADR-013, 18 Nov; was the front tip). **Arm base frame** = frame
 `arm.base_frame` (sim: `arm_0_base_link`, on `default_mount`). **Odometry frame** = frame of
 `base.odom_topic` (sim: `odom`), reported in `BaseStatus.header.frame_id`. Tool axis = local +z
 of a target quaternion; the rotation about it (joint 7) is free and not evaluated.
@@ -225,7 +225,6 @@ from the launch arguments. Status: given / proposal / to confirm / TODO VERIFY.
 | `splitter.t_mount_m` | 0.025 | m | given (plate thickness, 10 Nov) |
 | `splitter.arm_base_x_m` / `arm_base_y_m` (t) | 0.0 / 0.0 | m | to confirm (Jean's assembly Assem39) |
 | `splitter.ridgeback_top_height_m` | 0.0 placeholder | m | TODO VERIFY (URDF) — refused while 0 |
-| `splitter.front_tip_offset_m` | 0.0 placeholder | m | TODO VERIFY (URDF) — refused while 0 |
 | `splitter.reach_m` / `arm.reach_m` | 0.902 | m | given (Gen3) |
 | `splitter.z_min_m` / `splitter.z_max_m` | 0.20 / 1.10 | m | proposal |
 | `arm.transport_tolerance_rad` | 0.05 | rad | proposal |
@@ -353,7 +352,7 @@ while the flag is not `true`, whatever the prefix (`config_schema.VERIFIED_BY_FL
 - Real: all Kinova names (`arm.*`, check with `ros2 action list` / `ros2 topic list` on the lab
   machine), `base.cmd_frame_id`, the twist_mux input on R100-0135; e-stop behaviour and `twist_mux`
   timeouts on R100-0135.
-- Geometry: `splitter.ridgeback_top_height_m`, `splitter.front_tip_offset_m` (URDF). Sim TF: arm
+- Geometry: `splitter.ridgeback_top_height_m` (URDF). Sim TF: arm
   on `default_mount` 0.295 m above `chassis_link`, `robot.yaml` says `top_link` (0.015 m), 0.28 m
   apart; height of `chassis_link` above the floor not measured. `splitter.arm_base_x_m` /
   `arm_base_y_m` from Jean's assembly (Assem39).
