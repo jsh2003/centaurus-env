@@ -130,6 +130,9 @@ class FakeOdometry(Node):
     def _step(self) -> None:
         """Integrate the body-frame command and publish odometry unless stale."""
         now = time.monotonic()
+        # Stamp and publish while holding the lock, so go_stale() is a barrier: once it has
+        # returned, no new message is stamped or handed to the middleware. Only the delivery of
+        # messages published before it may still be pending.
         with self._lock:
             dt = now - self._last_step
             self._last_step = now
@@ -138,25 +141,23 @@ class FakeOdometry(Node):
             self.x += (vx * cos_y - vy * sin_y) * dt
             self.y += (vx * sin_y + vy * cos_y) * dt
             self.yaw = math.atan2(math.sin(self.yaw + wz * dt), math.cos(self.yaw + wz * dt))
-            x, y, yaw = self.x, self.y, self.yaw
-            stale = self.stale
-        if stale:
-            return
-        msg = Odometry()
-        msg.header.stamp = self.get_clock().now().to_msg()
-        msg.header.frame_id = self.frame_id
-        msg.child_frame_id = self.child_frame_id
-        msg.pose.pose.position.x = x
-        msg.pose.pose.position.y = y
-        msg.pose.pose.orientation.z = math.sin(yaw / 2.0)
-        msg.pose.pose.orientation.w = math.cos(yaw / 2.0)
-        msg.twist.twist.linear.x = vx
-        msg.twist.twist.linear.y = vy
-        msg.twist.twist.angular.z = wz
-        self._pub.publish(msg)
+            if self.stale:
+                return
+            msg = Odometry()
+            msg.header.stamp = self.get_clock().now().to_msg()
+            msg.header.frame_id = self.frame_id
+            msg.child_frame_id = self.child_frame_id
+            msg.pose.pose.position.x = self.x
+            msg.pose.pose.position.y = self.y
+            msg.pose.pose.orientation.z = math.sin(self.yaw / 2.0)
+            msg.pose.pose.orientation.w = math.cos(self.yaw / 2.0)
+            msg.twist.twist.linear.x = vx
+            msg.twist.twist.linear.y = vy
+            msg.twist.twist.angular.z = wz
+            self._pub.publish(msg)
 
     def go_stale(self) -> None:
-        """Stop publishing odometry (simulates a dead EKF / lost driver)."""
+        """Stop publishing odometry (dead EKF / lost driver); nothing is published after return."""
         with self._lock:
             self.stale = True
 
