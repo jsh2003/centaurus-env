@@ -11,8 +11,11 @@ Goal: a target position for the end effector is given once; the system moves the
 transport posture, drives the base, then moves the arm until the end effector reaches the target.
 **Plan A is the target**: it must work in the Digital Twin (Gazebo + RViz) *and* on the physical robot
 with the arm mounted on the platform. Same code for both, selected by one launch argument.
-Specification V1.4 (being drafted) records Plan A, the router and the physical tests; until it is
-signed, V1.3 still lists physical work as conditional.
+Specification V1.4 (draft of 16 Nov, **not signed**) records Plan A, the router and the physical tests:
+`docs/specification/Specification_V1.4_draft.md`. Until it is signed, V1.3 is the baseline and lists physical
+work as conditional. What V1.4 would change in the code (task frame origin at the platform's rotation centre,
+no separate base tolerance in FR-4, SR-3 rotation limit at the extended arm tip, VR-2 tool-axis angles,
+onboard computer controls both robots, M8 on 8 Dec): `docs/specification/README.md`.
 
 Team: Joshua Lartey (software, Digital Twin), Melanie Hof (Ridgeback ROS 2 migration, network,
 sequencer), Jean Gielen (mounting plate), Manuel Rico (safety, verification, docs, PM).
