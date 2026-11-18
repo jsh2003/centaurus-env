@@ -116,6 +116,8 @@ class BaseConfig:
         Watchdog heartbeat timeout [s].
     odom_timeout_s
         Watchdog odometry timeout [s].
+    arm_status_timeout_s
+        Maximum ArmStatus age for the SR-6 interlock [s] (base.arm_status_timeout_s, ADR-008).
     time_limit_factor
         Time-limit factor [-]; the base time limit is computed only in this node.
     time_limit_margin_s
@@ -143,6 +145,7 @@ class BaseConfig:
     control_rate_hz: float
     heartbeat_timeout_s: float
     odom_timeout_s: float
+    arm_status_timeout_s: float
     time_limit_factor: float
     time_limit_margin_s: float
     status_rate_hz: float
@@ -264,8 +267,9 @@ class BaseInterfaceNode(Node):
         """
         # TODO(SD5.3): 1. sample = pose_source.latest(); refuse if there is none ('no base pose
         #              yet') or goal.frame_id != sample.frame_id (reason names both frames,
-        #              ADR-007); refuse if latest ArmStatus is missing or in_transport_posture
-        #              is false (SR-6) — reason names 'transport posture'
+        #              ADR-007); refuse with the reason of core.arm_interlock.check_arm_interlock(
+        #              self._arm_status, now, arm_status_timeout_s) if it is not Ok (missing,
+        #              stale = arm link lost, or not in transport posture; SR-6, SR-5)
         # TODO(SD5.3): 2. watchdog.reset(now); refuse if it does not clear (reason from verdict)
         # TODO(SD5.3): 3. time limit = limits.base_time_limit_s(distance, angle, ...) — the only
         #              place where the base time limit is computed
@@ -279,7 +283,8 @@ class BaseInterfaceNode(Node):
         # TODO(SD5.3): 1. feed watchdog with the PoseSource stamp; verdict = evaluate(now)
         # TODO(SD5.3): 2. verdict.stop -> motion_backend.stop(), abort the active goal with
         #              ', '.join(verdict.reasons)
-        # TODO(SD5.3): 3. arm left transport posture while moving -> stop + abort (SR-6)
+        # TODO(SD5.3): 3. check_arm_interlock(...) not Ok while moving -> motion_backend.stop()
+        #              in this cycle and abort with its reason (SR-6; stale = Kinova link, SR-5)
         # TODO(SD5.3): 4. else update = motion_backend.update(latest pose, now); ARRIVED/FAILED
         #              -> finish the goal; time limit exceeded -> stop + abort with
         #              'time limit <t> s exceeded'
@@ -321,9 +326,9 @@ class BaseInterfaceNode(Node):
             Received message.
 
         """
-        # TODO(SD5.3): 1. store msg and monotonic receive time; stale counts as not in transport
-        #              posture. ADR-008 proposes a limit below status_timeout_s (0.5 s) so a lost
-        #              Kinova link (silent ArmStatus) stops the base within 1 s (SR-5)
+        # TODO(SD5.3): 1. self._arm_status = core.arm_interlock.ArmStatusSample(
+        #              msg.in_transport_posture, monotonic now); the age check happens in
+        #              check_arm_interlock (base.arm_status_timeout_s, ADR-008)
         raise NotImplementedError('SD5.3: BaseInterfaceNode._on_arm_status')
 
     def _on_estop(self, msg: Bool) -> None:

@@ -215,6 +215,7 @@ from the launch arguments. Status: given / proposal / to confirm / TODO VERIFY.
 | `task.status_rate_hz` / `task.heartbeat_rate_hz` | 2.0 / 10.0 | Hz | given / proposal |
 | `task.status_timeout_s` | 1.0 | s | proposal (SR-5) |
 | `base.heartbeat_timeout_s` / `base.odom_timeout_s` | 0.5 / 0.5 | s | proposal (SR-5) |
+| `base.arm_status_timeout_s` | 0.5 | s | proposal (SR-6 interlock; Kinova link loss, SR-5, ADR-008) |
 | `base.k_p_linear` / `base.k_theta` | 0.5 / 0.5 | 1/s | proposal (from sysid) |
 | `base.control_rate_hz` | 20.0 | Hz | proposal |
 | `base.time_limit_factor` / `base.time_limit_margin_s` | 2.0 / 10.0 | – / s | proposal; the base time limit, computed only in `base_interface` |
@@ -230,6 +231,7 @@ from the launch arguments. Status: given / proposal / to confirm / TODO VERIFY.
 | `arm.ik_backend` | moveit | – | proposal; MoveIt gate passed in the sim 17 Nov |
 | `arm.ik_roll_samples` | 8 | – | proposal (gate 17 Nov: 120 of 120 targets) |
 | `arm.ik_timeout_s` | 0.5 | s | proposal |
+| `arm.joint_state_timeout_s` | 0.3 | s | proposal (Kinova link loss: `ArmStatus` silent, SR-5, ADR-008); `config_schema` requires joint-state timeout + `base.arm_status_timeout_s` + 1 / `base.control_rate_hz` < 1 s |
 | `arm.named_poses_verified` | false | – | TODO (VR-1) |
 
 Robot names: see `sim.yaml` (verified 5 Nov) and `real.yaml` (Ridgeback verified 9 Nov; Kinova TODO

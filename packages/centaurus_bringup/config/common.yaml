@@ -33,6 +33,7 @@
       ik_roll_samples: 8                                     # roll angles tried about the free tool axis, >= 1; 8 solved 120/120 sim targets (gate 17 Nov); proposal
       ik_timeout_s: 0.5                                      # MoveIt IK solver timeout per roll angle [s], > 0; KDL answered in <= 0.34 s (gate 17 Nov); proposal
       reach_m: 0.902                                         # Kinova Gen3 reach [m]; given (data sheet)
+      joint_state_timeout_s: 0.3                             # Kinova link check: ArmStatus goes silent when the last complete arm joint state is older [s] (SR-5, ADR-008); proposal, check the real joint-state rate
     base:
       max_linear_speed_mps: 0.1                              # max linear speed, vector norm [m/s] (SR-3); given
       max_angular_speed_radps: 0.1                           # max yaw rate [rad/s] (0.1 m/s at 1 m radius); proposal for SR-2 extension
@@ -43,6 +44,7 @@
       control_rate_hz: 20.0                                  # control and watchdog rate [Hz], >= 10; proposal
       heartbeat_timeout_s: 0.5                               # watchdog: max heartbeat gap [s] (SR-5); proposal
       odom_timeout_s: 0.5                                    # watchdog: max odometry gap [s] (SR-5); proposal
+      arm_status_timeout_s: 0.5                              # SR-6 interlock: ArmStatus older than this = arm link lost, base stops [s]; with arm.joint_state_timeout_s + one control period < 1 s (SR-5, ADR-008); proposal
       time_limit_factor: 2.0                                 # base time limit = factor * (dist / v_max + angle / w_max) + margin, computed only in base_interface; proposal
       time_limit_margin_s: 10.0                              # time-limit margin [s]; proposal
       status_rate_hz: 5.0                                    # BaseStatus rate [Hz]; proposal

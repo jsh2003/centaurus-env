@@ -90,6 +90,8 @@ class ArmConfig:
         ArmStatus rate [Hz].
     named_poses_verified
         arm.named_poses_verified (VR-1 gate).
+    joint_state_timeout_s
+        arm.joint_state_timeout_s [s]: older complete joint state = Kinova link lost (SR-5).
 
     """
 
@@ -103,6 +105,7 @@ class ArmConfig:
     transport_tolerance_rad: float
     status_rate_hz: float
     named_poses_verified: bool
+    joint_state_timeout_s: float
 
 
 class ArmInterfaceNode(Node):
@@ -224,6 +227,8 @@ class ArmInterfaceNode(Node):
             success = false with the refusal or controller error in reason.
 
         """
+        # TODO(SD5.2): 0. refuse with core.link_check.joint_state_problem(...) if it returns a
+        #              reason (no new arm motion over a lost Kinova link, SR-5)
         # TODO(SD5.2): 1. limits.check_move_duration(goal.duration_s, min_move_duration_s) —
         #              Refused -> abort with reason, send NOTHING to the controller (SR-3)
         # TODO(SD5.2): 2. named_pose set -> named_poses.select_pose; else check_joint_count and
@@ -273,6 +278,8 @@ class ArmInterfaceNode(Node):
             The response with success, reason and joint_positions.
 
         """
+        # TODO(SD5.2): 0. refuse with core.link_check.joint_state_problem(...) if it returns a
+        #              reason (the IK seed would be stale, SR-5)
         # TODO(SD5.2): 1. refuse if request.target.header.frame_id != arm.base_frame
         # TODO(SD5.2): 2. build IkRequest (position, tool axis = quaternion z column, seed =
         #              latest joint state)
@@ -301,9 +308,10 @@ class ArmInterfaceNode(Node):
         # TODO(SD5.2): 1. in_transport_posture = transport_check.is_in_transport_posture(latest
         #              joints, transport pose, tolerance); False if no joint state yet or stale
         # TODO(SD5.2): 2. moving = a MoveArm goal is active; last_error = last refusal reason
-        # TODO(SD5.2): 3. Kinova link loss (SR-5, ADR-008): publish nothing while the last complete
-        #              arm joint state is older than arm.joint_state_timeout_s (proposal 0.3 s);
-        #              the silence makes task_server STOP and base_interface stop the base
+        # TODO(SD5.2): 3. Kinova link loss (SR-5, ADR-008): if core.link_check.joint_state_problem(
+        #              last complete receive time, now, joint_state_timeout_s) returns a reason,
+        #              publish NOTHING (log the reason once); the silence makes task_server STOP
+        #              and base_interface stop the base
         raise NotImplementedError('SD5.2: ArmInterfaceNode._publish_status')
 
 

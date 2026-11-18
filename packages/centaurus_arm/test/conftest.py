@@ -82,6 +82,7 @@ def arm_params():
                 'status_rate_hz': 10.0,
                 'ik_backend': 'numeric',
                 'named_poses_verified': poses_verified,
+                'joint_state_timeout_s': 0.3,
                 'named_pose_names': ['transport', 'home'],
                 'named_poses': {'transport': list(TEST_TRANSPORT), 'home': list(TEST_HOME)},
             },

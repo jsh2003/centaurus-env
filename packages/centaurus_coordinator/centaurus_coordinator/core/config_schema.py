@@ -67,6 +67,11 @@ HARD_LIMITS = {  # dotted key -> (comparison, hard value); SR-3
     'base.max_angular_speed_radps': ('<=', 0.1),
     'arm.min_move_duration_s': ('>=', 8.0),
 }
+# SR-5 stop chain for a lost Kinova link (ADR-008): arm_interface goes silent after
+# arm.joint_state_timeout_s, base_interface stops after base.arm_status_timeout_s without
+# ArmStatus, in its next control cycle. The sum must stay below the 1 s of SR-5.
+ARM_LINK_STOP_CHAIN = ('arm.joint_state_timeout_s', 'base.arm_status_timeout_s')
+ARM_LINK_STOP_BUDGET_S = 1.0
 POSITIVE_GEOMETRY = (  # geometry from the URDF: 0.0 in common.yaml is a TODO VERIFY placeholder
     'splitter.ridgeback_top_height_m',
     'splitter.front_tip_offset_m',
@@ -136,6 +141,8 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
                 problems.append(f'{key} = {value} ends in {suffix}: the twist_mux output bypasses '
                                 'the mux and its stop logic (SR-5)')
 
+    problems.extend(_arm_link_stop_chain_problems(params))
+
     for key in POSITIVE_GEOMETRY:
         value = params.get(key)
         if not _is_number(value):
@@ -152,6 +159,41 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
     if problems:
         return Refused('\n'.join(problems))
     return Ok(params)
+
+
+def _arm_link_stop_chain_problems(params: Mapping[str, Any]) -> list[str]:
+    """
+    Check that a lost Kinova link stops the base within ARM_LINK_STOP_BUDGET_S (SR-5, ADR-008).
+
+    Parameters
+    ----------
+    params
+        Flat parameter dict.
+
+    Returns
+    -------
+    list[str]
+        One problem per missing / non-positive value, or one for an exceeded budget.
+
+    """
+    problems = []
+    values = {}
+    for key in ARM_LINK_STOP_CHAIN + ('base.control_rate_hz',):
+        value = params.get(key)
+        if not _is_number(value) or not value > 0.0:  # NaN fails > 0 -> refused
+            problems.append(f'{key} = {value!r} is missing or not > 0 (SR-5 stop chain, ADR-008)')
+        else:
+            values[key] = float(value)
+    if problems:
+        return problems
+    control_period_s = 1.0 / values['base.control_rate_hz']
+    chain_s = sum(values[key] for key in ARM_LINK_STOP_CHAIN) + control_period_s
+    if not chain_s < ARM_LINK_STOP_BUDGET_S:
+        problems.append(
+            f'arm.joint_state_timeout_s + base.arm_status_timeout_s + 1 / base.control_rate_hz = '
+            f'{chain_s:.2f} s, must be < {ARM_LINK_STOP_BUDGET_S:.1f} s: a lost Kinova link would '
+            'not stop the base in time (SR-5, ADR-008)')
+    return problems
 
 
 def _is_number(value: Any) -> bool:
