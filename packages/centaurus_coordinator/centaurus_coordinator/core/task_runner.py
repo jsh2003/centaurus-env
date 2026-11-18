@@ -53,7 +53,8 @@ from dataclasses import dataclass
 import math
 
 from centaurus_coordinator.core import target_splitter, task_frame
-from centaurus_coordinator.core.clients import ArmClient, BaseClient, StepHandle, StepStatus
+from centaurus_coordinator.core.clients import (ArmClient, BaseClient, EndEffectorPose, StepHandle,
+                                                StepStatus)
 from centaurus_coordinator.core.result import Ok, Refused, Result
 from centaurus_coordinator.core.safety_supervisor import SafetyInputs, SafetySupervisor
 from centaurus_coordinator.core.state_machine import (Event, MOVING_STATES, State,
@@ -112,12 +113,12 @@ class TaskSnapshot:
     success
         True only for DONE.
     position_error_m
-        Logged self-estimate of the end-effector error [m] (DONE only). OPEN: always 0.0 for
-        now — the estimate needs the achieved end-effector pose (forward kinematics), which
-        neither ArmStatus nor ArmClient carries yet (SD5.1 architecture §10).
+        Logged self-estimate of the end-effector error [m] (DONE only): achieved pose from the
+        MoveArm result (forward kinematics, arm base frame) moved into the task frame with the
+        MEASURED base stop pose. NaN = no estimate (not DONE, or no pose reported). NOT the
+        acceptance measurement (external, CLAUDE.md §6).
     orientation_error_deg
-        Logged self-estimate of the tool-axis error [deg] (DONE only). OPEN: always 0.0, same
-        reason as position_error_m.
+        Logged self-estimate of the tool-axis angle error [deg] (DONE only); NaN = no estimate.
 
     """
 
@@ -128,8 +129,8 @@ class TaskSnapshot:
     remaining_distance_m: float = 0.0
     finished: bool = False
     success: bool = False
-    position_error_m: float = 0.0
-    orientation_error_deg: float = 0.0
+    position_error_m: float = math.nan
+    orientation_error_deg: float = math.nan
 
 
 class TaskRunner:
@@ -290,7 +291,9 @@ class TaskRunner:
             remaining_distance_m=(self._remaining_m if self.machine.state is State.BASE_MOVE
                                   else 0.0),
             finished=self._finished,
-            success=self._success)
+            success=self._success,
+            position_error_m=self._position_error_m,
+            orientation_error_deg=self._orientation_error_deg)
 
     # ------------------------------------------------------------------ step handlers
 
@@ -344,6 +347,7 @@ class TaskRunner:
         if result.status is StepStatus.SUCCEEDED:
             self._handle = None
             stop_task = task_frame.odom_to_task(result.payload, self._frame)
+            self._stop_task = stop_task
             position, axis = target_splitter.target_in_arm_base_frame(
                 self._target, stop_task, self.splitter)
             self._start_step(self.arm.compute_arm_goal(position, axis))
@@ -382,9 +386,28 @@ class TaskRunner:
             self._step = 'arm: reaching the target'
         elif result.status is StepStatus.SUCCEEDED:
             self._handle = None
+            self._estimate_error(result.payload)
             self._finish(Event.STEP_SUCCEEDED, 'task done', success=True)
         elif self._step_elapsed() >= self.config.arm_step_timeout_s:
             self._arm_step_timeout(self._reach_phase)
+
+    def _estimate_error(self, achieved: EndEffectorPose | None) -> None:
+        """
+        Store the logged end-effector error estimate (position [m], tool axis [deg]).
+
+        Parameters
+        ----------
+        achieved
+            Payload of the reach move: achieved pose in the arm base frame, or None (no
+            estimate; the values stay NaN).
+
+        """
+        if not isinstance(achieved, EndEffectorPose) or self._stop_task is None:
+            return
+        position, axis = target_splitter.arm_base_to_task(
+            achieved.position_m, achieved.tool_axis, self._stop_task, self.splitter)
+        self._position_error_m, self._orientation_error_deg = (
+            target_splitter.end_effector_error(position, axis, self._target))
 
     def _arm_step_timeout(self, step: str) -> None:
         """
@@ -522,3 +545,6 @@ class TaskRunner:
         self._remaining_m = 0.0
         self._finished = False
         self._success = False
+        self._stop_task = None
+        self._position_error_m = math.nan
+        self._orientation_error_deg = math.nan

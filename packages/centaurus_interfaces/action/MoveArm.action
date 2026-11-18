@@ -10,6 +10,7 @@ float64 duration_s                # requested movement duration [s]; must be >= 
 # ---------------------------------------------------------------- Result
 bool success                      # true only after the joint trajectory controller reported success (FR-5)
 string reason                     # reason for refusal/failure, e.g. 'duration 5.0 s < minimum 8.0 s (SR-3)'; empty on success
+geometry_msgs/PoseStamped end_effector_pose  # achieved pose of arm.tip_link from forward kinematics of the measured joints after the controller confirmed (success only); header.frame_id = arm.base_frame; orientation: tool axis = local +z; EMPTY frame_id = not available (FK failed or not configured) — success is unaffected. Used for the logged ExecuteTask error estimate, never for acceptance
 ---
 # ---------------------------------------------------------------- Feedback
 float64 progress                  # fraction of the trajectory time elapsed, 0.0 .. 1.0 [-]

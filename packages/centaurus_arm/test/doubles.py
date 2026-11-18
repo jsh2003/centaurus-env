@@ -36,6 +36,7 @@ from centaurus_arm.core.ik_backend import IkBackend, IkRequest
 from centaurus_arm.core.result import Ok, Refused, Result
 
 DEFAULT_SOLUTION = (0.0, 0.26, 3.14, -2.27, 0.0, 0.96, 1.57)  # arbitrary 7 joint angles [rad]
+DEFAULT_FK_POSE = ((0.5, 0.0, 0.3), (1.0, 0.0, 0.0, 0.0))  # test pose, tool axis -z
 TEST_TRANSPORT = [0.0, -0.35, 3.14, -2.54, 0.0, -0.87, 1.57]  # test values only [rad]
 TEST_HOME = [0.0, 0.26, 3.14, -2.27, 0.0, 0.96, 1.57]  # test values only [rad]
 
@@ -59,6 +60,8 @@ class FakeIkBackend(IkBackend):
         self.solution = solution
         self.reason = reason
         self.requests: list[IkRequest] = []
+        self.fk_pose = DEFAULT_FK_POSE
+        self.fk_requests: list[tuple[float, ...]] = []
         self._queue: deque[Result] = deque()
 
     @property
@@ -107,3 +110,24 @@ class FakeIkBackend(IkBackend):
         if self.solution is None:
             return Refused(self.reason)
         return Ok(tuple(self.solution))
+
+    def end_effector_pose(self, joints) -> Result:
+        """
+        Record the joints and return the scripted pose (fk_pose) or Refused.
+
+        Parameters
+        ----------
+        joints
+            7 joint angles [rad].
+
+        Returns
+        -------
+        Result
+            Ok(fk_pose) with fk_pose = ((x, y, z), (qx, qy, qz, qw)), or Refused if fk_pose is
+            None.
+
+        """
+        self.fk_requests.append(tuple(joints))
+        if self.fk_pose is None:
+            return Refused('scripted FK refusal')
+        return Ok(self.fk_pose)

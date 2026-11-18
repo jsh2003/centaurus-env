@@ -54,6 +54,7 @@ from centaurus_interfaces.action import MoveArm
 from centaurus_interfaces.msg import ArmStatus
 from centaurus_interfaces.srv import ComputeArmGoal
 from centaurus_tests.doubles.harness import declare
+from geometry_msgs.msg import PoseStamped
 import rclpy
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import ReentrantCallbackGroup
@@ -68,7 +69,7 @@ class MockArmServer(Node):
                  arm_status_topic: str | None = None, move_delay_s: float | None = None,
                  move_succeed: bool | None = None, ik_joints: list[float] | None = None,
                  ik_reason: str | None = None, in_transport_posture: bool | None = None,
-                 **node_kwargs) -> None:
+                 end_effector_pose: PoseStamped | None = None, **node_kwargs) -> None:
         """
         Create the mock.
 
@@ -90,6 +91,9 @@ class MockArmServer(Node):
             Reason returned when the IK is refused.
         in_transport_posture
             Initial value of the transport flag.
+        end_effector_pose
+            Pose put into every successful MoveArm result (frame = arm base frame); None leaves
+            it empty (= no pose reported).
         **node_kwargs
             Passed to rclpy Node (e.g. context=...).
 
@@ -107,6 +111,7 @@ class MockArmServer(Node):
         joints = [0.1] * 7 if ik_joints is None else ik_joints
         self.ik_joints = [float(j) for j in joints]
         self.ik_reason = declare(self, 'ik_reason', ik_reason, 'scripted IK refusal')
+        self.end_effector_pose = end_effector_pose
         self._lock = threading.Lock()
         self.in_transport_posture = bool(
             False if in_transport_posture is None else in_transport_posture)
@@ -184,6 +189,8 @@ class MockArmServer(Node):
                 self.in_transport_posture = goal.named_pose == 'transport'
             goal_handle.succeed()
             result.success = True
+            if self.end_effector_pose is not None:
+                result.end_effector_pose = self.end_effector_pose
             return result
         finally:
             with self._lock:

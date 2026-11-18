@@ -39,7 +39,7 @@ from centaurus_tests.doubles.mock_arm_server import MockArmServer
 from centaurus_tests.doubles.mock_base_server import MockBaseServer
 from centaurus_tests.mocks import fake_odometry as mocks_fake_odometry
 from control_msgs.action import FollowJointTrajectory
-from geometry_msgs.msg import TwistStamped
+from geometry_msgs.msg import PoseStamped, TwistStamped
 from nav_msgs.msg import Odometry
 import pytest
 from rclpy.action import ActionClient
@@ -295,6 +295,20 @@ def test_mock_arm_server_move_ik_and_status(ros):
     mock.ik_joints = []
     response = ros.wait_future(ik.call_async(ComputeArmGoal.Request()))
     assert not response.success and response.reason == 'scripted IK refusal'
+    assert result_frame_is_empty(ros, client)
+    pose = PoseStamped()
+    pose.header.frame_id = 'arm_base_test'
+    pose.pose.position.x = 0.5
+    mock.end_effector_pose = pose
+    _, result_future = _send_goal(ros, client, MoveArm.Goal(named_pose='home', duration_s=8.0))
+    reported = ros.wait_future(result_future).result.end_effector_pose
+    assert reported.header.frame_id == 'arm_base_test' and reported.pose.position.x == 0.5
+
+
+def result_frame_is_empty(ros, client) -> bool:
+    """Return True if a move without a scripted pose reports an empty end_effector_pose."""
+    _, result_future = _send_goal(ros, client, MoveArm.Goal(named_pose='home', duration_s=8.0))
+    return ros.wait_future(result_future).result.end_effector_pose.header.frame_id == ''
 
 
 def test_mock_arm_server_records_cancel(ros):

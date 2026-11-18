@@ -29,8 +29,9 @@ Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verif
 import math
 
 from centaurus_coordinator.core.result import Ok, Refused
-from centaurus_coordinator.core.target_splitter import (approach_direction, check_reachability,
-                                                        compute_base_goal, end_effector_error,
+from centaurus_coordinator.core.target_splitter import (approach_direction, arm_base_to_task,
+                                                        check_reachability, compute_base_goal,
+                                                        end_effector_error, SplitterConfig,
                                                         target_in_arm_base_frame, TaskTarget)
 from centaurus_coordinator.core.task_frame import Pose2D
 import pytest
@@ -168,3 +169,20 @@ def test_nan_target_refused(splitter_config):
                                          splitter_config), Refused)
     assert isinstance(compute_base_goal(TaskTarget((nan, 0.0, 0.5), DOWN), START,
                                         splitter_config), Refused)
+
+
+def test_arm_base_to_task_inverts_target_in_arm_base_frame():
+    """
+    Map a pose to the arm base frame and back unchanged, with yaw and an arm offset.
+
+    Requirement: FR-7 (same measured stop pose both ways), logged error estimate (ExecuteTask).
+    """
+    config = SplitterConfig(standoff_m=0.5, arm_base_x_m=0.21, arm_base_y_m=-0.05,
+                            arm_base_height_m=0.40, reach_m=0.902, z_min_m=0.20, z_max_m=1.10)
+    stop = Pose2D(1.3, -0.4, 0.7)
+    axis = (0.6, 0.0, -0.8)
+    target = TaskTarget((2.0, 0.3, 0.5), axis)
+    position_arm, axis_arm = target_in_arm_base_frame(target, stop, config)
+    position, axis_back = arm_base_to_task(position_arm, axis_arm, stop, config)
+    assert position == pytest.approx(target.position_m)
+    assert axis_back == pytest.approx(axis)

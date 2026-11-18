@@ -30,7 +30,7 @@ Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verif
 
 import math
 
-from centaurus_coordinator.core.clients import ArmSnapshot
+from centaurus_coordinator.core.clients import ArmSnapshot, EndEffectorPose
 from centaurus_coordinator.core.safety_supervisor import SafetySupervisor
 from centaurus_coordinator.core.state_machine import State
 from centaurus_coordinator.core.target_splitter import TaskTarget
@@ -382,3 +382,55 @@ def test_base_never_starts_without_the_transport_posture(fake_clock, splitter_co
     final = run_until(runner, lambda s: s.finished, clock=fake_clock)
     assert not final.success and 'SR-6' in final.message
     assert base.calls == []
+
+
+def _done_with_pose(fake_clock, splitter_config, runner_config, pose):
+    """Run a task whose reach move reports pose; the base stops 3 cm short, 4 cm left."""
+    arm = StubArmClient(fake_clock, end_effector_pose=pose)
+    base = StubBaseClient(fake_clock, stop_offset=(-0.03, 0.04, 0.0))
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    assert runner.submit(TARGET).ok
+    return run_until(runner, lambda s: s.finished, clock=fake_clock)
+
+
+def test_error_estimate_zero_when_the_arm_reaches_the_ik_target(fake_clock, splitter_config,
+                                                                runner_config):
+    """
+    Estimate 0 m / 0 deg when FK reports exactly the arm-base-frame target the IK got.
+
+    The IK target is (0.53, -0.04, 0.1) because the base stopped at (1.47, 0.04) (see
+    test_arm_goal_recomputed_from_measured_stop_pose). Requirement: ExecuteTask error estimate.
+    """
+    final = _done_with_pose(fake_clock, splitter_config, runner_config,
+                            EndEffectorPose((0.53, -0.04, 0.1), (0.0, 0.0, -1.0)))
+    assert final.success
+    assert final.position_error_m == pytest.approx(0.0, abs=1e-9)
+    assert final.orientation_error_deg == pytest.approx(0.0, abs=1e-6)
+
+
+def test_error_estimate_reports_offset_and_tilt(fake_clock, splitter_config, runner_config):
+    """Report a 2 cm FK offset and a 5 deg tilt of the tool axis in the task frame."""
+    tilt = math.radians(5.0)
+    final = _done_with_pose(fake_clock, splitter_config, runner_config,
+                            EndEffectorPose((0.55, -0.04, 0.1),
+                                            (math.sin(tilt), 0.0, -math.cos(tilt))))
+    assert final.position_error_m == pytest.approx(0.02)
+    assert final.orientation_error_deg == pytest.approx(5.0)
+
+
+def test_no_estimate_without_reported_pose(fake_clock, splitter_config, runner_config):
+    """Report NaN, not a misleading 0.0, when arm_interface sends no end-effector pose."""
+    final = _done_with_pose(fake_clock, splitter_config, runner_config, None)
+    assert final.success
+    assert math.isnan(final.position_error_m) and math.isnan(final.orientation_error_deg)
+
+
+def test_no_estimate_for_a_failed_task(fake_clock, splitter_config, runner_config):
+    """Report NaN for a task that did not reach DONE."""
+    arm = StubArmClient(fake_clock, ik_joints=None,
+                        end_effector_pose=EndEffectorPose((0.5, 0.0, 0.1), (0.0, 0.0, -1.0)))
+    runner = make_runner(arm, StubBaseClient(fake_clock), splitter_config, runner_config,
+                         fake_clock)
+    runner.submit(TARGET)
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert not final.success and math.isnan(final.position_error_m)

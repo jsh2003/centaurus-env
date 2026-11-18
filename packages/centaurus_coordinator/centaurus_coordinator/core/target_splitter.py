@@ -225,6 +225,39 @@ def target_in_arm_base_frame(target: TaskTarget, measured_base: Pose2D,
     return ((c * dx + s * dy, -s * dx + c * dy, dz), (c * ax + s * ay, -s * ax + c * ay, az))
 
 
+def arm_base_to_task(position_m: tuple[float, float, float], tool_axis: tuple[float, float, float],
+                     measured_base: Pose2D, config: SplitterConfig
+                     ) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+    """
+    Transform a pose from the arm base frame into the task frame (inverse of the function above).
+
+    Parameters
+    ----------
+    position_m
+        Position (x, y, z) [m] in the arm base frame, e.g. the achieved end effector (FK).
+    tool_axis
+        Direction (unit vector) in the arm base frame.
+    measured_base
+        Pose where the base actually stopped, task frame (same pose the arm goal was computed
+        from, FR-7).
+    config
+        Geometry parameters (arm base offset on the plate, arm base height).
+
+    Returns
+    -------
+        (position_m, tool_axis) in the task frame.
+
+    """
+    c, s = math.cos(measured_base.yaw), math.sin(measured_base.yaw)
+    arm_x = measured_base.x + c * config.arm_base_x_m - s * config.arm_base_y_m
+    arm_y = measured_base.y + s * config.arm_base_x_m + c * config.arm_base_y_m
+    px, py, pz = position_m
+    ax, ay, az = tool_axis
+    # Rotation by +yaw (flat floor: z unchanged), then the arm base position.
+    return ((arm_x + c * px - s * py, arm_y + s * px + c * py, pz + config.arm_base_height_m),
+            (c * ax - s * ay, s * ax + c * ay, az))
+
+
 def end_effector_error(achieved_position_m: tuple[float, float, float],
                        achieved_tool_axis: tuple[float, float, float],
                        target: TaskTarget) -> tuple[float, float]:

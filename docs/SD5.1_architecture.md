@@ -99,8 +99,8 @@ never converts.
 | goal | `target` | `geometry_msgs/PoseStamped` | m, task frame | End-effector target; orientation gives the tool axis |
 | result | `success` | bool | – | True only if all three steps completed and the arm controller confirmed (FR-5, FR-7) |
 | result | `reason` | string | – | Refusal / failure reason (FR-3), empty on success |
-| result | `position_error_m` | float64 | m | Self-estimate (odometry + FK), logged; not the acceptance measurement |
-| result | `orientation_error_deg` | float64 | deg | Self-estimate of the tool-axis angle error |
+| result | `position_error_m` | float64 | m | Self-estimate (odometry + FK), logged; not the acceptance measurement; NaN = no estimate |
+| result | `orientation_error_deg` | float64 | deg | Self-estimate of the tool-axis angle error; NaN = no estimate |
 | feedback | `state` | string | – | One of the 8 states (section 4) |
 | feedback | `step` | string | – | Human-readable step text |
 | feedback | `remaining_distance_m` | float64 | m | Remaining base distance during BASE_MOVE |
@@ -114,6 +114,7 @@ never converts.
 | goal | `duration_s` | float64 | s | ≥ 8 s or refused with reason (SR-3) |
 | result | `success` | bool | – | Only after the controller reported success (FR-5) |
 | result | `reason` | string | – | Refusal / controller error |
+| result | `end_effector_pose` | `geometry_msgs/PoseStamped` | m, `arm.base_frame` | Achieved tip pose from FK of the measured joints after success (tool axis = local +z); empty `frame_id` = not available, success unaffected. Feeds the `ExecuteTask` error estimate (added 18 Nov, all owners) |
 | feedback | `progress` | float64 | 0..1 | Elapsed / duration |
 
 ### MoveBase.action (task_server → base_interface)
@@ -359,14 +360,14 @@ while the flag is not `true`, whatever the prefix (`config_schema.VERIFIED_BY_FL
   The SRDF has group states `home` and `zero` that can serve as a starting point.
 - RViz: robot model display (fixed frame `odom` verified in sim).
 - Headless Gazebo on the VM for L3 is not yet verified.
-- **`ExecuteTask` result `position_error_m` / `orientation_error_deg` are always 0.0** (found
-  18 Nov while implementing `task_runner`). The self-estimate needs the achieved end-effector
-  pose from forward kinematics, but neither `ArmStatus` nor `ArmClient` carries it, so
-  `task_runner` cannot compute it. Options: an end-effector pose (in the arm base frame) in
-  `ArmStatus`, or in the `MoveArm` result. Either is an interface change (frozen: PR reviewed by all
-  owners); owners Lartey (arm, FK in `NumericIkBackend.forward_kinematics`) and Hof (coordinator).
-  Until then the logged self-estimate is missing; the acceptance measurement is external anyway
-  (CLAUDE.md §6).
+- **`ExecuteTask` error estimate** (decided 18 Nov, interface change for review by all owners):
+  the `MoveArm` result carries `end_effector_pose` (FK of the measured joints, arm base frame);
+  `task_runner` moves it into the task frame with the measured stop pose
+  (`target_splitter.arm_base_to_task`) and logs position and tool-axis error; NaN without a pose.
+  Not in `ArmStatus`: that message is the SR-6 / SR-5 safety signal of the base and must not depend
+  on a MoveIt FK call at 5 Hz; a live pose for RViz comes from TF. Open: FK in `arm_interface` once
+  the node exists (`IkBackend.end_effector_pose`; MoveIt via `arm.fk_service`, numeric fallback stub),
+  and the two plane angles of VR-2 if Specification V1.4 is signed.
 
 ## 11. File tree
 

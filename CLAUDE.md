@@ -226,7 +226,7 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
 
 | Package | WBS | Content |
 |---|---|---|
-| `centaurus_interfaces` (ament_cmake) | SD5.1 | Actions `ExecuteTask` (goal: target `PoseStamped` in the task frame, tool axis = local +z; feedback: state, step, remaining distance; result: success, reason, estimated position / tool-axis error), `MoveArm` (named pose or 7 joints + duration ≥ 8 s), `MoveBase` (x, y, yaw in the **odometry frame** = `BaseStatus.header.frame_id`; only `task_server` knows the task frame and converts, ADR-007; result carries the **measured** stop pose); service `ComputeArmGoal` (IK in the arm base frame); messages `TaskStatus`, `ArmStatus`, `BaseStatus`, `Heartbeat`. **Build this first** — all mocks and tests depend on it. |
+| `centaurus_interfaces` (ament_cmake) | SD5.1 | Actions `ExecuteTask` (goal: target `PoseStamped` in the task frame, tool axis = local +z; feedback: state, step, remaining distance; result: success, reason, estimated position / tool-axis error), `MoveArm` (named pose or 7 joints + duration ≥ 8 s; result carries the achieved end-effector pose from FK), `MoveBase` (x, y, yaw in the **odometry frame** = `BaseStatus.header.frame_id`; only `task_server` knows the task frame and converts, ADR-007; result carries the **measured** stop pose); service `ComputeArmGoal` (IK in the arm base frame); messages `TaskStatus`, `ArmStatus`, `BaseStatus`, `Heartbeat`. **Build this first** — all mocks and tests depend on it. |
 | `centaurus_arm` | SD5.2 | `arm_interface` node: MoveArm + ComputeArmGoal servers, ArmStatus, FollowJointTrajectory client; joint prefix from config, named poses from YAML (gated by `named_poses_verified`), refuses < 8 s, success only on controller result; transport-posture check; `IkBackend` seam: MoveIt `GetPositionIK` (collision-aware) or numeric fallback if MoveIt is not running by 13 Nov |
 | `centaurus_base` | SD5.3 | `base_interface` node: MoveBase server ("move base to x, y, yaw"); P-controller on the pose from `PoseSource`; success only within 10 cm / 5°; refuses commands above the limits; latching watchdog (zero velocity on cancel, stale odometry, missing heartbeat, e-stop, Wi-Fi loss, shutdown); SR-6 interlock on ArmStatus |
 | `centaurus_coordinator` | SD5.4, SD5.5 | `task_server` node = thin ROS wrapper around the pure-Python `TaskRunner` (state machine + target splitter + task frame + safety supervisor + config validation) behind `ArmClient` / `BaseClient` seams; TaskStatus 2 Hz, Heartbeat 10 Hz, reset service |
@@ -372,10 +372,9 @@ handover Docker image and publish it with a test summary. Headless Gazebo on thi
   Nav2 belongs in `centaurus_bringup` (D4, open).
 - 11 Ridgeback links (e.g. `front_cover_link`, `axle_link`, `imu_1_link`) have no collision geometry —
   matters for MoveIt collision checking (FR-6).
-- **`ExecuteTask` error estimate missing:** `position_error_m` / `orientation_error_deg` in the result are
-  always 0.0, because no interface carries the achieved end-effector pose (forward kinematics) from
-  `arm_interface` to `task_server`. Needs an interface change (end-effector pose in `ArmStatus` or in the
-  `MoveArm` result), reviewed by all owners (Lartey, Hof). Details: `docs/SD5.1_architecture.md` §10.
+- **`ExecuteTask` error estimate:** the `MoveArm` result now carries `end_effector_pose` (FK, arm base
+  frame); `task_server` turns it into `position_error_m` / `orientation_error_deg` (NaN = no estimate).
+  Works end to end once `arm_interface` fills it (FK via `arm.fk_service`). `docs/SD5.1_architecture.md` §10.
 
 ## 9. How to work in this repo
 

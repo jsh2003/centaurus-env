@@ -33,8 +33,9 @@ from centaurus_arm.core.result import Ok, Refused
 from centaurus_arm.core.tool_axis import angle_between_deg, z_axis
 from centaurus_arm.moveit_ik_backend import MoveItIkBackend
 from centaurus_tests.doubles.harness import unique_prefix
+from geometry_msgs.msg import PoseStamped
 from moveit_msgs.msg import MoveItErrorCodes
-from moveit_msgs.srv import GetPositionIK
+from moveit_msgs.srv import GetPositionFK, GetPositionIK
 import pytest
 from rclpy.node import Node
 
@@ -206,3 +207,88 @@ def test_backend_name(ros):
     """Report 'moveit' for logs (FR-6 backend selection)."""
     backend, _ = make(ros, succeed_on=1)
     assert backend.name == 'moveit'
+
+
+class FakeFkServer(Node):
+    """GetPositionFK server returning one scripted pose (or an error code)."""
+
+    def __init__(self, service: str, frame: str = 'arm_0_base_link',
+                 code: int = MoveItErrorCodes.SUCCESS, **kwargs) -> None:
+        """
+        Create the server.
+
+        Parameters
+        ----------
+        service
+            Service name.
+        frame
+            frame_id of the returned pose.
+        code
+            MoveItErrorCodes value to answer with.
+        **kwargs
+            Passed to Node (context).
+
+        """
+        super().__init__('fake_fk_server', **kwargs)
+        self.requests: list[GetPositionFK.Request] = []
+        self._frame = frame
+        self._code = code
+        self.create_service(GetPositionFK, service, self._on_request)
+
+    def _on_request(self, request, response):
+        """Record the request and answer with a pose 0.4 m in front, tool axis -z."""
+        self.requests.append(request)
+        response.error_code.val = self._code
+        if self._code == MoveItErrorCodes.SUCCESS:
+            pose = PoseStamped()
+            pose.header.frame_id = self._frame
+            pose.pose.position.x, pose.pose.position.z = 0.4, 0.3
+            pose.pose.orientation.x, pose.pose.orientation.w = 1.0, 0.0  # msg default w = 1
+            response.pose_stamped = [pose]
+            response.fk_link_names = list(request.fk_link_names)
+        return response
+
+
+def make_fk(ros, frame='arm_0_base_link', code=MoveItErrorCodes.SUCCESS, server=True):
+    """Start the fake FK server (optional) and a backend that uses it; return (backend, fake)."""
+    fk_service = f'{unique_prefix()}/compute_fk'
+    fake = None
+    if server:
+        fake = ros.add(FakeFkServer(fk_service, frame, code, context=ros.context))
+    owner = ros.make_node('arm_interface_fk_stand_in')
+    backend = MoveItIkBackend(owner, f'{unique_prefix()}/compute_ik', 'arm_0',
+                              'arm_0_end_effector_link', 'arm_0_base_link', JOINTS,
+                              timeout_s=0.3, fk_service_name=fk_service)
+    return backend, fake
+
+
+def test_end_effector_pose_from_fk(ros):
+    """Return position and quaternion of the tip in the arm base frame (MoveArm result)."""
+    backend, fake = make_fk(ros)
+    result = backend.end_effector_pose(SOLUTION)
+    assert isinstance(result, Ok)
+    assert result.value == ((0.4, 0.0, 0.3), (1.0, 0.0, 0.0, 0.0))
+    request = fake.requests[0]
+    assert request.header.frame_id == 'arm_0_base_link'
+    assert list(request.fk_link_names) == ['arm_0_end_effector_link']
+    assert list(request.robot_state.joint_state.name) == list(JOINTS)
+    assert tuple(request.robot_state.joint_state.position) == pytest.approx(SOLUTION)
+
+
+@pytest.mark.parametrize('kwargs, words', [
+    ({'frame': 'odom'}, "frame 'odom'"),
+    ({'code': MoveItErrorCodes.INVALID_LINK_NAME}, 'INVALID_LINK_NAME'),
+    ({'server': False}, 'not available'),
+])
+def test_end_effector_pose_refusals(ros, kwargs, words):
+    """Refuse a foreign frame, a MoveIt error and a missing service with the reason."""
+    backend, _ = make_fk(ros, **kwargs)
+    result = backend.end_effector_pose(SOLUTION)
+    assert isinstance(result, Refused) and words in result.reason
+
+
+def test_end_effector_pose_not_configured(ros):
+    """Refuse without a call when arm.fk_service is empty."""
+    backend, _ = make(ros, succeed_on=1)
+    result = backend.end_effector_pose(SOLUTION)
+    assert isinstance(result, Refused) and 'not configured' in result.reason
