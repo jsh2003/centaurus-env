@@ -15,26 +15,20 @@
 """
 L1 TDD tests for centaurus_coordinator.core.config_schema (SD5.1, FR-2, SR-3).
 
-TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
-green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
-and strict=True fails until the owner removes the marker (red -> green -> refactor).
+TDD: written before the implementation (red); the xfail markers were removed once
+validate_config and flatten were implemented (green, 17 Nov 2026).
 
 Called by: pytest (colcon test). Calls: centaurus_coordinator.core.config_schema.
 Units and frames: as in the YAML files (m/s, rad/s, s, m).
-Deliberately NOT done here: no ROS (L1), no implementation (tests only).
+Deliberately NOT done here: no ROS (L1).
 
 Owner role: coordinator / sequencer (Hof) (module under test), reviewed by verification (Rico).
 """
 
 from centaurus_coordinator.core.config_schema import flatten, validate_config
 from centaurus_coordinator.core.result import Ok, Refused
-import pytest
-
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.1: config schema not implemented')
 
 
-@tdd_red
 def test_valid_sim_config_accepted(valid_params):
     """
     Accept a complete sim configuration (e-stop topic may be empty in sim).
@@ -44,7 +38,6 @@ def test_valid_sim_config_accepted(valid_params):
     assert validate_config(valid_params, 'sim') == Ok(valid_params)
 
 
-@tdd_red
 def test_real_refuses_unverified_names(valid_params):
     """
     Refuse target real while names are empty (TODO VERIFY), naming each key.
@@ -59,7 +52,6 @@ def test_real_refuses_unverified_names(valid_params):
     assert 'TODO VERIFY' in result.reason
 
 
-@tdd_red
 def test_empty_joint_prefix_accepted_when_verified(valid_params):
     """
     Accept joint_prefix '' when arm.joint_prefix_verified is true (real Kortex arm, no prefix).
@@ -73,7 +65,6 @@ def test_empty_joint_prefix_accepted_when_verified(valid_params):
     assert validate_config(params, 'real') == Ok(params)
 
 
-@tdd_red
 def test_unverified_joint_prefix_refused_whatever_its_value(valid_params):
     """
     Refuse joint_prefix while the flag is false, missing or not a bool, also when non-empty.
@@ -90,14 +81,12 @@ def test_unverified_joint_prefix_refused_whatever_its_value(valid_params):
         assert isinstance(result, Refused) and 'arm.joint_prefix' in result.reason
 
 
-@tdd_red
 def test_refuses_speed_above_hard_limit(valid_params):
     """Refuse base.max_linear_speed_mps = 0.15 (SR-3)."""
     result = validate_config({**valid_params, 'base.max_linear_speed_mps': 0.15}, 'sim')
     assert isinstance(result, Refused) and 'SR-3' in result.reason
 
 
-@tdd_red
 def test_refuses_short_arm_duration(valid_params):
     """Refuse arm.min_move_duration_s below 8 s (SR-3); exactly 8 s is fine."""
     assert isinstance(validate_config({**valid_params, 'arm.min_move_duration_s': 7.5}, 'sim'),
@@ -105,7 +94,6 @@ def test_refuses_short_arm_duration(valid_params):
     assert validate_config({**valid_params, 'arm.min_move_duration_s': 8.0}, 'sim').ok
 
 
-@tdd_red
 def test_refuses_platform_cmd_vel(valid_params):
     """
     Refuse a cmd_vel topic that bypasses twist_mux (.../platform/cmd_vel).
@@ -117,7 +105,6 @@ def test_refuses_platform_cmd_vel(valid_params):
     assert isinstance(result, Refused) and 'platform/cmd_vel' in result.reason
 
 
-@tdd_red
 def test_refuses_shared_external_cmd_vel(valid_params):
     """
     Refuse the twist_mux input shared with Nav2 (<ns>/cmd_vel); accept <ns>/centaurus/cmd_vel.
@@ -130,7 +117,6 @@ def test_refuses_shared_external_cmd_vel(valid_params):
     assert validate_config(own, 'sim').ok
 
 
-@tdd_red
 def test_refuses_placeholder_geometry(valid_params):
     """
     Refuse 0.0 placeholders for URDF geometry (ridgeback_top_height_m, front_tip_offset_m).
@@ -141,7 +127,6 @@ def test_refuses_placeholder_geometry(valid_params):
     assert isinstance(result, Refused) and 'splitter.front_tip_offset_m' in result.reason
 
 
-@tdd_red
 def test_refuses_unknown_target(valid_params):
     """
     Refuse targets other than sim and real.
@@ -151,7 +136,6 @@ def test_refuses_unknown_target(valid_params):
     assert isinstance(validate_config(valid_params, 'hardware'), Refused)
 
 
-@tdd_red
 def test_lists_every_problem(valid_params):
     """
     Report all problems at once, one per line.
@@ -163,7 +147,6 @@ def test_lists_every_problem(valid_params):
     assert len(result.reason.splitlines()) >= 2
 
 
-@tdd_red
 def test_flatten_nested_yaml():
     """
     Flatten nested YAML sections into dotted keys.
@@ -172,3 +155,17 @@ def test_flatten_nested_yaml():
     """
     assert flatten({'base': {'odom_topic': '/odom', 'limits': {'v': 0.1}}}) == {
         'base.odom_topic': '/odom', 'base.limits.v': 0.1}
+
+
+def test_refuses_nan_bool_and_relative_shared_input(valid_params):
+    """
+    Refuse NaN and bool limits (never silently accepted) and a relative shared cmd_vel input.
+
+    Requirement: SR-3, SR-5 (ADR-006).
+    """
+    nan = validate_config({**valid_params, 'base.max_linear_speed_mps': float('nan')}, 'sim')
+    assert isinstance(nan, Refused) and 'base.max_linear_speed_mps' in nan.reason
+    flag = validate_config({**valid_params, 'arm.min_move_duration_s': True}, 'sim')
+    assert isinstance(flag, Refused) and 'arm.min_move_duration_s' in flag.reason
+    relative = validate_config({**valid_params, 'base.cmd_vel_topic': 'cmd_vel'}, 'sim')
+    assert isinstance(relative, Refused) and 'ADR-006' in relative.reason

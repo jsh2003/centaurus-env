@@ -175,7 +175,7 @@ Status after Test #4 (10, 16 and 17 Nov 2026; summary in `docs/tests/`).
 | 7 | Offboard computer sees robot topics (same domain 0, Fast DDS, network per router plan) | on offboard: `ros2 topic list` | **Done**: Ethernet 10 Nov, router Wi-Fi 17 Nov (56 topics, Test #4.3) |
 | 8 | Network: role of `172.27.161.34` on `br0`, final router plan (Melanie) | — | **Router in use** (§1.1). `172.27.161.34` not seen since 9 Nov. Open: DFS channel, WAN on the school network |
 | 9 | Lidar mounting pose lines up in RViz/Foxglove | visual check | **Done** 10 Nov (room outline OK). Open: distance vs tape |
-| 10 | Kinova action/namespace on real hardware | `ros2 action list` with the Kortex driver from Docker (§4) — **not** `eps_kinova.launch.py` | Standalone arm done 13 Nov (§4). Mounted arm open (ADR-008). Test #4.8 (arm and base on one network) planned 18 Nov |
+| 10 | Kinova action/namespace on real hardware | `ros2 action list` with the Kortex driver from Docker (§4) — **not** `eps_kinova.launch.py` | Standalone arm done 13 Nov (§4). Mounted arm open (ADR-008). Arm and base on one network: former Test #4.8, moved out of Test #4 on 18 Nov to a separate Kinova test (arm owners) |
 
 ---
 
