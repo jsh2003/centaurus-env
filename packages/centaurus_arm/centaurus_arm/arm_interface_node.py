@@ -92,6 +92,8 @@ class ArmConfig:
         arm.named_poses_verified (VR-1 gate).
     joint_state_timeout_s
         arm.joint_state_timeout_s [s]: older complete joint state = Kinova link lost (SR-5).
+    half_turn_margin_rad
+        arm.half_turn_margin_rad [rad]: refuse a near half turn of a continuous joint (ADR-011).
 
     """
 
@@ -106,6 +108,7 @@ class ArmConfig:
     status_rate_hz: float
     named_poses_verified: bool
     joint_state_timeout_s: float
+    half_turn_margin_rad: float
 
 
 class ArmInterfaceNode(Node):
@@ -234,6 +237,11 @@ class ArmInterfaceNode(Node):
         #              Refused -> abort with reason, send NOTHING to the controller (SR-3)
         # TODO(SD5.2): 2. named_pose set -> named_poses.select_pose; else check_joint_count and
         #              check_joint_limits
+        # TODO(SD5.2): 2b. continuous joints (ADR-011): mask = joint_path.continuous_mask(limits);
+        #              refuse with joint_path.half_turn_problem(current, target, mask,
+        #              half_turn_margin_rad); any path check samples joint_path.interpolate(...),
+        #              the path the controller really drives. Send exactly ONE trajectory point
+        #              (the controller wraps only towards the first point)
         # TODO(SD5.2): 3. result = self._send_trajectory(positions, duration_s)
         # TODO(SD5.2): 4. publish feedback progress = elapsed / duration while waiting
         # TODO(SD5.2): 5. on cancel: canceled(); on controller error: abort() with error_string
