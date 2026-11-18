@@ -42,7 +42,8 @@ platform:
         scale_linear_turbo.y: 0.1
         scale_angular.yaw: 0.3        # TODO team choice (no official limit in our guidelines)
         scale_angular_turbo.yaw: 0.3
-      # ADR-012 (accepted 18 Nov, option B; apply after the sim, with ADR-008 step 2). Own twist_mux input for CENTAURUS
+      # ADR-012 (accepted 18 Nov, option B; apply after the sim, with ADR-008 step 2).
+      # Own twist_mux input for CENTAURUS
       # (ADR-006): above 'external' (1), below interactive marker (8), joystick (10), RC (12).
       twist_mux:
         topics.centaurus.topic: centaurus/cmd_vel
