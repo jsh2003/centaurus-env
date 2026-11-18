@@ -26,7 +26,9 @@ Called by: arm_interface_node on every joint state.
 Calls: nothing (pure math).
 
 Units: radians. Angle differences are wrapped to (-pi, pi], so -pi + 0.01 and pi - 0.01 are 0.02
-rad apart (continuous joints of the Gen3).
+rad apart (continuous joints of the Gen3). The wrap is essential: the sim reports continuous joints
+as accumulated angles (J3 = +6.28 for a physical 0, 18 Nov), the Kortex driver wraps to [-pi, pi]
+(ADR-011).
 
 Deliberately NOT done here: no forward kinematics, no clearance computation to the plate (the
     transport pose itself is chosen so that it is clear; FR-6 handles arbitrary poses).

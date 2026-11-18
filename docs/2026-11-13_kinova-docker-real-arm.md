@@ -119,7 +119,8 @@ ros2 launch kortex_bringup gen3.launch.py robot_ip:=192.168.1.10 dof:=7 use_inte
 
 0. J4 must be within ±2.57 rad. If not: driver off (Ctrl+C), check Web App warnings,
    Web App → Actions → Retract (J4 ≈ 214° = −146°), driver on, read `/joint_states` again.
-1. Zero, then Retract, each as **one line**, never Retract directly (J3 ±π issue, finding 4):
+1. Zero, then Retract, each as **one line** (precaution for J3 near ±π, finding 4; ADR-011 shows the
+   controller takes the short way, so the detour can be dropped after the hardware check):
 
 ```bash
 ros2 action send_goal /joint_trajectory_controller/follow_joint_trajectory control_msgs/action/FollowJointTrajectory '{trajectory: {joint_names: [joint_1, joint_2, joint_3, joint_4, joint_5, joint_6, joint_7], points: [{positions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], time_from_start: {sec: 15, nanosec: 0}}]}}'
@@ -161,6 +162,10 @@ from a start state outside the URDF limit was not tested; Gate 3 step 0 avoids t
 
 **4. J3 at the ±π boundary.** J3 read −3.1197 rad; Retract targets +3.1416. Sent directly, Retract may
 turn J3 almost a full revolution. Always Zero first, then Retract.
+*Update 18 Nov (ADR-011):* J3 is a continuous joint and the Jazzy JointTrajectoryController takes the
+short way across ±π (sim test: +3.0 → −3.0 moved 0.28 rad). A direct Retract from −3.12 is expected to
+move J3 by 0.02 rad. The Zero detour stays in this manual procedure until that is confirmed on the
+real arm.
 
 **5. Control-loop overruns under emulation.** At startup up to 8.1 ms per cycle (target < 1 ms);
 in steady state 1.0–1.3 ms about once per second (2 missed cycles), almost all write time to the arm.
@@ -175,7 +180,7 @@ in steady state 1.0–1.3 ms about once per second (2 missed cycles), almost all
 | `Joint 'robotiq_85_left_knuckle_joint' not found in URDF` (real arm only) | Add `use_internal_bus_gripper_comm:=false` |
 | `list_controllers` keeps "waiting for service /controller_manager/..." | Driver failed; the cause is in Terminal 1 |
 | J4 outside ±2.57 rad | Gate 3 step 0 (Web App Retract with the driver off) |
-| J3 near ±3.14 rad | Zero before Retract |
+| J3 near ±3.14 rad | Zero before Retract (precaution until the hardware check of ADR-011) |
 | Empty `root@…:/ws#` prompt, nothing launched | Two lines pasted at once; type the launch command again |
 | "A message was lost!!!" on `topic echo` | QoS notice, harmless |
 | `Goal was rejected` / `arguments are required` | Comma instead of decimal point, or command split over lines |
