@@ -130,7 +130,7 @@ Not reachable from this VM. Ubuntu 24.04, ROS 2 Jazzy, namespace `r100_0135`, `R
 | **Base pose (FR-4)** | `platform/odom/filtered` | `nav_msgs/msg/Odometry` | EKF of wheel odometry + IMU |
 | Raw wheel odometry | `platform/odom` | `nav_msgs/msg/Odometry` | Comparison / system identification |
 | E-stop state | `platform/emergency_stop` | `std_msgs/msg/Bool` | Subscribe **best-effort QoS**; abort task when true |
-| Safety stop | `platform/safety_stop` | `std_msgs/msg/Bool` | Meaning not yet checked |
+| Safety stop | `platform/safety_stop` | `std_msgs/msg/Bool` | `twist_mux` lock (prio 254); source/meaning not yet checked |
 | Controller feedback | `platform_velocity_controller/controller_state` | `control_msgs/msg/MecanumDriveControllerState` | Mecanum drive controller |
 | IMU | `sensors/imu_0/data`, `data_raw` | `sensor_msgs/msg/Imu` | |
 | TF | `tf`, `tf_static` | `tf2_msgs/msg/TFMessage` | **Namespaced** — remap `/tf` → `/r100_0135/tf` |
@@ -141,9 +141,15 @@ Rules for the real base:
 - **Never publish on `platform/cmd_vel`** — it is the `twist_mux` output; publishing there bypasses the mux
   and the stop logic. (The sim's `eps_sim.launch.py` relay does exactly that; do not copy it.)
 - Wait for the full bringup: right after `systemctl start` some topics (`cmd_vel`, Wi-Fi) are missing.
-- Not yet checked on the robot: controller hard velocity limit (A300-style keys may not exist for the
-  mecanum controller), `twist_mux` priorities/timeouts, e-stop topic behaviour, role of 172.27.161.34,
-  which inputs `ekf_node` fuses. Do not rely on any of these until checked.
+- Checked in Test #4 (16–17 Nov, `docs/tests/`): e-stop topic `true` while a chassis button is pressed, reset
+  button needed after release; `twist_mux` inputs `external` = our `cmd_vel` prio 1, PS4 `joy` 10, `rc` 12
+  (timeouts 0.5 s), locks e_stop 255 / safety_stop 254 / bt_quality 253; wheel controller
+  `reference_timeout` **0.1 s** → **publish base commands at ≥ 20 Hz**; controller `max_velocity` 4.0/1.3/1.3,
+  so **0.1 m/s is enforced only by our software**. Robot Wi-Fi power save is off at boot
+  (`config/r100-0135_wifi-powersave-off.service`).
+- Not yet checked on the robot: axis names of the controller limits, `safety_stop` source, which inputs
+  `ekf_node` fuses, whether the controller uses `header.stamp` for command age (Test #4 sent stamp 0;
+  stamping on another computer needs synced clocks). Do not rely on any of these until checked.
 - Sim namespace is `r100_0000`, real is `r100_0135`: every name is a parameter from the target YAML.
 
 ### Kinova Gen3 on hardware (standalone arm verified 13 Nov 2026)
@@ -170,8 +176,11 @@ arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) �
 
 ### Network and compute
 
-- Router plan (Melanie) still open; the robot also has 172.27.161.34 on `br0`. DDS discovery over Wi-Fi
-  via unicast peers or a Fast DDS discovery server. The cloud VM can never reach the lab network.
+- Router installed (17 Nov): MikroTik hAP, LAN 192.168.4.0/24, SSID `CENTAURUS-LAB` (5 GHz), robot Wi-Fi
+  192.168.4.2 (static lease); credentials only in the team access inventory, never in the repo.
+  Default discovery (`ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`) worked between a wired VM and the robot on
+  Wi-Fi; unicast peers or a Fast DDS discovery server stay the fallback. Open: DFS channel 140, WAN on the
+  school network. 172.27.161.34 on `br0` not seen since 9 Nov. The cloud VM can never reach the lab network.
 - **Compute location for the mounted arm is undecided** (lab laptop vs Ridgeback PC; decided after tests on
   CPU load, latency, Wi-Fi-loss behaviour, power). Nodes must therefore not assume where they run: talk only
   via ROS 2 topics/actions/services, no shared files or localhost assumptions.
