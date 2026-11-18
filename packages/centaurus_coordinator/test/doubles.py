@@ -19,7 +19,8 @@ FakeClock: controllable monotonic time (time limits, status ages).
 StubStepHandle: a scripted step; resolves to SUCCEEDED / FAILED after a number of polls, or
     hangs forever (PENDING); records cancel() calls.
 StubArmClient: replaces RosArmClient; scripted move and IK outcomes, scripted ArmStatus snapshot
-    (in_transport_posture follows a successful 'transport' move); records every call.
+    (in_transport_posture follows a successful 'transport' move), scripted achieved end-effector
+    pose in successful move results (end_effector_pose, None = not reported); records every call.
 StubBaseClient: replaces RosBaseClient; scripted outcome and stop offset (measured stop pose =
     goal + offset, to test FR-7), scripted BaseStatus snapshot; records every call.
 
@@ -34,7 +35,8 @@ Units and frames: m, rad; StubBaseClient poses and goals in its odometry frame (
 """
 
 from centaurus_coordinator.core.clients import (ArmClient, ArmSnapshot, BaseClient, BaseSnapshot,
-                                                StepHandle, StepResult, StepStatus)
+                                                EndEffectorPose, StepHandle, StepResult,
+                                                StepStatus)
 from centaurus_coordinator.core.task_frame import Pose2D
 
 HANG = -1  # polls_until_done value: the step never finishes
@@ -145,7 +147,8 @@ class StubArmClient(ArmClient):
 
     def __init__(self, clock: FakeClock, ik_joints: tuple[float, ...] | None = (0.1,) * 7,
                  ik_reason: str = 'scripted IK refusal', move_fails: str = '',
-                 polls_until_done: int = 1) -> None:
+                 polls_until_done: int = 1,
+                 end_effector_pose: EndEffectorPose | None = None) -> None:
         """
         Create the stub.
 
@@ -161,9 +164,12 @@ class StubArmClient(ArmClient):
             Non-empty -> every move fails with this reason.
         polls_until_done
             Polls before a step finishes (HANG = never).
+        end_effector_pose
+            Payload of every successful move (arm base frame); None = no pose reported.
 
         """
         self.clock = clock
+        self.end_effector_pose = end_effector_pose
         self.ik_joints = ik_joints
         self.ik_reason = ik_reason
         self.move_fails = move_fails
@@ -185,7 +191,7 @@ class StubArmClient(ArmClient):
     def _move_result(self) -> StepResult:
         if self.move_fails:
             return StepResult(StepStatus.FAILED, self.move_fails)
-        return StepResult(StepStatus.SUCCEEDED)
+        return StepResult(StepStatus.SUCCEEDED, payload=self.end_effector_pose)
 
     def move_named(self, name: str, duration_s: float) -> StepHandle:
         """

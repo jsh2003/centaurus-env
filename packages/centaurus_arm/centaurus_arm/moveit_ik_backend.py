@@ -46,7 +46,7 @@ from centaurus_arm.core.result import Ok, Refused, Result
 from centaurus_arm.core.tool_axis import quaternion_for_tool_axis, roll_candidates
 from geometry_msgs.msg import PoseStamped
 from moveit_msgs.msg import MoveItErrorCodes, RobotState
-from moveit_msgs.srv import GetPositionIK
+from moveit_msgs.srv import GetPositionFK, GetPositionIK
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.duration import Duration
 from rclpy.node import Node
@@ -79,7 +79,7 @@ class MoveItIkBackend(IkBackend):
 
     def __init__(self, node: Node, service_name: str, group_name: str, tip_link: str,
                  base_frame: str, joint_names: tuple[str, ...], roll_samples: int = 8,
-                 timeout_s: float = 1.0) -> None:
+                 timeout_s: float = 1.0, fk_service_name: str = '') -> None:
         """
         Create the service client.
 
@@ -102,6 +102,9 @@ class MoveItIkBackend(IkBackend):
             Roll angles tried about the tool axis (arm.ik_roll_samples, >= 1).
         timeout_s
             Solver timeout and service wait per roll angle [s] (arm.ik_timeout_s, > 0).
+        fk_service_name
+            GetPositionFK service (arm.fk_service); '' = no end-effector pose (end_effector_pose
+            is then refused; the MoveArm result leaves it empty).
 
         Raises
         ------
@@ -128,6 +131,10 @@ class MoveItIkBackend(IkBackend):
         # own group: solve() blocks in another callback while the response is processed here
         self._client = node.create_client(GetPositionIK, service_name,
                                           callback_group=MutuallyExclusiveCallbackGroup())
+        self._fk_service_name = fk_service_name
+        self._fk_client = (node.create_client(GetPositionFK, fk_service_name,
+                                              callback_group=MutuallyExclusiveCallbackGroup())
+                           if fk_service_name else None)
 
     @property
     def name(self) -> str:
@@ -219,10 +226,52 @@ class MoveItIkBackend(IkBackend):
         ik.pose_stamped = pose
         return msg
 
-    def _call(self, msg: GetPositionIK.Request) -> GetPositionIK.Response | None:
-        """Call the service and wait for the response; None on timeout."""
+    def end_effector_pose(self, joints) -> Result:
+        """
+        Return the pose of tip_link in base_frame for 7 joint angles via MoveIt's GetPositionFK.
+
+        Parameters
+        ----------
+        joints
+            7 measured joint angles [rad], joint order joint_1 .. joint_7.
+
+        Returns
+        -------
+            Ok((position_m, quaternion_xyzw)) or Refused with the reason (not configured, service
+            missing, timeout, MoveIt error code).
+
+        """
+        if self._fk_client is None:
+            return Refused('FK service not configured (arm.fk_service is empty)')
+        if len(joints) != 7:
+            return Refused(f'FK needs 7 joint angles, got {len(joints)}')
+        if not self._fk_client.wait_for_service(timeout_sec=self._timeout_s):
+            return Refused(f'MoveIt FK service {self._fk_service_name} not available')
+        msg = GetPositionFK.Request()
+        msg.header.frame_id = self._base_frame
+        msg.fk_link_names = [self._tip_link]
+        msg.robot_state = RobotState()
+        msg.robot_state.joint_state.name = list(self._joint_names)
+        msg.robot_state.joint_state.position = [float(q) for q in joints]
+        response = self._call(msg, self._fk_client)
+        if response is None:
+            return Refused(f'FK service {self._fk_service_name} gave no answer within '
+                           f'{self._timeout_s + _ROUND_TRIP_MARGIN_S:.1f} s')
+        if response.error_code.val != MoveItErrorCodes.SUCCESS:
+            return Refused(f'FK failed: {error_code_name(response.error_code.val)}')
+        if len(response.pose_stamped) != 1:
+            return Refused(f'FK returned {len(response.pose_stamped)} poses, expected 1')
+        pose = response.pose_stamped[0]
+        if pose.header.frame_id and pose.header.frame_id != self._base_frame:
+            return Refused(f"FK pose in frame '{pose.header.frame_id}', expected "
+                           f"'{self._base_frame}'")
+        p, q = pose.pose.position, pose.pose.orientation
+        return Ok(((p.x, p.y, p.z), (q.x, q.y, q.z, q.w)))
+
+    def _call(self, msg, client=None):
+        """Call the service (IK by default) and wait for the response; None on timeout."""
         done = threading.Event()
-        future = self._client.call_async(msg)
+        future = (client or self._client).call_async(msg)
         future.add_done_callback(lambda _: done.set())
         if not done.wait(self._timeout_s + _ROUND_TRIP_MARGIN_S):
             future.cancel()

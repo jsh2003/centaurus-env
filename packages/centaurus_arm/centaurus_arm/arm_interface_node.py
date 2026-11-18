@@ -136,8 +136,9 @@ class ArmInterfaceNode(Node):
         #              core.named_poses.load_named_poses
         # TODO(SD5.2): 2. if ik_backend is None create it from arm.ik_backend: 'moveit' ->
         #              MoveItIkBackend(self, arm.ik_service, arm.moveit_group, arm.tip_link,
-        #              arm.base_frame, joint_names, arm.ik_roll_samples, arm.ik_timeout_s);
-        #              refuse the start if arm.ik_service is '' (TODO VERIFY)
+        #              arm.base_frame, joint_names, arm.ik_roll_samples, arm.ik_timeout_s,
+        #              fk_service_name=arm.fk_service); refuse the start if arm.ik_service is ''
+        #              (TODO VERIFY); an empty arm.fk_service only disables the reported pose
         # TODO(SD5.2): 3. self._create_interfaces() (action server, service, publisher,
         #              subscription, controller action client) with a ReentrantCallbackGroup
         # TODO(SD5.2): 4. start the ArmStatus timer at status_rate_hz
@@ -236,6 +237,10 @@ class ArmInterfaceNode(Node):
         # TODO(SD5.2): 3. result = self._send_trajectory(positions, duration_s)
         # TODO(SD5.2): 4. publish feedback progress = elapsed / duration while waiting
         # TODO(SD5.2): 5. on cancel: canceled(); on controller error: abort() with error_string
+        # TODO(SD5.2): 6. on success: ik_backend.end_effector_pose(latest measured joints) ->
+        #              result.end_effector_pose (header.frame_id = arm.base_frame, stamp = joint
+        #              state time); on Refused log the reason and leave it empty — success is
+        #              decided by the controller alone (FR-5)
         raise NotImplementedError('SD5.2: ArmInterfaceNode._execute_move_arm')
 
     def _send_trajectory(self, positions: tuple[float, ...], duration_s: float) -> Result:

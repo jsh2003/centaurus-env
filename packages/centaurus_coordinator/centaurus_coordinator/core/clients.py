@@ -62,13 +62,32 @@ class StepResult:
     reason
         Failure/refusal reason from the motion layer; empty otherwise.
     payload
-        Step-specific data: measured stop Pose2D (base move), joint tuple (IK), None.
+        Step-specific data: measured stop Pose2D (base move), joint tuple (IK), achieved
+        EndEffectorPose or None (arm move; None = arm_interface reported no pose).
 
     """
 
     status: StepStatus
     reason: str = ''
     payload: Any = None
+
+
+@dataclass(frozen=True)
+class EndEffectorPose:
+    """
+    Achieved end-effector pose reported with a successful MoveArm (forward kinematics).
+
+    Attributes
+    ----------
+    position_m
+        Position (x, y, z) [m] of arm.tip_link in the ARM BASE frame.
+    tool_axis
+        Tool axis (local +z of the tip), unit vector, arm base frame.
+
+    """
+
+    position_m: tuple[float, float, float]
+    tool_axis: tuple[float, float, float]
 
 
 class StepHandle(ABC):
@@ -161,7 +180,7 @@ class ArmClient(ABC):
         Returns
         -------
         StepHandle
-            Handle of the started MoveArm step.
+            Handle of the started MoveArm step; payload on success = EndEffectorPose or None.
 
         """
 
@@ -180,7 +199,7 @@ class ArmClient(ABC):
         Returns
         -------
         StepHandle
-            Handle of the started MoveArm step.
+            Handle of the started MoveArm step; payload on success = EndEffectorPose or None.
 
         """
 

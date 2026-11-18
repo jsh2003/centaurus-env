@@ -11,6 +11,7 @@
       joint_states_topic: /r100_0000/platform/joint_states   # JointState, arm AND 4 wheel joints on one topic (~16 Hz); verified 12 Nov (topic echo --field name)
       base_frame: arm_0_base_link                            # arm base link frame for IK requests; verified 12 Nov (tf_static, child of default_mount)
       ik_service: /r100_0000/compute_ik                      # MoveIt GetPositionIK; verified 17 Nov with move_group from clearpath_manipulators/moveit.launch.py (docs/2026-11-17_moveit_gate.md)
+      fk_service: /r100_0000/compute_fk                      # MoveIt GetPositionFK (end-effector pose in the MoveArm result); verified 17 Nov with move_group (docs/2026-11-17_moveit_gate.md)
       moveit_group: arm_0                                    # MoveIt planning group (joints arm_0_joint_1..7); verified 12 Nov (~/clearpath/robot.srdf)
       tip_link: arm_0_end_effector_link                      # end-effector link for IK (no gripper, no tool_frame); verified 12 Nov (tf_static)
     base:

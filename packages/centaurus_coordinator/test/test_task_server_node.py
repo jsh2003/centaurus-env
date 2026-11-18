@@ -29,14 +29,17 @@ Units and frames: ExecuteTask targets in the task frame [m]; MoveBase goals in t
 Deliberately NOT done here: no robot, no simulator, no launch files (in-process doubles only).
 """
 
+import math
 import time
 
-from centaurus_coordinator.task_server_node import TaskServerNode
-from centaurus_interfaces.action import ExecuteTask
+from centaurus_coordinator.core.clients import StepStatus
+from centaurus_coordinator.task_server_node import _move_arm_result, TaskServerNode
+from centaurus_interfaces.action import ExecuteTask, MoveArm
 from centaurus_interfaces.msg import TaskStatus
 from centaurus_tests.doubles.harness import flatten_parameters, unique_prefix
 from centaurus_tests.doubles.mock_arm_server import MockArmServer
 from centaurus_tests.doubles.mock_base_server import MockBaseServer
+from geometry_msgs.msg import PoseStamped
 import pytest
 from rclpy.action import ActionClient
 from std_srvs.srv import Trigger
@@ -114,6 +117,57 @@ def test_full_task_runs_steps_in_order(ros, coordinator_params):
     states = [s.state for s in rig.statuses]
     for name in ('ARM_TRANSPORT', 'BASE_MOVE', 'ARM_REACH'):
         assert name in states
+
+
+def test_result_has_no_error_estimate_without_end_effector_pose(ros, coordinator_params):
+    """Report NaN, not 0.0, when arm_interface sends no end_effector_pose (ExecuteTask)."""
+    rig = Rig(ros, coordinator_params)
+    result = ros.wait_future(rig.send(rig.goal()).get_result_async(), 20.0).result
+    assert result.success, result.reason
+    assert math.isnan(result.position_error_m) and math.isnan(result.orientation_error_deg)
+
+
+def test_result_carries_error_estimate_from_end_effector_pose(ros, coordinator_params):
+    """
+    Estimate the end-effector error from the pose in the MoveArm result.
+
+    The arm base frame and the task frame differ by a rigid motion, so the position error equals
+    the distance between the reported pose and the IK target, both in the arm base frame.
+    """
+    rig = Rig(ros, coordinator_params)
+    pose = PoseStamped()
+    pose.header.frame_id = coordinator_params('/x')['arm']['base_frame']
+    pose.pose.position.x, pose.pose.position.y, pose.pose.position.z = 0.4, 0.1, 0.2
+    pose.pose.orientation.w = 1.0  # tool axis = +z of the arm base frame
+    rig.arm.end_effector_pose = pose
+    result = ros.wait_future(rig.send(rig.goal()).get_result_async(), 20.0).result
+    assert result.success, result.reason
+    target = rig.arm.ik_requests[0].target.pose.position
+    expected = math.dist((0.4, 0.1, 0.2), (target.x, target.y, target.z))
+    assert result.position_error_m == pytest.approx(expected, abs=1e-6)
+    assert math.isfinite(result.orientation_error_deg)
+
+
+@pytest.mark.parametrize('frame, w', [('', 1.0), ('other_frame', 1.0), ('arm_0_base_link', 0.0)])
+def test_unusable_end_effector_pose_gives_no_estimate(frame, w):
+    """Ignore a pose with an empty or foreign frame or a zero quaternion; success stays true."""
+    result = MoveArm.Result(success=True)
+    result.end_effector_pose.header.frame_id = frame
+    result.end_effector_pose.pose.orientation.w = w
+    step = _move_arm_result(result, 'arm_0_base_link')
+    assert step.status is StepStatus.SUCCEEDED and step.payload is None
+
+
+def test_valid_end_effector_pose_becomes_payload():
+    """Turn a valid pose into an EndEffectorPose with the tool axis = local +z."""
+    result = MoveArm.Result(success=True)
+    result.end_effector_pose.header.frame_id = 'arm_0_base_link'
+    result.end_effector_pose.pose.position.x = 0.5
+    q = result.end_effector_pose.pose.orientation
+    q.x, q.w = 1.0, 0.0  # half turn about x: tool axis -z (msg default is w = 1)
+    step = _move_arm_result(result, 'arm_0_base_link')
+    assert step.payload.position_m == (0.5, 0.0, 0.0)
+    assert step.payload.tool_axis == pytest.approx((0.0, 0.0, -1.0))
 
 
 def test_cancel_stops_both_robots_within_1s(ros, coordinator_params):

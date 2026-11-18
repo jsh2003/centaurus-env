@@ -62,7 +62,8 @@ import threading
 import time
 
 from centaurus_coordinator.core.clients import (ArmClient, ArmSnapshot, BaseClient, BaseSnapshot,
-                                                StepHandle, StepResult, StepStatus)
+                                                EndEffectorPose, StepHandle, StepResult,
+                                                StepStatus)
 from centaurus_coordinator.core.config_schema import validate_config
 from centaurus_coordinator.core.safety_supervisor import SafetySupervisor
 from centaurus_coordinator.core.state_machine import State
@@ -85,7 +86,7 @@ from std_srvs.srv import Trigger
 TICK_RATE_HZ = 20.0  # runner tick; the runner itself never blocks
 FEEDBACK_PERIOD_S = 0.2  # ExecuteTask feedback period while a task runs
 SERVER_WAIT_S = 5.0  # a motion-layer server that is not discovered within this -> step FAILED
-UNIT_QUATERNION_TOLERANCE = 1e-3  # allowed | |q| - 1 | of the ExecuteTask target orientation
+UNIT_QUATERNION_TOLERANCE = 1e-3  # allowed | |q| - 1 | of the ExecuteTask target / MoveArm pose
 
 # Parameters of task_server: (dotted name, kind). Names have no defaults (CLAUDE.md §2): a missing
 # or empty name is reported by config_schema.validate_config and the node refuses to start.
@@ -279,7 +280,7 @@ class _ServiceStep(StepHandle):
             self._cancelled = True
 
 
-def _move_arm_result(result: MoveArm.Result) -> StepResult:
+def _move_arm_result(result: MoveArm.Result, arm_base_frame: str) -> StepResult:
     """
     Map a MoveArm result to a StepResult (success only on the controller's confirmation, FR-5).
 
@@ -287,16 +288,28 @@ def _move_arm_result(result: MoveArm.Result) -> StepResult:
     ----------
     result
         MoveArm.Result.
+    arm_base_frame
+        arm.base_frame; an end_effector_pose in any other frame is ignored (no estimate).
 
     Returns
     -------
     StepResult
-        SUCCEEDED or FAILED with the reason of arm_interface.
+        SUCCEEDED with payload EndEffectorPose (arm base frame) or None, or FAILED with the
+        reason of arm_interface.
 
     """
-    if result.success:
+    if not result.success:
+        return StepResult(StepStatus.FAILED, result.reason or 'MoveArm failed without a reason')
+    pose = result.end_effector_pose
+    if not pose.header.frame_id or pose.header.frame_id != arm_base_frame:
+        return StepResult(StepStatus.SUCCEEDED)  # no estimate; success is unaffected
+    p, q = pose.pose.position, pose.pose.orientation
+    norm = math.sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w)
+    if not abs(norm - 1.0) <= UNIT_QUATERNION_TOLERANCE:  # also refuses NaN and (0, 0, 0, 0)
         return StepResult(StepStatus.SUCCEEDED)
-    return StepResult(StepStatus.FAILED, result.reason or 'MoveArm failed without a reason')
+    axis = tool_axis_from_quaternion(q.x / norm, q.y / norm, q.z / norm, q.w / norm)
+    return StepResult(StepStatus.SUCCEEDED,
+                      payload=EndEffectorPose((p.x, p.y, p.z), axis))
 
 
 def _move_base_result(result: MoveBase.Result) -> StepResult:
@@ -454,7 +467,8 @@ class RosArmClient(ArmClient):
         goal = MoveArm.Goal()
         goal.named_pose = name
         goal.duration_s = float(duration_s)
-        return _ActionStep(self._move, goal, _move_arm_result, 'MoveArm')
+        return _ActionStep(self._move, goal,
+                           lambda r: _move_arm_result(r, self._arm_base_frame), 'MoveArm')
 
     def move_joints(self, joints: tuple[float, ...], duration_s: float) -> StepHandle:
         """
@@ -477,7 +491,8 @@ class RosArmClient(ArmClient):
         goal.named_pose = ''
         goal.joint_positions = [float(j) for j in joints]
         goal.duration_s = float(duration_s)
-        return _ActionStep(self._move, goal, _move_arm_result, 'MoveArm')
+        return _ActionStep(self._move, goal,
+                           lambda r: _move_arm_result(r, self._arm_base_frame), 'MoveArm')
 
     def compute_arm_goal(self, position_m: tuple[float, float, float],
                          tool_axis: tuple[float, float, float]) -> StepHandle:

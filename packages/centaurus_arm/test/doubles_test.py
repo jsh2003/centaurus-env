@@ -26,7 +26,7 @@ Deliberately NOT done here: no ROS (L1), no implementation (tests only).
 
 from centaurus_arm.core.ik_backend import IkBackend, IkRequest, NumericIkBackend
 from centaurus_arm.core.result import Ok, Refused
-from doubles import DEFAULT_SOLUTION, FakeIkBackend
+from doubles import DEFAULT_FK_POSE, DEFAULT_SOLUTION, FakeIkBackend
 import pytest
 
 REQUEST = IkRequest(position_m=(0.4, 0.0, 0.3), tool_axis=(0.0, 0.0, -1.0))
@@ -97,3 +97,12 @@ def test_result_types_expose_ok_flag():
     """
     assert Ok(3).ok and Ok(3).value == 3
     assert not Refused('x').ok and Refused('x').reason == 'x'
+
+
+def test_fake_ik_scripted_end_effector_pose():
+    """Return the scripted FK pose, record the joints, and refuse when no pose is scripted."""
+    fake = FakeIkBackend()
+    assert fake.end_effector_pose(DEFAULT_SOLUTION).value == DEFAULT_FK_POSE
+    assert fake.fk_requests == [DEFAULT_SOLUTION]
+    fake.fk_pose = None
+    assert not fake.end_effector_pose(DEFAULT_SOLUTION).ok

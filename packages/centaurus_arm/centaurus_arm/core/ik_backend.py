@@ -95,6 +95,26 @@ class IkBackend(ABC):
 
         """
 
+    @abstractmethod
+    def end_effector_pose(self, joints: Sequence[float]) -> Result:
+        """
+        Return the pose of the tip link for 7 joint angles (forward kinematics).
+
+        arm_interface reports it in the MoveArm result after the controller confirmed a move, for
+        the logged ExecuteTask error estimate (never for acceptance, CLAUDE.md §6).
+
+        Parameters
+        ----------
+        joints
+            7 measured joint angles [rad], joint order joint_1 .. joint_7.
+
+        Returns
+        -------
+            Ok((position_m, quaternion_xyzw)) in the arm base frame, tool axis = local +z of the
+            quaternion; or Refused(reason) if the pose cannot be computed.
+
+        """
+
 
 class NumericIkBackend(IkBackend):
     """Numeric IK fallback for the Kinova Gen3 7-DOF (no collision model, FR-6 not covered)."""
@@ -161,6 +181,25 @@ class NumericIkBackend(IkBackend):
         #              refuse after max_iterations ('IK did not converge')
         # TODO(SD5.2): 6. check limits.check_joint_limits and return its result
         raise NotImplementedError('SD5.2: NumericIkBackend.solve')
+
+    def end_effector_pose(self, joints: Sequence[float]) -> Result:
+        """
+        Return the tip pose (position, quaternion) from the numeric forward kinematics.
+
+        Parameters
+        ----------
+        joints
+            7 joint angles [rad].
+
+        Returns
+        -------
+            Ok((position_m, quaternion_xyzw)) in the arm base frame, or Refused(reason).
+
+        """
+        # TODO(SD5.2): 1. Refused naming the count if len(joints) != 7
+        # TODO(SD5.2): 2. same chain as forward_kinematics; convert the final rotation matrix to a
+        #              unit quaternion (x, y, z, w); return Ok((translation, quaternion))
+        raise NotImplementedError('SD5.2: NumericIkBackend.end_effector_pose')
 
     def forward_kinematics(self, joints: Sequence[float]) -> tuple[tuple[float, float, float],
                                                                    tuple[float, float, float]]:

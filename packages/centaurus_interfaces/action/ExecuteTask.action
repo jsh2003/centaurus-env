@@ -8,8 +8,8 @@ geometry_msgs/PoseStamped target  # end-effector target in the task frame [m]; h
 # ---------------------------------------------------------------- Result
 bool success                      # true only if all three steps completed and the arm controller confirmed (FR-5, FR-7)
 string reason                     # human-readable reason on failure/refusal, e.g. 'target out of reach: radius 1.10 m > 0.90 m' (FR-3); empty on success
-float64 position_error_m          # estimated end-effector position error [m] from odometry + forward kinematics (logged, NOT the acceptance measurement)
-float64 orientation_error_deg     # estimated angle between achieved and target tool axis [deg] from forward kinematics
+float64 position_error_m          # estimated end-effector position error [m] from odometry + forward kinematics (logged, NOT the acceptance measurement); NaN = no estimate (task not DONE, or MoveArm reported no end_effector_pose)
+float64 orientation_error_deg     # estimated angle between achieved and target tool axis [deg] from forward kinematics; NaN = no estimate
 ---
 # ---------------------------------------------------------------- Feedback (published with the status, >= 1 Hz)
 string state                      # current state: IDLE|VALIDATE|ARM_TRANSPORT|BASE_MOVE|ARM_REACH|DONE|FAILED|STOP
