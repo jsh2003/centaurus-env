@@ -39,9 +39,13 @@ Deliberately NOT done here: no IK (centaurus_arm), no collision check (MoveIt, F
 """
 
 from dataclasses import dataclass
+import math
 
-from centaurus_coordinator.core.result import Result
+from centaurus_coordinator.core.result import Ok, Refused, Result
 from centaurus_coordinator.core.task_frame import Pose2D
+
+UNIT_TOLERANCE = 1e-6  # allowed | |tool_axis| - 1 |
+MIN_APPROACH_DISTANCE_M = 1e-6  # below this the approach direction is undefined
 
 
 @dataclass(frozen=True)
@@ -114,11 +118,19 @@ def check_reachability(target: TaskTarget, config: SplitterConfig) -> Result:
         0.90 m (FR-3)'. Bounds are inclusive. A tool axis that is not a unit vector is refused too.
 
     """
-    # TODO(SD5.4): 1. refuse non-unit tool axis (|norm - 1| > 1e-6)
-    # TODO(SD5.4): 2. refuse z outside [z_min_m, z_max_m]
-    # TODO(SD5.4): 3. r = hypot(standoff_m, z - arm_base_height_m); refuse r > reach_m
-    # TODO(SD5.4): 4. return Ok(target)
-    raise NotImplementedError('SD5.4: check_reachability')
+    # Comparisons are written as "not <allowed>" so that NaN is always refused.
+    norm = math.hypot(*target.tool_axis)
+    if not abs(norm - 1.0) <= UNIT_TOLERANCE:
+        return Refused(f'tool axis length {norm:.3f} is not a unit vector (FR-3)')
+    z = target.position_m[2]
+    if not config.z_min_m <= z <= config.z_max_m:
+        return Refused(f'target height {z:.2f} m outside the band '
+                       f'{config.z_min_m:.2f} .. {config.z_max_m:.2f} m (FR-3)')
+    distance = math.hypot(config.standoff_m, z - config.arm_base_height_m)
+    if not distance <= config.reach_m:
+        return Refused(f'distance from arm base {distance:.2f} m > reach '
+                       f'{config.reach_m:.2f} m (FR-3)')
+    return Ok(target)
 
 
 def approach_direction(start: Pose2D, target: TaskTarget) -> Result:
@@ -138,9 +150,13 @@ def approach_direction(start: Pose2D, target: TaskTarget) -> Result:
         horizontal distance is < 1e-6 m (direction undefined).
 
     """
-    # TODO(SD5.4): 1. dx, dy = target.x - start.x, target.y - start.y; n = hypot
-    # TODO(SD5.4): 2. refuse n < 1e-6; return Ok((dx / n, dy / n))
-    raise NotImplementedError('SD5.4: approach_direction')
+    dx = target.position_m[0] - start.x
+    dy = target.position_m[1] - start.y
+    n = math.hypot(dx, dy)
+    if not n >= MIN_APPROACH_DISTANCE_M:
+        return Refused('target directly above the base start position: approach direction '
+                       'undefined (FR-3)')
+    return Ok((dx / n, dy / n))
 
 
 def compute_base_goal(target: TaskTarget, start: Pose2D, config: SplitterConfig) -> Result:
@@ -162,11 +178,19 @@ def compute_base_goal(target: TaskTarget, start: Pose2D, config: SplitterConfig)
         check_reachability / approach_direction.
 
     """
-    # TODO(SD5.4): 1. result = check_reachability(...); return it if refused
-    # TODO(SD5.4): 2. u = approach_direction(...); theta = atan2(u_y, u_x)
-    # TODO(SD5.4): 3. t = (arm_base_x_m, arm_base_y_m) rotated by theta
-    # TODO(SD5.4): 4. return Ok(Pose2D(p_T,x - d u_x - t_x, p_T,y - d u_y - t_y, theta))
-    raise NotImplementedError('SD5.4: compute_base_goal')
+    reachable = check_reachability(target, config)
+    if not reachable.ok:
+        return reachable
+    direction = approach_direction(start, target)
+    if not direction.ok:
+        return direction
+    ux, uy = direction.value
+    theta = math.atan2(uy, ux)
+    c, s = math.cos(theta), math.sin(theta)
+    tx = c * config.arm_base_x_m - s * config.arm_base_y_m
+    ty = s * config.arm_base_x_m + c * config.arm_base_y_m
+    px, py = target.position_m[0], target.position_m[1]
+    return Ok(Pose2D(px - config.standoff_m * ux - tx, py - config.standoff_m * uy - ty, theta))
 
 
 def target_in_arm_base_frame(target: TaskTarget, measured_base: Pose2D,
@@ -190,11 +214,15 @@ def target_in_arm_base_frame(target: TaskTarget, measured_base: Pose2D,
         (position_m, tool_axis) in the arm base frame.
 
     """
-    # TODO(SD5.4): 1. arm base position in task frame = measured_base.xy + R(yaw) * t,
-    #              z = arm_base_height_m
-    # TODO(SD5.4): 2. delta = p_T - arm_base; rotate delta.xy and the tool axis xy by -yaw
-    # TODO(SD5.4): 3. return ((dx', dy', dz), (ax', ay', az))
-    raise NotImplementedError('SD5.4: target_in_arm_base_frame')
+    c, s = math.cos(measured_base.yaw), math.sin(measured_base.yaw)
+    arm_x = measured_base.x + c * config.arm_base_x_m - s * config.arm_base_y_m
+    arm_y = measured_base.y + s * config.arm_base_x_m + c * config.arm_base_y_m
+    dx = target.position_m[0] - arm_x
+    dy = target.position_m[1] - arm_y
+    dz = target.position_m[2] - config.arm_base_height_m
+    ax, ay, az = target.tool_axis
+    # Rotation by -yaw (the arm base frame has the heading of the base; flat floor: z unchanged).
+    return ((c * dx + s * dy, -s * dx + c * dy, dz), (c * ax + s * ay, -s * ax + c * ay, az))
 
 
 def end_effector_error(achieved_position_m: tuple[float, float, float],
@@ -218,6 +246,7 @@ def end_effector_error(achieved_position_m: tuple[float, float, float],
         This is NOT the acceptance measurement (external, CLAUDE.md §6).
 
     """
-    # TODO(SD5.4): 1. math.dist(achieved, target.position_m)
-    # TODO(SD5.4): 2. degrees(acos(clamp(dot(achieved_axis, target.tool_axis), -1, 1)))
-    raise NotImplementedError('SD5.4: end_effector_error')
+    position_error = math.dist(achieved_position_m, target.position_m)
+    dot = sum(a * b for a, b in zip(achieved_tool_axis, target.tool_axis))
+    angle_error = math.degrees(math.acos(max(-1.0, min(1.0, dot))))
+    return position_error, angle_error
