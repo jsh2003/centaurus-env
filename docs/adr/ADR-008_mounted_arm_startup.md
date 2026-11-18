@@ -83,6 +83,33 @@ Wi-Fi, so it does not notice that the operator laptop is gone. Options, to decid
 
 Either way: losing the operator link stops the base within 1 s and starts no new arm motion.
 
+**Comparison (Hof, 18 Nov; proposal, to discuss with Lartey):**
+
+| | 1. `platform/wifi_connected` | 2. Operator heartbeat |
+|---|---|---|
+| What it measures | the Ridgeback's Wi-Fi association with the access point (robot ↔ router) | messages from the operator laptop actually arriving on the robot (laptop → Wi-Fi → router → DDS → robot) |
+| Laptop crashes, laptop Wi-Fi drops, router ↔ laptop lost, DDS discovery fails | **not detected** (stays true) | detected |
+| Interface change | none (`base.wifi_topic` is already in `real.yaml`) | new topic name in `common.yaml` (proposal `/centaurus/operator_heartbeat`), existing `Heartbeat` message type; PR reviewed by all owners |
+| Digital Twin / L2 tests (VR-1, FR-2) | not available in sim (`wifi_topic: ''`) | same in sim and on the robot; test double possible |
+| Behaviour known | no: rate, switching time and late appearance after bringup not checked | defined by us (rate, QoS best effort, timeout) |
+| Clock dependency | none | none: `task_server` measures the age with its own receive time, like `ArmStatus` / `BaseStatus` |
+| Operational cost | none | a small operator node must run on the laptop; without it nothing moves (fail-safe) |
+| Main risk | silent miss of a lost operator link | false stops on Wi-Fi jitter if the timeout is too tight |
+
+**Proposal:** option 2 as the primary SR-5 input; option 1 at most as an additional signal once its
+behaviour was checked on R100-0135, never as the only one.
+
+- `task_server` watches the operator heartbeat; loss → `SAFETY_STOP` → `STOP`, both robots
+  cancelled, manual reset (SR-4). No task is accepted while it is missing.
+- `base_interface` keeps its own watchdog on the `task_server` heartbeat, so the base also stops if
+  `task_server` itself fails.
+- Code impact: one field in `SafetyInputs` (operator heartbeat age), one rule in
+  `SafetySupervisor._link_problems`, one parameter (operator heartbeat timeout), an operator node
+  for the laptop, a test double.
+- Timeout: detection plus cancel must stay below 1 s (SR-5). Starting value about 0.5 s at 10 Hz
+  (about 5 missed messages); fixed only after the Wi-Fi round trip and loss measurement of step 4
+  (T4.2.e).
+
 ## Plan
 
 Owners follow CLAUDE.md §3. Every hardware step happens in the lab under `docs/SAFETY.md`, with a
@@ -149,7 +176,7 @@ recommendation for the next team.
 
 ## Open points
 
-- SR-5 connection-loss input (step 1).
+- SR-5 connection-loss input (step 1): proposal option 2, operator heartbeat (see comparison above).
 - Ethernet for the arm: the Ridgeback PC has a Netgear switch on the robot network (presumably on
   `enp1s0`, part of `br0`; SD4.2). Still to check: which devices hang on it (LiDAR?) and a free port.
 - Supervisor approval of the Kinova IP change (step 4).
