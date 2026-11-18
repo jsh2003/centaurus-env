@@ -14,6 +14,23 @@ system:
 
 platform:
   type: r100
+  extras:
+    ros_parameters:
+      # PROPOSAL ADR-012 (not applied anywhere yet). Own twist_mux input for CENTAURUS (ADR-006):
+      # above Nav2's 'external' (1), below the interactive marker (8), joystick (10) and RC (12).
+      twist_mux:
+        topics.centaurus.topic: centaurus/cmd_vel
+        topics.centaurus.timeout: 0.5
+        topics.centaurus.priority: 5
+      # PROPOSAL ADR-012: hard velocity limit in the wheel controller as a second layer behind
+      # base_interface (which refuses > 0.1 m/s with a reason). Per axis, so diagonal up to 0.141 m/s.
+      platform_velocity_controller:
+        linear.x.max_velocity: 0.1
+        linear.x.min_velocity: -0.1
+        linear.y.max_velocity: 0.1
+        linear.y.min_velocity: -0.1
+        angular.z.max_velocity: 0.1
+        angular.z.min_velocity: -0.1
 
 sensors:
 

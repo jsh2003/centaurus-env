@@ -1,6 +1,7 @@
 # ADR-006 — Own twist_mux input for CENTAURUS
 
-- **Status:** accepted (12 Nov 2026, Lartey). Implementation in the Clearpath configuration is still open.
+- **Status:** accepted (12 Nov 2026, Lartey). Implementation in the Clearpath configuration is still open;
+  proposed in ADR-012 (`platform.extras.ros_parameters.twist_mux`, checked with the generator 18 Nov).
 - **Requirements:** SR-5 (stop within 1 s, stop chain intact), FR-8 (cancel stops the base), FR-4.
 - **Evidence:** `docs/2026-11-12_sim_checks.md`, section 1.
 

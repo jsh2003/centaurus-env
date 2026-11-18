@@ -42,12 +42,23 @@ platform:
         scale_linear_turbo.y: 0.1
         scale_angular.yaw: 0.3        # TODO team choice (no official limit in our guidelines)
         scale_angular_turbo.yaw: 0.3
-      # OPTIONAL hard limit for ALL velocity commands (not only the joystick), same pattern as
-      # Clearpath's A300 example. TODO after install confirm the controller name on the R100
-      # with "ros2 node list" before enabling.
-      # platform_velocity_controller:
-      #   linear.x.max_velocity: 0.1
-      #   linear.y.max_velocity: 0.1
+      # PROPOSAL ADR-012 (not applied on the robot yet). Own twist_mux input for CENTAURUS
+      # (ADR-006): above 'external' (1), below interactive marker (8), joystick (10), RC (12).
+      twist_mux:
+        topics.centaurus.topic: centaurus/cmd_vel
+        topics.centaurus.timeout: 0.5
+        topics.centaurus.priority: 5
+      # PROPOSAL ADR-012: hard limit for ALL velocity commands (ours, joystick, RC, marker).
+      # Controller name and axis names checked: platform_velocity_controller (Test #4, 17 Nov),
+      # mecanum controller keys linear.x/linear.y/angular.z (ros2_controllers 4.42, sim 18 Nov).
+      # Per axis: diagonal up to 0.141 m/s; our software keeps the 0.1 m/s norm (SR-3).
+      platform_velocity_controller:
+        linear.x.max_velocity: 0.1
+        linear.x.min_velocity: -0.1
+        linear.y.max_velocity: 0.1
+        linear.y.min_velocity: -0.1
+        angular.z.max_velocity: 0.1
+        angular.z.min_velocity: -0.1
 
 sensors:
   # The IMU is built into the platform (published by ridgeback_node today),
