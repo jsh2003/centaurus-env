@@ -36,9 +36,10 @@ Deliberately NOT done here: no ROS parameter access (the node passes a flat dict
 """
 
 from collections.abc import Mapping
+import operator
 from typing import Any
 
-from centaurus_coordinator.core.result import Result
+from centaurus_coordinator.core.result import Ok, Refused, Result
 
 REQUIRED_NAMES = (  # dotted keys that must be non-empty strings for every target
     'centaurus.task_frame_id',
@@ -77,6 +78,8 @@ FORBIDDEN_SUFFIXES = {'base.cmd_vel_topic': 'platform/cmd_vel'}
 # <ns>/centaurus/cmd_vel (ADR-006); a cmd_vel_topic whose name after the robot namespace is one of
 # these is refused.
 SHARED_TWIST_MUX_INPUTS = {'base.cmd_vel_topic': ('cmd_vel',)}
+TARGETS = ('sim', 'real')
+_COMPARE = {'<=': operator.le, '>=': operator.ge}
 
 
 def validate_config(params: Mapping[str, Any], target: str) -> Result:
@@ -97,21 +100,97 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
         "base.max_linear_speed_mps = 0.15 violates <= 0.1 (SR-3)".
 
     """
-    # TODO(SD5.1): 1. refuse unknown target (not 'sim' / 'real')
-    # TODO(SD5.1): 2. every REQUIRED_NAMES key present and a non-empty string; on real also
-    #              REQUIRED_ON_REAL; message for empty values mentions TODO VERIFY
-    # TODO(SD5.1): 2b. VERIFIED_BY_FLAG: value present and a string ('' allowed); flag present
-    #              and `is True` (a missing flag or a string 'true' is refused), otherwise
-    #              "arm.joint_prefix not verified: set arm.joint_prefix_verified (TODO VERIFY on
-    #              the lab machine)"
-    # TODO(SD5.1): 3. every HARD_LIMITS key present, numeric, and satisfies the comparison
-    # TODO(SD5.1): 4. FORBIDDEN_SUFFIXES: refuse values ending in the suffix
-    # TODO(SD5.1): 5. POSITIVE_GEOMETRY: refuse values <= 0 ('placeholder, TODO VERIFY: URDF')
-    # TODO(SD5.1): 6. SHARED_TWIST_MUX_INPUTS: strip the leading '/<robot namespace>/' and refuse
-    #                 if
-    #              the rest is a shared input, e.g. '/r100_0000/cmd_vel' (reason names ADR-006)
-    # TODO(SD5.1): 7. collect all problems; Refused('\n'.join(problems)) or Ok(params)
-    raise NotImplementedError('SD5.1: validate_config')
+    problems: list[str] = []
+    if target not in TARGETS:
+        problems.append(f"unknown target '{target}' (expected one of {', '.join(TARGETS)})")
+    where = 'on the lab machine' if target == 'real' else 'on the VM'
+
+    required = REQUIRED_NAMES + (REQUIRED_ON_REAL if target == 'real' else ())
+    for key in required:
+        value = params.get(key)
+        if key not in params:
+            problems.append(f'{key} is missing (TODO VERIFY {where})')
+        elif not isinstance(value, str):
+            problems.append(f'{key} = {value!r} is not a name (string)')
+        elif not value.strip():
+            problems.append(f'{key} is empty (TODO VERIFY {where})')
+
+    for key, flag in VERIFIED_BY_FLAG.items():
+        if not isinstance(params.get(key), str):
+            problems.append(f'{key} is missing or not a string (TODO VERIFY {where})')
+        if params.get(flag) is not True:
+            problems.append(f'{key} not verified: set {flag} (TODO VERIFY {where})')
+
+    for key, (op, hard) in HARD_LIMITS.items():
+        value = params.get(key)
+        if not _is_number(value):
+            problems.append(f'{key} = {value!r} is missing or not a number (SR-3)')
+        elif not _COMPARE[op](value, hard):  # NaN fails every comparison -> refused
+            problems.append(f'{key} = {value} violates {op} {hard} (SR-3)')
+
+    for key, suffix in FORBIDDEN_SUFFIXES.items():
+        value = params.get(key)
+        if isinstance(value, str):
+            name = value.rstrip('/')
+            if name == suffix or name.endswith('/' + suffix):
+                problems.append(f'{key} = {value} ends in {suffix}: the twist_mux output bypasses '
+                                'the mux and its stop logic (SR-5)')
+
+    for key in POSITIVE_GEOMETRY:
+        value = params.get(key)
+        if not _is_number(value):
+            problems.append(f'{key} = {value!r} is missing or not a number (TODO VERIFY: URDF)')
+        elif not value > 0.0:
+            problems.append(f'{key} = {value} is a placeholder, must be > 0 (TODO VERIFY: URDF)')
+
+    for key, shared in SHARED_TWIST_MUX_INPUTS.items():
+        value = params.get(key)
+        if isinstance(value, str) and _strip_namespace(value) in shared:
+            problems.append(f'{key} = {value} is a twist_mux input shared with Nav2; use the own '
+                            'input <ns>/centaurus/cmd_vel (ADR-006)')
+
+    if problems:
+        return Refused('\n'.join(problems))
+    return Ok(params)
+
+
+def _is_number(value: Any) -> bool:
+    """
+    Return True for int / float values (bool is not a number here).
+
+    Parameters
+    ----------
+    value
+        Parameter value.
+
+    Returns
+    -------
+    bool
+        True if value is an int or float and not a bool.
+
+    """
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _strip_namespace(topic: str) -> str:
+    """
+    Remove a leading '/<robot namespace>/' from a topic name.
+
+    Parameters
+    ----------
+    topic
+        Topic name, e.g. '/r100_0000/centaurus/cmd_vel' or 'cmd_vel'.
+
+    Returns
+    -------
+    str
+        The name after the namespace, e.g. 'centaurus/cmd_vel'; a name with one segment unchanged.
+
+    """
+    parts = [part for part in topic.split('/') if part]
+    if topic.startswith('/') and len(parts) > 1:
+        parts = parts[1:]
+    return '/'.join(parts)
 
 
 def flatten(nested: Mapping[str, Any], prefix: str = '') -> dict[str, Any]:
@@ -131,5 +210,11 @@ def flatten(nested: Mapping[str, Any], prefix: str = '') -> dict[str, Any]:
         Flat dict with dotted keys, e.g. {'base.odom_topic': ...}.
 
     """
-    # TODO(SD5.1): 1. recurse into Mapping values, join keys with '.'
-    raise NotImplementedError('SD5.1: flatten')
+    flat: dict[str, Any] = {}
+    for key, value in nested.items():
+        dotted = f'{prefix}.{key}' if prefix else str(key)
+        if isinstance(value, Mapping):
+            flat.update(flatten(value, dotted))
+        else:
+            flat[dotted] = value
+    return flat
