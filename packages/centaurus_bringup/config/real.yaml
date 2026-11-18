@@ -20,3 +20,11 @@
       odom_topic: /r100_0135/platform/odom/filtered          # EKF wheel odometry + IMU, nav_msgs/Odometry; verified 9 Nov
       estop_topic: /r100_0135/platform/emergency_stop        # e-stop Bool, best-effort QoS; verified 9 Nov (behaviour still to check)
       wifi_topic: /r100_0135/platform/wifi_connected         # Wi-Fi Bool, candidate SR-5 input; verified 9 Nov (appears late after bringup)
+      scan_topic: /r100_0135/sensors/lidar2d_0/scan          # sensor_msgs/LaserScan ~40 Hz (Hokuyo UST-10LX) for the proximity stop (ADR-010); verified 9 Nov (docs/Ridgeback_R100-0135_ROS2_Interface.md)
+      proximity:
+        lidar_x_m: 0.393                                     # LiDAR x in base_link [m]; from the deployed /etc/clearpath/robot.yaml (interface doc §3); TODO VERIFY the scan frame with tf2_echo on the robot
+        lidar_y_m: 0.0                                       # LiDAR y in base_link [m]; same source; TODO VERIFY
+        lidar_yaw_deg: 0.0                                   # LiDAR yaw in base_link [deg] (rpy 0 in robot.yaml; a mirrored or rotated laser frame would invert the scan); TODO VERIFY
+        lidar_pose_verified: false                           # true only after tf2_echo base_link -> scan frame and the distance-vs-tape check (Test #4, 4.4) on R100-0135; TODO VERIFY
+        usable_angle_min_deg: 0.0                            # smallest trusted ray angle in the LiDAR frame [deg] (rays not blocked by the robot itself); TODO VERIFY in the lab (0.0 = placeholder, refused)
+        usable_angle_max_deg: 0.0                            # largest trusted ray angle [deg]; TODO VERIFY in the lab (placeholder)

@@ -104,6 +104,22 @@ def test_named_poses_are_gated():
     assert len(poses['arm.named_poses.home']) == 7
 
 
+def test_proximity_stop_is_off_until_approved():
+    """
+    Keep the LiDAR proximity stop disabled and its LiDAR pose unverified (ADR-010).
+
+    Navigation with LiDAR is excluded (Spec V1.3 §6.3); switching the stop on needs written
+    supervisor confirmation and SR-2 approval.
+
+    Requirement: SR-2.
+    """
+    common = {k: value(v) for k, v in load('common.yaml').items()}
+    assert common['base.proximity.enabled'] is False
+    for name in ('sim.yaml', 'real.yaml'):
+        params = {k: value(v) for k, v in load(name).items()}
+        assert params['base.proximity.lidar_pose_verified'] is False
+
+
 def test_launch_uses_sim_time_only_in_sim():
     """
     Set use_sim_time from target: true for sim, false for real (Gazebo publishes /clock).

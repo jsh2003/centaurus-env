@@ -44,6 +44,19 @@
       time_limit_factor: 2.0                                 # base time limit = factor * (dist / v_max + angle / w_max) + margin, computed only in base_interface; proposal
       time_limit_margin_s: 10.0                              # time-limit margin [s]; proposal
       status_rate_hz: 5.0                                    # BaseStatus rate [Hz]; proposal
+      proximity:                                             # LiDAR proximity stop (ADR-010, PROPOSED): stops only, never avoids; not the safety function (Hokuyo is not safety-rated)
+        enabled: false                                       # true ONLY after written supervisor confirmation (Spec V1.3 §6.3 excludes navigation with LiDAR) and SR-2 approval; given (off)
+        footprint_x_min_m: 0.0                               # platform outline at the LiDAR height, rear edge in base_link [m]; TODO VERIFY from the URDF collision model (0.0 = placeholder, refused when enabled)
+        footprint_x_max_m: 0.0                               # front edge [m]; TODO VERIFY (placeholder)
+        footprint_y_min_m: 0.0                               # right edge [m]; TODO VERIFY (placeholder)
+        footprint_y_max_m: 0.0                               # left edge [m]; TODO VERIFY (placeholder)
+        stop_distance_m: 0.5                                 # monitored length beyond the leading edge [m]; proposal for SR-2
+        lateral_margin_m: 0.10                               # corridor widening on each side and rotation-sweep margin [m]; proposal for SR-2
+        min_hits: 3                                          # LiDAR points (or too-close readings) that trigger a stop [-]; proposal, check the false-stop rate in the lab
+        scan_timeout_s: 0.25                                 # max scan age during motion (scans ~40 Hz) [s]; proposal
+        linear_deadband_mps: 0.01                            # translation at or below this speed is not checked [m/s]; proposal
+        angular_deadband_radps: 0.01                         # rotation at or below this yaw rate is not checked [rad/s]; proposal
+        allow_unmonitored_rotation: true                     # the front LiDAR never sees the rear part of a rotation sweep; true = rotate with the visible part checked (e-stop person watches the rear); proposal for SR-2
     splitter:
       standoff_m: 0.5                                        # d, horizontal distance arm base -> target [m]; proposal, tune in sim
       t_mount_m: 0.025                                       # plate thickness = arm base height above the Ridgeback top surface [m]; given (decided 10 Nov, confirmed by docs/hardware/2026-11-05_mounting_plate.step)

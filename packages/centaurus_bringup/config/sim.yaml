@@ -19,3 +19,11 @@
       odom_topic: /r100_0000/platform/odom/filtered          # EKF odometry, frame odom -> base_link, ~30 Hz; verified 5 + 12 Nov
       estop_topic: /r100_0000/platform/emergency_stop        # e-stop Bool; verified 12 Nov (exists in sim, 0 publishers: silence is not a stop)
       wifi_topic: ''                                         # Wi-Fi state Bool; not available in sim (empty = not used)
+      scan_topic: ''                                         # LaserScan for the proximity stop (ADR-010); TODO: lidar2d is commented out in ~/clearpath/robot.yaml, so the sim has no scan (VR-1 open)
+      proximity:
+        lidar_x_m: 0.0                                       # LiDAR x in base_link [m]; TODO: set to the real mount when lidar2d is enabled in the sim robot.yaml
+        lidar_y_m: 0.0                                       # LiDAR y in base_link [m]; TODO (as above)
+        lidar_yaw_deg: 0.0                                   # LiDAR yaw in base_link [deg]; TODO (as above)
+        lidar_pose_verified: false                           # true only after the pose was checked with TF in the sim (VR-1); TODO
+        usable_angle_min_deg: 0.0                            # smallest trusted ray angle in the LiDAR frame [deg]; TODO (0.0 = placeholder, refused)
+        usable_angle_max_deg: 0.0                            # largest trusted ray angle [deg]; TODO (placeholder)
