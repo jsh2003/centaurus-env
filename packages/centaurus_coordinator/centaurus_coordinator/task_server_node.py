@@ -33,7 +33,8 @@ Node interfaces (names are parameters from the target YAML; never hard-coded):
     Action server  centaurus.execute_task_action      centaurus_interfaces/action/ExecuteTask
                    (/centaurus/execute_task), default action QoS
     Publisher      centaurus.task_status_topic        centaurus_interfaces/msg/TaskStatus
-                   (/centaurus/task_status), QoS reliable, depth 10, task.status_rate_hz
+                   (/centaurus/task_status), QoS reliable, depth 10, task.status_rate_hz and
+                   additionally at once on every state change (short steps are never missed)
     Service        centaurus.reset_service            std_srvs/srv/Trigger (/centaurus/reset)
     Publisher      centaurus.heartbeat_topic          centaurus_interfaces/msg/Heartbeat
                    (/centaurus/heartbeat), QoS BEST EFFORT, depth 1, task.heartbeat_rate_hz
@@ -45,6 +46,10 @@ Node interfaces (names are parameters from the target YAML; never hard-coded):
     Subscription   centaurus.base_status_topic        centaurus_interfaces/msg/BaseStatus,
                    QoS reliable, depth 10
 
+Threading: callbacks run in a MultiThreadedExecutor with one ReentrantCallbackGroup; every call
+    into the (not thread-safe) TaskRunner holds one lock. The ExecuteTask execute callback waits
+    for the runner, the runner tick timer keeps running meanwhile.
+
 Deliberately NOT done here: no trajectories, no velocities, no IK (motion layers), no Nav2/AMCL.
 
 Units and frames: ExecuteTask targets in the task frame [m] (centaurus.task_frame_id); MoveBase
@@ -52,15 +57,334 @@ Units and frames: ExecuteTask targets in the task frame [m] (centaurus.task_fram
     converted inside TaskRunner, ADR-007); rates [Hz]; timeouts [s].
 """
 
+import math
+import threading
+import time
+
 from centaurus_coordinator.core.clients import (ArmClient, ArmSnapshot, BaseClient, BaseSnapshot,
-                                                StepHandle)
+                                                StepHandle, StepResult, StepStatus)
+from centaurus_coordinator.core.config_schema import validate_config
+from centaurus_coordinator.core.safety_supervisor import SafetySupervisor
+from centaurus_coordinator.core.state_machine import State
+from centaurus_coordinator.core.target_splitter import SplitterConfig, TaskTarget
 from centaurus_coordinator.core.task_frame import Pose2D
-from centaurus_interfaces.action import ExecuteTask
+from centaurus_coordinator.core.task_runner import RunnerConfig, TaskRunner
+from centaurus_interfaces.action import ExecuteTask, MoveArm, MoveBase
+from centaurus_interfaces.msg import ArmStatus, BaseStatus, Heartbeat, TaskStatus
+from centaurus_interfaces.srv import ComputeArmGoal
+from geometry_msgs.msg import PoseStamped
+from rcl_interfaces.msg import ParameterDescriptor
 import rclpy
-from rclpy.action import CancelResponse, GoalResponse
+from rclpy.action import ActionClient, ActionServer, CancelResponse, GoalResponse
+from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from std_srvs.srv import Trigger
+
+TICK_RATE_HZ = 20.0  # runner tick; the runner itself never blocks
+FEEDBACK_PERIOD_S = 0.2  # ExecuteTask feedback period while a task runs
+SERVER_WAIT_S = 5.0  # a motion-layer server that is not discovered within this -> step FAILED
+UNIT_QUATERNION_TOLERANCE = 1e-3  # allowed | |q| - 1 | of the ExecuteTask target orientation
+
+# Parameters of task_server: (dotted name, kind). Names have no defaults (CLAUDE.md §2): a missing
+# or empty name is reported by config_schema.validate_config and the node refuses to start.
+NAME_PARAMETERS = (
+    'target',
+    'centaurus.task_frame_id', 'centaurus.execute_task_action', 'centaurus.task_status_topic',
+    'centaurus.reset_service', 'centaurus.move_arm_action', 'centaurus.compute_arm_goal_service',
+    'centaurus.arm_status_topic', 'centaurus.move_base_action', 'centaurus.base_status_topic',
+    'centaurus.heartbeat_topic',
+    'arm.trajectory_action', 'arm.joint_prefix', 'arm.joint_states_topic', 'arm.base_frame',
+    'base.cmd_vel_topic', 'base.odom_topic', 'base.estop_topic',
+)
+FLAG_PARAMETERS = ('arm.joint_prefix_verified',)
+NUMBER_PARAMETERS = (
+    'arm.min_move_duration_s', 'base.max_linear_speed_mps', 'base.max_angular_speed_radps',
+    'splitter.standoff_m', 'splitter.arm_base_x_m', 'splitter.arm_base_y_m',
+    'splitter.ridgeback_top_height_m', 'splitter.t_mount_m', 'splitter.front_tip_offset_m',
+    'splitter.reach_m', 'splitter.z_min_m', 'splitter.z_max_m',
+    'task.status_rate_hz', 'task.heartbeat_rate_hz', 'task.status_timeout_s',
+    'task.arm_transport_duration_s', 'task.arm_reach_duration_s', 'task.arm_step_timeout_s',
+    'task.base_step_timeout_s',
+)
+# Numbers the node itself needs (the others are only checked by validate_config).
+REQUIRED_NUMBERS = tuple(n for n in NUMBER_PARAMETERS if n.startswith(('splitter.', 'task.')))
+
+
+class _ActionStep(StepHandle):
+    """StepHandle over one action goal; sends lazily once the server is discovered."""
+
+    def __init__(self, client: ActionClient, goal, to_result, what: str) -> None:
+        """
+        Create the step and send the goal if the server is already available.
+
+        Parameters
+        ----------
+        client
+            rclpy ActionClient of the motion layer.
+        goal
+            Goal message to send.
+        to_result
+            Function (action result message) -> StepResult.
+        what
+            Short name for reasons, e.g. 'MoveArm'.
+
+        """
+        self._client = client
+        self._goal = goal
+        self._to_result = to_result
+        self._what = what
+        self._lock = threading.Lock()
+        self._created_s = time.monotonic()
+        self._send_future = None
+        self._goal_handle = None
+        self._result_future = None
+        self._cancelled = False
+        self._try_send()
+
+    def _try_send(self) -> None:
+        """Send the goal once the action server is discovered (never after a cancel)."""
+        with self._lock:
+            if self._send_future is not None or self._cancelled:
+                return
+            if not self._client.server_is_ready():
+                return
+            self._send_future = self._client.send_goal_async(self._goal)
+        self._send_future.add_done_callback(self._on_goal_response)
+
+    def _on_goal_response(self, future) -> None:
+        """
+        Store the goal handle; request the result; cancel at once if cancel came first.
+
+        Parameters
+        ----------
+        future
+            Future of send_goal_async.
+
+        """
+        goal_handle = future.result()
+        with self._lock:
+            self._goal_handle = goal_handle
+            cancelled = self._cancelled
+            if goal_handle is not None and goal_handle.accepted:
+                self._result_future = goal_handle.get_result_async()
+        if cancelled and goal_handle is not None and goal_handle.accepted:
+            goal_handle.cancel_goal_async()
+
+    def poll(self) -> StepResult:
+        """
+        Return the current StepResult without blocking.
+
+        Returns
+        -------
+        StepResult
+            PENDING, SUCCEEDED (with payload) or FAILED (with the motion layer's reason).
+
+        """
+        self._try_send()
+        with self._lock:
+            cancelled = self._cancelled
+            sent = self._send_future is not None
+            goal_handle = self._goal_handle
+            result_future = self._result_future
+        if cancelled:
+            return StepResult(StepStatus.FAILED, 'cancelled')
+        if not sent:
+            if time.monotonic() - self._created_s > SERVER_WAIT_S:
+                return StepResult(StepStatus.FAILED,
+                                  f'{self._what} server not available after {SERVER_WAIT_S:.0f} s')
+            return StepResult(StepStatus.PENDING)
+        if goal_handle is None:
+            return StepResult(StepStatus.PENDING)
+        if not goal_handle.accepted:
+            return StepResult(StepStatus.FAILED, f'{self._what} goal rejected')
+        if result_future is None or not result_future.done():
+            return StepResult(StepStatus.PENDING)
+        return self._to_result(result_future.result().result)
+
+    def cancel(self) -> None:
+        """Cancel the goal now; a goal still being sent is cancelled as soon as it is accepted."""
+        with self._lock:
+            self._cancelled = True
+            goal_handle = self._goal_handle
+        if goal_handle is not None and goal_handle.accepted:
+            goal_handle.cancel_goal_async()
+
+
+class _ServiceStep(StepHandle):
+    """StepHandle over one service call; calls lazily once the service is discovered."""
+
+    def __init__(self, client, request, to_result, what: str) -> None:
+        """
+        Create the step and call the service if it is already available.
+
+        Parameters
+        ----------
+        client
+            rclpy service client.
+        request
+            Request message.
+        to_result
+            Function (response message) -> StepResult.
+        what
+            Short name for reasons, e.g. 'ComputeArmGoal'.
+
+        """
+        self._client = client
+        self._request = request
+        self._to_result = to_result
+        self._what = what
+        self._lock = threading.Lock()
+        self._created_s = time.monotonic()
+        self._future = None
+        self._cancelled = False
+        self._try_call()
+
+    def _try_call(self) -> None:
+        """Call the service once it is discovered (never after a cancel)."""
+        with self._lock:
+            if self._future is None and not self._cancelled and self._client.service_is_ready():
+                self._future = self._client.call_async(self._request)
+
+    def poll(self) -> StepResult:
+        """
+        Return the current StepResult without blocking.
+
+        Returns
+        -------
+        StepResult
+            PENDING, SUCCEEDED (with payload) or FAILED (with the service's reason).
+
+        """
+        self._try_call()
+        with self._lock:
+            cancelled, future = self._cancelled, self._future
+        if cancelled:
+            return StepResult(StepStatus.FAILED, 'cancelled')
+        if future is None:
+            if time.monotonic() - self._created_s > SERVER_WAIT_S:
+                return StepResult(StepStatus.FAILED,
+                                  f'{self._what} service not available after '
+                                  f'{SERVER_WAIT_S:.0f} s')
+            return StepResult(StepStatus.PENDING)
+        if not future.done():
+            return StepResult(StepStatus.PENDING)
+        return self._to_result(future.result())
+
+    def cancel(self) -> None:
+        """Forget the call (a service call cannot be cancelled; the answer is ignored)."""
+        with self._lock:
+            self._cancelled = True
+
+
+def _move_arm_result(result: MoveArm.Result) -> StepResult:
+    """
+    Map a MoveArm result to a StepResult (success only on the controller's confirmation, FR-5).
+
+    Parameters
+    ----------
+    result
+        MoveArm.Result.
+
+    Returns
+    -------
+    StepResult
+        SUCCEEDED or FAILED with the reason of arm_interface.
+
+    """
+    if result.success:
+        return StepResult(StepStatus.SUCCEEDED)
+    return StepResult(StepStatus.FAILED, result.reason or 'MoveArm failed without a reason')
+
+
+def _move_base_result(result: MoveBase.Result) -> StepResult:
+    """
+    Map a MoveBase result to a StepResult; payload = measured stop pose (odometry frame).
+
+    Parameters
+    ----------
+    result
+        MoveBase.Result.
+
+    Returns
+    -------
+    StepResult
+        SUCCEEDED with Pose2D(final_x, final_y, final_yaw), or FAILED with the reason unchanged.
+
+    """
+    stop = Pose2D(result.final_x, result.final_y, result.final_yaw)
+    if result.success:
+        return StepResult(StepStatus.SUCCEEDED, payload=stop)
+    return StepResult(StepStatus.FAILED, result.reason or 'MoveBase failed without a reason',
+                      stop)
+
+
+def _arm_goal_result(response: ComputeArmGoal.Response) -> StepResult:
+    """
+    Map a ComputeArmGoal response to a StepResult; payload = the joint tuple.
+
+    Parameters
+    ----------
+    response
+        ComputeArmGoal.Response.
+
+    Returns
+    -------
+    StepResult
+        SUCCEEDED with the joint angles, or FAILED with the IK reason.
+
+    """
+    if response.success:
+        return StepResult(StepStatus.SUCCEEDED, payload=tuple(response.joint_positions))
+    return StepResult(StepStatus.FAILED, response.reason or 'ComputeArmGoal refused')
+
+
+def tool_axis_from_quaternion(x: float, y: float, z: float,
+                              w: float) -> tuple[float, float, float]:
+    """
+    Return the local +z axis of a unit quaternion (the tool axis convention of ExecuteTask).
+
+    Parameters
+    ----------
+    x, y, z, w
+        Quaternion components.
+
+    Returns
+    -------
+    tuple[float, float, float]
+        Third column of the rotation matrix.
+
+    """
+    return (2.0 * (x * z + w * y), 2.0 * (y * z - w * x), 1.0 - 2.0 * (x * x + y * y))
+
+
+def quaternion_from_tool_axis(axis: tuple[float, float, float]) -> tuple[float, float, float,
+                                                                         float]:
+    """
+    Return a quaternion (x, y, z, w) whose local +z axis is the given unit axis.
+
+    The rotation about the tool axis is free (not specified, CLAUDE.md §6); this picks the
+    shortest rotation from +z.
+
+    Parameters
+    ----------
+    axis
+        Tool axis, unit vector.
+
+    Returns
+    -------
+    tuple[float, float, float, float]
+        Unit quaternion (x, y, z, w).
+
+    """
+    ax, ay, az = axis
+    w = 1.0 + az
+    if w < 1e-9:  # axis = -z: 180 deg about x
+        return (1.0, 0.0, 0.0, 0.0)
+    x, y = -ay, ax
+    n = math.sqrt(x * x + y * y + w * w)
+    return (x / n, y / n, 0.0, w / n)
 
 
 class RosArmClient(ArmClient):
@@ -85,9 +409,29 @@ class RosArmClient(ArmClient):
             Frame id written into ComputeArmGoal requests (arm.base_frame).
 
         """
-        # TODO(SD5.5): 1. ActionClient(MoveArm), create_client(ComputeArmGoal), subscription
-        #              ArmStatus (reliable, depth 10) storing msg + monotonic receive time
-        raise NotImplementedError('SD5.5: RosArmClient.__init__')
+        group = ReentrantCallbackGroup()
+        self._arm_base_frame = arm_base_frame
+        self._lock = threading.Lock()
+        self._status: ArmStatus | None = None
+        self._received_s = 0.0
+        self._move = ActionClient(node, MoveArm, move_arm_action, callback_group=group)
+        self._ik = node.create_client(ComputeArmGoal, compute_arm_goal_service,
+                                      callback_group=group)
+        node.create_subscription(ArmStatus, arm_status_topic, self._on_status, 10,
+                                 callback_group=group)
+
+    def _on_status(self, msg: ArmStatus) -> None:
+        """
+        Store the latest ArmStatus with its monotonic receive time.
+
+        Parameters
+        ----------
+        msg
+            Incoming ArmStatus.
+
+        """
+        with self._lock:
+            self._status, self._received_s = msg, time.monotonic()
 
     def move_named(self, name: str, duration_s: float) -> StepHandle:
         """
@@ -106,8 +450,10 @@ class RosArmClient(ArmClient):
             Handle of the started MoveArm step.
 
         """
-        # TODO(SD5.5): 1. send_goal_async; handle maps goal response + result to StepResult
-        raise NotImplementedError('SD5.5: RosArmClient.move_named')
+        goal = MoveArm.Goal()
+        goal.named_pose = name
+        goal.duration_s = float(duration_s)
+        return _ActionStep(self._move, goal, _move_arm_result, 'MoveArm')
 
     def move_joints(self, joints: tuple[float, ...], duration_s: float) -> StepHandle:
         """
@@ -126,8 +472,11 @@ class RosArmClient(ArmClient):
             Handle of the started MoveArm step.
 
         """
-        # TODO(SD5.5): 1. as move_named with named_pose = ''
-        raise NotImplementedError('SD5.5: RosArmClient.move_joints')
+        goal = MoveArm.Goal()
+        goal.named_pose = ''
+        goal.joint_positions = [float(j) for j in joints]
+        goal.duration_s = float(duration_s)
+        return _ActionStep(self._move, goal, _move_arm_result, 'MoveArm')
 
     def compute_arm_goal(self, position_m: tuple[float, float, float],
                          tool_axis: tuple[float, float, float]) -> StepHandle:
@@ -147,9 +496,16 @@ class RosArmClient(ArmClient):
             Handle of the started IK request; payload = joint tuple on success.
 
         """
-        # TODO(SD5.5): 1. PoseStamped in arm_base_frame, orientation with z axis = tool_axis
-        # TODO(SD5.5): 2. call_async; handle maps the response to StepResult
-        raise NotImplementedError('SD5.5: RosArmClient.compute_arm_goal')
+        request = ComputeArmGoal.Request()
+        target = PoseStamped()
+        target.header.frame_id = self._arm_base_frame
+        target.pose.position.x, target.pose.position.y, target.pose.position.z = (
+            float(v) for v in position_m)
+        q = quaternion_from_tool_axis(tool_axis)
+        o = target.pose.orientation
+        o.x, o.y, o.z, o.w = q
+        request.target = target
+        return _ServiceStep(self._ik, request, _arm_goal_result, 'ComputeArmGoal')
 
     def snapshot(self) -> ArmSnapshot:
         """
@@ -161,8 +517,11 @@ class RosArmClient(ArmClient):
             Latest status snapshot including its age [s].
 
         """
-        # TODO(SD5.5): 1. build ArmSnapshot from the stored message and receive time
-        raise NotImplementedError('SD5.5: RosArmClient.snapshot')
+        with self._lock:
+            msg, received_s = self._status, self._received_s
+        if msg is None:
+            return ArmSnapshot(False, False, math.inf)
+        return ArmSnapshot(msg.in_transport_posture, msg.moving, time.monotonic() - received_s)
 
 
 class RosBaseClient(BaseClient):
@@ -182,8 +541,26 @@ class RosBaseClient(BaseClient):
             BaseStatus topic name.
 
         """
-        # TODO(SD5.5): 1. ActionClient(MoveBase); subscription BaseStatus (reliable, depth 10)
-        raise NotImplementedError('SD5.5: RosBaseClient.__init__')
+        group = ReentrantCallbackGroup()
+        self._lock = threading.Lock()
+        self._status: BaseStatus | None = None
+        self._received_s = 0.0
+        self._move = ActionClient(node, MoveBase, move_base_action, callback_group=group)
+        node.create_subscription(BaseStatus, base_status_topic, self._on_status, 10,
+                                 callback_group=group)
+
+    def _on_status(self, msg: BaseStatus) -> None:
+        """
+        Store the latest BaseStatus with its monotonic receive time.
+
+        Parameters
+        ----------
+        msg
+            Incoming BaseStatus.
+
+        """
+        with self._lock:
+            self._status, self._received_s = msg, time.monotonic()
 
     def move_to(self, goal: Pose2D, frame_id: str) -> StepHandle:
         """
@@ -203,9 +580,10 @@ class RosBaseClient(BaseClient):
             frame).
 
         """
-        # TODO(SD5.5): 1. send_goal_async; handle maps the result to StepResult (success ->
-        #              SUCCEEDED with the payload; else FAILED with result.reason unchanged)
-        raise NotImplementedError('SD5.5: RosBaseClient.move_to')
+        msg = MoveBase.Goal()
+        msg.frame_id = frame_id
+        msg.x, msg.y, msg.yaw = float(goal.x), float(goal.y), float(goal.yaw)
+        return _ActionStep(self._move, msg, _move_base_result, 'MoveBase')
 
     def snapshot(self) -> BaseSnapshot:
         """
@@ -217,9 +595,12 @@ class RosBaseClient(BaseClient):
             Latest status snapshot including its age [s].
 
         """
-        # TODO(SD5.5): 1. build BaseSnapshot from the stored message and receive time;
-        #              frame_id = msg.header.frame_id ('' if no message arrived yet)
-        raise NotImplementedError('SD5.5: RosBaseClient.snapshot')
+        with self._lock:
+            msg, received_s = self._status, self._received_s
+        if msg is None:
+            return BaseSnapshot(Pose2D(0.0, 0.0, 0.0), '', False, False, False, math.inf)
+        return BaseSnapshot(Pose2D(msg.x, msg.y, msg.yaw), msg.header.frame_id, msg.moving,
+                            msg.estop, msg.watchdog_tripped, time.monotonic() - received_s)
 
 
 class TaskServerNode(Node):
@@ -247,37 +628,94 @@ class TaskServerNode(Node):
 
         """
         super().__init__('task_server', **node_kwargs)
-        self._arm_client = arm_client
-        self._base_client = base_client
-        # TODO(SD5.5): 1. params = self._load_parameters(); validate_config(params, target) ->
-        #              ValueError with all problems
-        # TODO(SD5.5): 2. default clients if None; TaskRunner(..., clock=time.monotonic)
-        # TODO(SD5.5): 3. self._create_interfaces(); timers: runner tick (20 Hz), status
-        #              (status_rate_hz), heartbeat (heartbeat_rate_hz)
         self._params = self._load_parameters()
+        p = self._params
+        valid = validate_config(p, str(p.get('target', '')))
+        missing = [name for name in REQUIRED_NUMBERS if not isinstance(p.get(name), (int, float))
+                   or isinstance(p.get(name), bool)]
+        problems = ([] if valid.ok else valid.reason.splitlines()) + [
+            f'{name} is missing or not a number' for name in missing]
+        if problems:
+            raise ValueError('task_server refuses to start:\n' + '\n'.join(problems))
+
+        self._lock = threading.Lock()
+        self._finished = threading.Event()
+        self._task_id = ''
+        self._heartbeat_seq = 0
+        self._last_state = State.IDLE
+        self._status_timeout_s = float(p['task.status_timeout_s'])
+        self._arm_client = arm_client or RosArmClient(
+            self, p['centaurus.move_arm_action'], p['centaurus.compute_arm_goal_service'],
+            p['centaurus.arm_status_topic'], p['arm.base_frame'])
+        self._base_client = base_client or RosBaseClient(
+            self, p['centaurus.move_base_action'], p['centaurus.base_status_topic'])
+        splitter = SplitterConfig(
+            standoff_m=float(p['splitter.standoff_m']),
+            arm_base_x_m=float(p['splitter.arm_base_x_m']),
+            arm_base_y_m=float(p['splitter.arm_base_y_m']),
+            arm_base_height_m=float(p['splitter.ridgeback_top_height_m'])
+            + float(p['splitter.t_mount_m']),
+            reach_m=float(p['splitter.reach_m']),
+            z_min_m=float(p['splitter.z_min_m']),
+            z_max_m=float(p['splitter.z_max_m']))
+        config = RunnerConfig(
+            arm_transport_duration_s=float(p['task.arm_transport_duration_s']),
+            arm_reach_duration_s=float(p['task.arm_reach_duration_s']),
+            arm_step_timeout_s=float(p['task.arm_step_timeout_s']),
+            base_step_timeout_s=float(p['task.base_step_timeout_s']),
+            front_tip_offset_m=float(p['splitter.front_tip_offset_m']))
+        self._runner = TaskRunner(self._arm_client, self._base_client, splitter,
+                                  SafetySupervisor(self._status_timeout_s), config,
+                                  clock=time.monotonic)
+        self._create_interfaces()
+        self.create_timer(1.0 / TICK_RATE_HZ, self._on_tick, callback_group=self._group)
+        self.create_timer(1.0 / float(p['task.status_rate_hz']), self._publish_status,
+                          callback_group=self._group)
+        self.create_timer(1.0 / float(p['task.heartbeat_rate_hz']), self._publish_heartbeat,
+                          callback_group=self._group)
 
     def _load_parameters(self) -> dict:
         """
         Declare all centaurus.*, task.*, splitter.*, arm.*, base.* parameters; return them flat.
 
+        Every parameter is declared without a default (dynamic typing): a value missing from the
+        target YAML stays absent and is reported by the validation, never filled in silently.
+
         Returns
         -------
-            Dict dotted key -> value for config_schema.validate_config.
+            Dict dotted key -> value for config_schema.validate_config (absent keys omitted).
 
         """
-        # TODO(SD5.5): 1. declare with the types of common.yaml; names without defaults
-        raise NotImplementedError('SD5.5: TaskServerNode._load_parameters')
+        params = {}
+        descriptor = ParameterDescriptor(dynamic_typing=True)
+        for name in NAME_PARAMETERS + FLAG_PARAMETERS + NUMBER_PARAMETERS:
+            value = self.declare_parameter(name, None, descriptor).value
+            if value is not None:
+                params[name] = value
+        return params
 
     def _create_interfaces(self) -> None:
         """Create the ExecuteTask server, TaskStatus and Heartbeat publishers, reset service."""
-        # TODO(SD5.5): 1. ActionServer(ExecuteTask, goal/cancel/execute callbacks, Reentrant)
-        # TODO(SD5.5): 2. TaskStatus publisher (reliable, 10); Heartbeat (best effort, depth 1)
-        # TODO(SD5.5): 3. create_service(Trigger, reset_service, self._on_reset)
-        raise NotImplementedError('SD5.5: TaskServerNode._create_interfaces')
+        p = self._params
+        self._group = ReentrantCallbackGroup()
+        self._action_server = ActionServer(
+            self, ExecuteTask, p['centaurus.execute_task_action'],
+            execute_callback=self._execute_task, goal_callback=self._on_execute_goal,
+            cancel_callback=self._on_execute_cancel, callback_group=self._group)
+        self._status_pub = self.create_publisher(TaskStatus, p['centaurus.task_status_topic'], 10)
+        heartbeat_qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+        self._heartbeat_pub = self.create_publisher(Heartbeat, p['centaurus.heartbeat_topic'],
+                                                    heartbeat_qos)
+        self.create_service(Trigger, p['centaurus.reset_service'], self._on_reset,
+                            callback_group=self._group)
 
     def _on_execute_goal(self, goal: ExecuteTask.Goal) -> GoalResponse:
         """
         Accept a goal only in IDLE without pending reset; else REJECT (reason logged).
+
+        DONE / FAILED are accepted too: they return to IDLE on the next tick, and the execute
+        callback waits for that. Every other refusal (unreachable target, stale status, ...) is
+        reported through the result reason, not by rejecting.
 
         Parameters
         ----------
@@ -290,9 +728,19 @@ class TaskServerNode(Node):
             GoalResponse.ACCEPT in IDLE without pending reset, else REJECT.
 
         """
-        # TODO(SD5.5): 1. check target.header.frame_id == centaurus.task_frame_id (the only use
-        #              of this name; MoveBase uses the odometry frame); may_accept_task
-        raise NotImplementedError('SD5.5: TaskServerNode._on_execute_goal')
+        expected = self._params['centaurus.task_frame_id']
+        if goal.target.header.frame_id != expected:
+            self.get_logger().warn('ExecuteTask rejected: target frame '
+                                   f"'{goal.target.header.frame_id}' is not '{expected}'")
+            return GoalResponse.REJECT
+        with self._lock:
+            snap = self._runner.snapshot()
+        if snap.reset_required or snap.state not in (State.IDLE, State.DONE, State.FAILED):
+            self.get_logger().warn(f'ExecuteTask rejected in {snap.state.value}'
+                                   + (': manual reset required (SR-4)'
+                                      if snap.reset_required else ''))
+            return GoalResponse.REJECT
+        return GoalResponse.ACCEPT
 
     def _on_execute_cancel(self, goal_handle) -> CancelResponse:
         """
@@ -309,8 +757,35 @@ class TaskServerNode(Node):
             CancelResponse.ACCEPT.
 
         """
-        # TODO(SD5.5): 1. runner.cancel('operator cancel'); return CancelResponse.ACCEPT
-        raise NotImplementedError('SD5.5: TaskServerNode._on_execute_cancel')
+        with self._lock:
+            self._runner.cancel('operator cancel')
+            if self._runner.snapshot().finished:
+                self._finished.set()
+        return CancelResponse.ACCEPT
+
+    def _wait(self, predicate, timeout_s: float) -> bool:
+        """
+        Wait (sleeping) until predicate() is true or timeout_s passed.
+
+        Parameters
+        ----------
+        predicate
+            Condition to wait for.
+        timeout_s
+            Maximum wait [s].
+
+        Returns
+        -------
+        bool
+            True if the condition became true.
+
+        """
+        deadline = time.monotonic() + timeout_s
+        while not predicate():
+            if time.monotonic() > deadline or not self.context.ok():
+                return False
+            time.sleep(0.02)
+        return True
 
     def _execute_task(self, goal_handle) -> ExecuteTask.Result:
         """
@@ -326,31 +801,105 @@ class TaskServerNode(Node):
             ExecuteTask.Result with success, reason and the logged error estimate.
 
         """
-        # TODO(SD5.5): 1. TaskTarget from the PoseStamped (position, tool axis = quaternion z)
-        # TODO(SD5.5): 2. runner.submit; Refused -> abort with reason
-        # TODO(SD5.5): 3. publish feedback (state, step, remaining distance) from snapshots
-        # TODO(SD5.5): 4. finished -> succeed / abort / canceled with the final snapshot
-        raise NotImplementedError('SD5.5: TaskServerNode._execute_task')
+        result = ExecuteTask.Result()
+        q = goal_handle.request.target.pose.orientation
+        position = goal_handle.request.target.pose.position
+        norm = math.sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w)
+        if not abs(norm - 1.0) <= UNIT_QUATERNION_TOLERANCE:
+            goal_handle.abort()
+            result.reason = (f'target orientation is not a unit quaternion (|q| = {norm:.3f}), '
+                             'tool axis undefined (FR-3)')
+            return result
+        target = TaskTarget((position.x, position.y, position.z),
+                            tool_axis_from_quaternion(q.x, q.y, q.z, q.w))
+
+        def idle() -> bool:
+            with self._lock:
+                return self._runner.snapshot().state is State.IDLE
+
+        def statuses_received() -> bool:
+            return (math.isfinite(self._arm_client.snapshot().age_s)
+                    and math.isfinite(self._base_client.snapshot().age_s))
+
+        # Right after start-up or right after the previous result the runner may not be ready
+        # yet: wait at most status_timeout_s for IDLE and for the first ArmStatus / BaseStatus.
+        self._wait(idle, self._status_timeout_s)
+        self._wait(statuses_received, self._status_timeout_s)
+        with self._lock:
+            submitted = self._runner.submit(target)
+            if submitted.ok:
+                self._finished.clear()
+                self._task_id = bytes(goal_handle.goal_id.uuid).hex()
+        if not submitted.ok:
+            goal_handle.abort()
+            result.reason = submitted.reason
+            return result
+
+        while self.context.ok():
+            finished = self._finished.wait(timeout=FEEDBACK_PERIOD_S)
+            with self._lock:
+                snap = self._runner.snapshot()
+            if finished or snap.finished:
+                break
+            feedback = ExecuteTask.Feedback()
+            feedback.state = snap.state.value
+            feedback.step = snap.step
+            feedback.remaining_distance_m = float(snap.remaining_distance_m)
+            goal_handle.publish_feedback(feedback)
+        with self._lock:
+            snap = self._runner.snapshot()
+        result.success = bool(snap.success)
+        result.reason = '' if snap.success else snap.message
+        result.position_error_m = float(snap.position_error_m)
+        result.orientation_error_deg = float(snap.orientation_error_deg)
+        if snap.success:
+            goal_handle.succeed()
+        elif goal_handle.is_cancel_requested:
+            goal_handle.canceled()
+        else:
+            goal_handle.abort()
+        return result
 
     def _on_tick(self) -> None:
-        """Timer: runner.tick() and remember the snapshot for status and feedback."""
-        # TODO(SD5.5): 1. snapshot = runner.tick(); store; set the finished Event if finished
-        raise NotImplementedError('SD5.5: TaskServerNode._on_tick')
+        """Timer: runner.tick(); publish TaskStatus at once on every state change."""
+        with self._lock:
+            snap = self._runner.tick()
+            if snap.finished:
+                self._finished.set()
+            changed = snap.state is not self._last_state
+            self._last_state = snap.state
+        if changed:
+            self._publish_status()
 
     def _publish_status(self) -> None:
         """Publish TaskStatus from the latest snapshot (every state, >= 1 Hz)."""
-        # TODO(SD5.5): 1. header.stamp = now; state name, step, task_id, message, reset_required
-        raise NotImplementedError('SD5.5: TaskServerNode._publish_status')
+        with self._lock:
+            snap = self._runner.snapshot()
+            task_id = self._task_id
+        msg = TaskStatus()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.state = snap.state.value
+        msg.step = snap.step
+        msg.task_id = task_id
+        msg.message = snap.message
+        msg.reset_required = bool(snap.reset_required)
+        self._status_pub.publish(msg)
 
     def _publish_heartbeat(self) -> None:
         """Publish Heartbeat(seq + 1) for the base watchdog (SR-5)."""
-        # TODO(SD5.5): 1. increment seq (wrap at 2**32), stamp, publish
-        raise NotImplementedError('SD5.5: TaskServerNode._publish_heartbeat')
+        self._heartbeat_seq = (self._heartbeat_seq + 1) % 2**32
+        msg = Heartbeat()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.seq = self._heartbeat_seq
+        self._heartbeat_pub.publish(msg)
 
     def _on_reset(self, request: Trigger.Request,
                   response: Trigger.Response) -> Trigger.Response:
         """
         Operator reset (SR-4): success only from STOP with both robots standing still.
+
+        The latest ArmStatus / BaseStatus may still say 'moving' right after the robots
+        stopped, so a reset in STOP is retried for at most status_timeout_s.
 
         Parameters
         ----------
@@ -365,8 +914,17 @@ class TaskServerNode(Node):
             The filled Trigger response (success, message).
 
         """
-        # TODO(SD5.5): 1. result = runner.reset(); response.success = result.ok; message = reason
-        raise NotImplementedError('SD5.5: TaskServerNode._on_reset')
+        deadline = time.monotonic() + self._status_timeout_s
+        while True:
+            with self._lock:
+                result = self._runner.reset()
+                in_stop = self._runner.snapshot().state is State.STOP
+            if result.ok or not in_stop or time.monotonic() > deadline:
+                break
+            time.sleep(0.05)
+        response.success = result.ok
+        response.message = 'reset: IDLE' if result.ok else result.reason
+        return response
 
 
 def main(args: list[str] | None = None) -> None:
@@ -380,7 +938,12 @@ def main(args: list[str] | None = None) -> None:
 
     """
     rclpy.init(args=args)
-    node = TaskServerNode()
+    try:
+        node = TaskServerNode()
+    except ValueError as error:
+        rclpy.logging.get_logger('task_server').fatal(str(error))
+        rclpy.try_shutdown()
+        raise SystemExit(1)
     executor = MultiThreadedExecutor()
     executor.add_node(node)
     try:
