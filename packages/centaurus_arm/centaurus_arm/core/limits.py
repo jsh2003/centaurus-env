@@ -20,9 +20,12 @@ Owner role: arm motion layer (Lartey); limit values reviewed by safety (Rico).
 What it does:
     Pure checks that REFUSE a request with a reason when it violates a limit (SR-3: never silently
     stretch a 5 s request to 8 s). The minimum duration comes from arm.min_move_duration_s (8.0 s,
-    given) in common.yaml. Joint limits come from the robot description the arm runs with
-    (core.urdf_limits; Route B / sim: Clearpath URDF, joint 4 +-2.66 rad), moved inwards by
-    arm.joint_limit_margin_rad (0.05 rad, decided 18 Nov) for targets.
+    given) in common.yaml. Two sets of joint limits are used
+    (decided 19 Nov): the SOFTWARE limits from arm.soft_joint_lower_deg / _upper_deg (Kortex Web
+    App: J2 +-120 deg, J4 +-145 deg, J6 +-120 deg, other joints continuous) for targets, and the
+    limits of the robot description the arm runs with (core.urdf_limits; Clearpath URDF: J2
+    +-2.41, J4 +-2.66, J6 +-2.23 rad) for the start state. The software limits must lie inside
+    the description limits (check_soft_inside_description).
 
 Called by: arm_interface_node before any trajectory is sent; ik_backend implementations for the
     joint limits of a solution.
@@ -120,56 +123,92 @@ def check_joint_limits(positions: Sequence[float], lower: Sequence[float],
     return Ok(tuple(float(q) for q in positions))
 
 
-def soft_limits(lower: Sequence[float], upper: Sequence[float],
-                margin_rad: float) -> tuple[tuple[float, ...], tuple[float, ...]]:
+def soft_limits_from_deg(lower_deg: Sequence[float], upper_deg: Sequence[float]
+                         ) -> tuple[tuple[float, ...], tuple[float, ...]]:
     """
-    Return the software limits: the description's limits moved inwards by margin_rad.
+    Convert the software joint limits from the target YAML (degrees) to radians.
 
-    Continuous joints (infinite limits) stay infinite.
+    The values are arm.soft_joint_lower_deg / arm.soft_joint_upper_deg (decided 19 Nov from the
+    Kortex Web App: J2 +-120 deg, J4 +-145 deg, J6 +-120 deg; J1, J3, J5, J7 continuous = inf).
 
     Parameters
     ----------
-    lower
-        Lower limits [rad] of the robot description in use (continuous: -inf).
-    upper
-        Upper limits [rad] of the robot description in use (continuous: +inf).
-    margin_rad
-        arm.joint_limit_margin_rad [rad], >= 0 (decided 18 Nov: 0.05 rad).
+    lower_deg
+        Lower software limits [deg] per joint (continuous joints: -inf).
+    upper_deg
+        Upper software limits [deg] per joint (continuous joints: +inf).
 
     Returns
     -------
     tuple[tuple[float, ...], tuple[float, ...]]
-        (soft_lower, soft_upper).
+        (soft_lower, soft_upper) in radians; infinite values stay infinite.
 
     Raises
     ------
     ValueError
-        On a length mismatch, a negative or non-finite margin, or a margin that leaves no range.
+        On a length mismatch, NaN, or a joint whose lower limit is not below its upper limit.
 
     """
-    if len(lower) != len(upper):
-        raise ValueError(f'{len(lower)} lower but {len(upper)} upper limits')
-    if not (math.isfinite(margin_rad) and margin_rad >= 0.0):
-        raise ValueError(f'arm.joint_limit_margin_rad must be >= 0, got {margin_rad}')
+    if len(lower_deg) != len(upper_deg):
+        raise ValueError(f'{len(lower_deg)} lower but {len(upper_deg)} upper software limits')
     soft_lower, soft_upper = [], []
-    for i, (lo, hi) in enumerate(zip(lower, upper), start=1):
-        new_lo = lo if math.isinf(lo) else lo + margin_rad
-        new_hi = hi if math.isinf(hi) else hi - margin_rad
-        if not new_lo < new_hi:
-            raise ValueError(f'joint {i}: margin {margin_rad} rad leaves no range in '
-                             f'[{lo}, {hi}]')
-        soft_lower.append(float(new_lo))
-        soft_upper.append(float(new_hi))
+    for i, (lo, hi) in enumerate(zip(lower_deg, upper_deg), start=1):
+        lo, hi = float(lo), float(hi)
+        if math.isnan(lo) or math.isnan(hi) or not lo < hi:
+            raise ValueError(f'joint {i}: software limits [{lo}, {hi}] deg are not a range')
+        soft_lower.append(math.radians(lo))
+        soft_upper.append(math.radians(hi))
     return tuple(soft_lower), tuple(soft_upper)
 
 
-def check_move_limits(start: Sequence[float] | None, target: Sequence[float],
-                      lower: Sequence[float], upper: Sequence[float],
-                      margin_rad: float) -> Result:
+def check_soft_inside_description(soft_lower: Sequence[float], soft_upper: Sequence[float],
+                                  lower: Sequence[float], upper: Sequence[float]) -> Result:
     """
-    Check one MoveArm goal against the joint limits (decided 18 Nov 2026).
+    Refuse software limits that do not lie inside the robot-description limits (WP1, 19 Nov).
 
-    - The TARGET must lie inside the software limits (description limits minus margin_rad).
+    A software limit outside the description would let a target pass our check that the
+    controller then refuses or, worse, drives to a joint stop. A continuous software joint
+    (infinite limits) needs a continuous description joint.
+
+    Parameters
+    ----------
+    soft_lower
+        Software lower limits [rad] (core.limits.soft_limits_from_deg).
+    soft_upper
+        Software upper limits [rad].
+    lower
+        Lower limits [rad] of the robot description in use (continuous: -inf).
+    upper
+        Upper limits [rad] of the robot description in use (continuous: +inf).
+
+    Returns
+    -------
+        Ok((soft_lower, soft_upper)) or Refused naming the first joint whose software range is
+        not inside the description range.
+
+    Raises
+    ------
+    ValueError
+        If the four sequences have different lengths.
+
+    """
+    if not len(soft_lower) == len(soft_upper) == len(lower) == len(upper):
+        raise ValueError('software and description limits have different lengths')
+    for i, (slo, shi, lo, hi) in enumerate(zip(soft_lower, soft_upper, lower, upper), start=1):
+        if not (lo <= slo and shi <= hi):
+            return Refused(f'joint {i}: software limits [{slo:.3f}, {shi:.3f}] rad not inside '
+                           f'the robot description limits [{lo:.3f}, {hi:.3f}] rad '
+                           f'(arm.soft_joint_lower_deg / arm.soft_joint_upper_deg)')
+    return Ok((tuple(float(v) for v in soft_lower), tuple(float(v) for v in soft_upper)))
+
+
+def check_move_limits(start: Sequence[float] | None, target: Sequence[float],
+                      soft_lower: Sequence[float], soft_upper: Sequence[float],
+                      lower: Sequence[float], upper: Sequence[float]) -> Result:
+    """
+    Check one MoveArm goal against the joint limits (rule of 18 Nov, limits of 19 Nov).
+
+    - The TARGET must lie inside the software limits (arm.soft_joint_*_deg, Kortex Web App).
     - The START may lie between the software and the description limit: the move is then a
       way back inside (joint space is interpolated in a straight line for limited joints).
     - A START outside the description limit is refused: bring the arm back by hand (Kortex Web
@@ -181,12 +220,14 @@ def check_move_limits(start: Sequence[float] | None, target: Sequence[float],
         Current joint angles [rad]; None = not known (only the target is checked).
     target
         Commanded joint angles [rad].
+    soft_lower
+        Software lower limits [rad] (continuous: -inf).
+    soft_upper
+        Software upper limits [rad] (continuous: +inf).
     lower
         Lower limits [rad] of the robot description in use (continuous: -inf).
     upper
         Upper limits [rad] of the robot description in use (continuous: +inf).
-    margin_rad
-        arm.joint_limit_margin_rad [rad].
 
     Returns
     -------
@@ -195,10 +236,9 @@ def check_move_limits(start: Sequence[float] | None, target: Sequence[float],
     Raises
     ------
     ValueError
-        On a length mismatch or an invalid margin (see soft_limits).
+        On a length mismatch.
 
     """
-    soft_lower, soft_upper = soft_limits(lower, upper, margin_rad)
     if start is not None:
         outside = check_joint_limits(start, lower, upper)
         if not outside.ok:
@@ -206,6 +246,6 @@ def check_move_limits(start: Sequence[float] | None, target: Sequence[float],
                            f'{outside.reason}; move the arm back by hand (Kortex Web App) first')
     inside = check_joint_limits(target, soft_lower, soft_upper)
     if not inside.ok:
-        return Refused(f'target outside the software joint limits (description limits minus '
-                       f'{margin_rad} rad): {inside.reason}')
+        return Refused(f'target outside the software joint limits (arm.soft_joint_*_deg): '
+                       f'{inside.reason}')
     return inside

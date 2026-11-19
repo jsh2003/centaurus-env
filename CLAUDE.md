@@ -188,12 +188,14 @@ arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) �
   may change (sim: `arm_0_` prefix, `/r100_0000/`). `config/real.yaml` arm entries therefore stay `''` + TODO VERIFY.
   `joint_prefix: ''` is a valid value, so its verification is the separate flag `arm.joint_prefix_verified`
   (false in `real.yaml` until checked on the mounted arm; `config_schema.VERIFIED_BY_FLAG`).
-- J4 limits differ by route: `kortex_description` (Route A) URDF ±2.57 rad, Clearpath URDF (sim, Route B)
-  ±2.66 rad. The real arm was found at −2.6514 rad (inside Route B). Rule (decided 18 Nov): `arm_interface`
-  reads the limits from the robot description it runs with (`arm.robot_description_topic`); targets must be
-  inside those limits minus `arm.joint_limit_margin_rad` (0.05 rad); a start outside the software limits but
-  inside the description limits may move back inside; outside the description limits → Web App first.
-  `arm_interface` joint-limit checks must state which limit they use.
+- Joint limits (decided 19 Nov from the Kortex Web App): software limits J2 ±120°, **J4 ±145°** (Web App
+  shows ±148°), J6 ±120°; J1, J3, J5, J7 continuous (`arm.soft_joint_lower_deg` / `_upper_deg` in
+  `common.yaml`). Targets must lie inside them. `arm_interface` reads the limits of the robot description it
+  runs with (`arm.robot_description_topic`; Clearpath URDF J2 ±2.41, J4 ±2.66, J6 ±2.23 rad; `kortex_description`
+  J4 ±2.57) and refuses to work unless every software limit lies inside them. A start outside the software
+  limits but inside the description limits may move back inside (rule of 18 Nov); outside → Web App first.
+  The real arm was found at J4 = −2.6514 rad (−151.9°). Kinova's Retract has J4 = −146.0°, **outside** ±145°:
+  our `transport` pose uses J4 = −144°.
 - J3 sits near ±π in the retract pose; a direct goal across ±π may turn almost a full revolution.
 - Under Rosetta emulation the 1 kHz controller manager overruns (1.0–1.3 ms steady state).
 

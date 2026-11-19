@@ -242,3 +242,21 @@ def test_operator_heartbeat_needs_a_name_and_a_timeout_below_1s(valid_params):
         result = validate_config({**valid_params, 'task.operator_heartbeat_timeout_s': bad}, 'sim')
         assert isinstance(result, Refused) and 'operator_heartbeat_timeout_s' in result.reason
     assert validate_config({**valid_params, 'task.operator_heartbeat_timeout_s': 0.5}, 'sim').ok
+
+
+def test_soft_joint_limits_must_be_seven_ranges_in_degrees(valid_params):
+    """
+    Refuse malformed arm software joint limits (19 Nov: J2 +-120, J4 +-145, J6 +-120 deg).
+
+    Requirement: SR-3.
+    """
+    assert validate_config(valid_params, 'sim').ok
+    short = validate_config({**valid_params, 'arm.soft_joint_lower_deg': [-120.0] * 6}, 'sim')
+    assert isinstance(short, Refused) and 'arm.soft_joint_lower_deg' in short.reason
+    missing = dict(valid_params)
+    del missing['arm.soft_joint_upper_deg']
+    assert isinstance(validate_config(missing, 'sim'), Refused)
+    upper = list(valid_params['arm.soft_joint_upper_deg'])
+    upper[3] = -150.0  # below the lower limit -145
+    crossed = validate_config({**valid_params, 'arm.soft_joint_upper_deg': upper}, 'sim')
+    assert isinstance(crossed, Refused) and 'arm joint 4' in crossed.reason

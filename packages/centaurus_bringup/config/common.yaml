@@ -37,7 +37,8 @@
       reach_m: 0.902                                         # Kinova Gen3 reach [m]; given (data sheet)
       joint_state_timeout_s: 0.3                             # Kinova link check: ArmStatus goes silent when the last complete arm joint state is older [s] (SR-5, ADR-008); proposal, check the real joint-state rate
       half_turn_margin_rad: 0.1                              # refuse a move where a continuous joint (1, 3, 5, 7) would turn within this of pi: direction not determined (ADR-011); proposal
-      joint_limit_margin_rad: 0.05                           # software joint limits = limits of the robot description in use minus this [rad], for targets; continuous joints unlimited; decided 18 Nov
+      soft_joint_lower_deg: [-.inf, -120.0, -.inf, -145.0, -.inf, -120.0, -.inf]  # software joint limits, lower [deg] per joint 1..7, .inf = continuous; targets must lie inside, they must lie inside the robot description limits (start refused otherwise); decided 19 Nov from the Kortex Web App (J4: 145 instead of the Web App's 148)
+      soft_joint_upper_deg: [.inf, 120.0, .inf, 145.0, .inf, 120.0, .inf]      # software joint limits, upper [deg] per joint 1..7; decided 19 Nov (see soft_joint_lower_deg)
     base:
       max_linear_speed_mps: 0.1                              # max linear speed, vector norm [m/s] (SR-3); given
       max_angular_speed_radps: 0.1                           # max yaw rate [rad/s]; SR-3 (V1.4): the extended arm tip <= 0.1 m/s during rotation, separate from translation (18 Nov); config_schema refuses > 0.1 / (|arm_base_xy| + reach); lower to ~0.09 once arm_base_x_m is set

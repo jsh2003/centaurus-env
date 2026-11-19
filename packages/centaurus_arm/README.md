@@ -25,7 +25,7 @@ publishes `ArmStatus.in_transport_posture` for the SR-6 interlock.
 |---|---|---|
 | `centaurus_arm/core/result.py` | core (implemented data type) | `Ok` / `Refused(reason)` result types |
 | `centaurus_arm/core/named_poses.py` | core stub | `NamedPose`, `load_named_poses`, `select_pose` (VR-1 gate) |
-| `centaurus_arm/core/limits.py` | core (implemented) | `check_move_duration` (≥ 8 s, SR-3), `check_joint_count`, `check_joint_limits`, `soft_limits` (description limits − `arm.joint_limit_margin_rad`), `check_move_limits` (target inside, start may move back inside; 18 Nov) |
+| `centaurus_arm/core/limits.py` | core (implemented) | `check_move_duration` (≥ 8 s, SR-3), `check_joint_count`, `check_joint_limits`, `soft_limits_from_deg` (`arm.soft_joint_*_deg`, 19 Nov), `check_soft_inside_description`, `check_move_limits` (target inside the software limits, start may move back inside; 18 Nov) |
 | `centaurus_arm/core/urdf_limits.py` | core (implemented) | `joint_limits_from_urdf`: limits of the robot description the arm runs with (top-level joints only) |
 | `centaurus_arm/core/transport_check.py` | core stub | `joint_deviation` (wrapped), `is_in_transport_posture` (SR-6) |
 | `centaurus_arm/core/joint_path.py` | core (implemented) | continuous joints 1, 3, 5, 7: `effective_goal` / `interpolate` (short way across ±π, as the trajectory controller drives), `half_turn_problem` (ADR-011) |
@@ -36,7 +36,7 @@ publishes `ArmStatus.in_transport_posture` for the SR-6 interlock.
 | `test/doubles.py` | L1 double (implemented) | `FakeIkBackend` (scripted Ok/Refused, records requests), test poses |
 | `test/conftest.py` | fixtures | `fake_ik`, `raw_poses`, `ros` (RosHarness), `arm_params` |
 | `test/doubles_test.py` | double self-tests (active) | Proves `FakeIkBackend` works and is substitutable |
-| `test/test_limits.py` | L1 (green) | 8 s boundary, joint count, limits; margin, real-arm start of 13 Nov, start outside the description |
+| `test/test_limits.py` | L1 (green) | 8 s boundary, joint count, limits; software limits of 19 Nov inside the URDF, Retract J4 −146° refused, real-arm start of 13 Nov, start outside the description |
 | `test/test_urdf_limits.py` | L1 (green) | Clearpath-shaped URDF incl. the limit-less ros2_control duplicates, Route A value, bad descriptions |
 | `test/test_named_poses.py` | L1 TDD (xfail) | loading, unknown pose, unverified poses |
 | `test/test_transport_check.py` | L1 TDD (xfail) | tolerance boundary, angle wrap ±pi |

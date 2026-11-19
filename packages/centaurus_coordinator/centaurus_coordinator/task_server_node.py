@@ -114,6 +114,7 @@ NUMBER_PARAMETERS = (
     'task.arm_transport_duration_s', 'task.arm_reach_duration_s', 'task.arm_step_timeout_s',
     'task.base_step_timeout_s', 'task.operator_heartbeat_timeout_s',
 )
+LIST_PARAMETERS = ('arm.soft_joint_lower_deg', 'arm.soft_joint_upper_deg')  # checked only
 # Numbers the node itself needs (the others are only checked by validate_config).
 REQUIRED_NUMBERS = tuple(n for n in NUMBER_PARAMETERS if n.startswith(('splitter.', 'task.')))
 
@@ -711,10 +712,10 @@ class TaskServerNode(Node):
         """
         params = {}
         descriptor = ParameterDescriptor(dynamic_typing=True)
-        for name in NAME_PARAMETERS + FLAG_PARAMETERS + NUMBER_PARAMETERS:
+        for name in NAME_PARAMETERS + FLAG_PARAMETERS + NUMBER_PARAMETERS + LIST_PARAMETERS:
             value = self.declare_parameter(name, None, descriptor).value
             if value is not None:
-                params[name] = value
+                params[name] = list(value) if name in LIST_PARAMETERS else value
         return params
 
     def _create_interfaces(self) -> None:

@@ -93,7 +93,7 @@ class IkBackend(ABC):
 
     def set_joint_limits(self, lower: Sequence[float], upper: Sequence[float]) -> None:
         """
-        Set the software joint limits (description limits minus margin, core.limits.soft_limits).
+        Set the software joint limits (arm.soft_joint_*_deg, core.limits.soft_limits_from_deg).
 
         arm_interface calls this once the robot description has arrived. A backend then refuses
         or skips solutions outside them instead of returning a goal arm_interface would refuse.
