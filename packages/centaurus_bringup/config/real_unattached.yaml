@@ -1,0 +1,19 @@
+# real_unattached.yaml — overlay for target:=real mount:=unattached: the standalone Kinova on the bench,
+# driver started directly (Route A, kortex_bringup gen3.launch.py, docs/2026-11-13_kinova-docker-real-arm.md).
+# Loaded LAST by centaurus.launch.py, after real.yaml and named_poses.yaml (ADR-008). Names verified
+# 13 Nov on the standalone arm; unverified ones stay '' + TODO VERIFY so arm_interface refuses to start.
+/**:
+  ros__parameters:
+    arm:
+      trajectory_action: /joint_trajectory_controller/follow_joint_trajectory  # verified 13 Nov (Test #1 Zero/Retract)
+      joint_prefix: ''                                       # joints joint_1 .. joint_7, no prefix; verified 13 Nov
+      joint_prefix_verified: true                            # '' is a valid prefix; verified 13 Nov (ros2 topic echo /joint_states)
+      joint_states_topic: /joint_states                      # verified 13 Nov; matches the Kortex Web App
+      base_frame: ''                                         # TF frame of the standalone arm base; TODO VERIFY (joint_states frame_id is base_link, TF not checked)
+      robot_description_topic: ''                            # TODO VERIFY (kortex_description, J4 +-2.57 rad: the software limit 145 deg = 2.53 rad lies inside)
+      tip_link: ''                                           # TODO VERIFY
+      ik_service: ''                                         # no MoveIt on the bench; TODO VERIFY if used
+      fk_service: ''
+      state_validity_service: ''
+      moveit_group: ''
+      ik_backend: numeric                                    # no MoveIt on the bench: numeric IK on the URDF chain

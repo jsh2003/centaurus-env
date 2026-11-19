@@ -1,0 +1,57 @@
+# Clearpath setup of the CENTAURUS Digital Twin (source file; versioned in Git since 19 Nov 2026).
+# The Clearpath generators turn this file into the setup directory the sim and MoveIt run from:
+#   ros2 run centaurus_bringup clearpath_setup        (copies it to ~/.ros/centaurus/clearpath_sim/)
+#   ros2 launch centaurus_bringup centaurus_sim.launch.py   (does the same, then generates and spawns)
+# Do NOT edit the generated files in the setup directory; change this file and relaunch.
+# Differences to the old ~/clearpath/robot.yaml: see centaurus_bringup/README.md "Clearpath setup".
+serial_number: r100-0000
+version: 0
+
+system:
+  hosts:
+    - hostname: cpr-r100-0000
+      ip: 192.168.131.1
+    - hostname: offboard-computer
+      ip: 192.168.131.5
+  ros2:
+    namespace: r100_0000
+
+platform:
+  type: r100
+  extras:
+    ros_parameters:
+      # ADR-012 (accepted 18 Nov, option B). Own twist_mux input for CENTAURUS (ADR-006):
+      # above Nav2's 'external' (1), below the interactive marker (8), joystick (10) and RC (12).
+      twist_mux:
+        topics.centaurus.topic: centaurus/cmd_vel
+        topics.centaurus.timeout: 0.5
+        topics.centaurus.priority: 5
+      # ADR-012: hard velocity limit in the wheel controller as a second layer behind
+      # base_interface (which refuses > 0.1 m/s with a reason). Per axis, so diagonal up to 0.141 m/s.
+      platform_velocity_controller:
+        linear.x.max_velocity: 0.1
+        linear.x.min_velocity: -0.1
+        linear.y.max_velocity: 0.1
+        linear.y.min_velocity: -0.1
+        angular.z.max_velocity: 0.1
+        angular.z.min_velocity: -0.1
+
+sensors:
+  # No lidar: navigation is out of scope (Specification V1.4 §6.3). IMU feeds the EKF odometry.
+  imu:
+    - model: microstrain_imu
+      urdf_enabled: true
+      launch_enabled: true
+      parent: base_link
+      xyz: [0.0, 0.0, 0.0]
+      rpy: [0.0, 0.0, 0.0]
+
+manipulators:
+  arms:
+    - model: kinova_gen3_7dof
+      # clearpath_config reads the key 'parent' (default default_mount); the old file said
+      # 'parent_link: top_link', which was ignored (ADR-008). Written explicitly so the file says
+      # what the sim runs with. Arm position on the plate of the real robot: Jean's Assem39 (open).
+      parent: default_mount
+      xyz: [0.0, 0.0, 0.0]
+      rpy: [0.0, 0.0, 0.0]

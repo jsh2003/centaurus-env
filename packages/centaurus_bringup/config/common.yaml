@@ -41,7 +41,7 @@
       soft_joint_upper_deg: [.inf, 120.0, .inf, 145.0, .inf, 120.0, .inf]      # software joint limits, upper [deg] per joint 1..7; decided 19 Nov (see soft_joint_lower_deg)
     base:
       max_linear_speed_mps: 0.1                              # max linear speed, vector norm [m/s] (SR-3); given
-      max_angular_speed_radps: 0.1                           # max yaw rate [rad/s]; SR-3 (V1.4): the extended arm tip <= 0.1 m/s during rotation, separate from translation (18 Nov); config_schema refuses > 0.1 / (|arm_base_xy| + reach); lower to ~0.09 once arm_base_x_m is set
+      max_angular_speed_radps: 0.1                           # max yaw rate [rad/s]; SR-3 (V1.4): the extended arm tip <= 0.1 m/s during rotation, separate from translation (18 Nov); config_schema refuses > 0.1 / (|arm_base_xy| + reach); the sim values (arm on the base centre) allow 0.1; for the real arm offset config_schema computes the allowed value
       position_tolerance_m: 0.10                             # FR-4 arrival distance [m]; given
       yaw_tolerance_deg: 5.0                                 # FR-4 arrival heading error [deg]; given
       k_p_linear: 0.5                                        # P-gain linear [1/s]; proposal, set from sysid S1/S2
@@ -53,12 +53,9 @@
       time_limit_factor: 2.0                                 # base time limit = factor * (dist / v_max + angle / w_max) + margin, computed only in base_interface; proposal
       time_limit_margin_s: 10.0                              # time-limit margin [s]; proposal
       status_rate_hz: 5.0                                    # BaseStatus rate [Hz]; proposal
-    splitter:
+    splitter:                                                # arm_base_x_m, arm_base_y_m, ridgeback_top_height_m: per target in sim.yaml / real.yaml (19 Nov)
       standoff_m: 0.5                                        # d, horizontal distance arm base -> target [m]; proposal, tune in sim
       t_mount_m: 0.025                                       # plate thickness = arm base height above the Ridgeback top surface [m]; given (decided 10 Nov, confirmed by docs/hardware/2026-11-05_mounting_plate.step)
-      arm_base_x_m: 0.0                                      # arm base x on the plate from the base centre [m]; to confirm (Jean's assembly Assem39, not in the plate drawing; docs/hardware/README.md)
-      arm_base_y_m: 0.0                                      # arm base y on the plate from the base centre [m]; to confirm (Jean's assembly Assem39, not in the plate drawing; docs/hardware/README.md)
-      ridgeback_top_height_m: 0.0                            # Ridgeback top surface above the floor [m]; TODO VERIFY (0.0 = placeholder, refused). Sim TF 12 Nov: arm on default_mount 0.295 m above chassis_link, robot.yaml says top_link 0.015 m -> 0.28 m open; chassis_link height above floor not measured
       reach_m: 0.902                                         # arm reach used by the reachability check [m]; given
       z_min_m: 0.20                                          # lowest target height above the floor [m]; proposal
       z_max_m: 1.10                                          # highest target height above the floor [m]; proposal (reach-consistent with d = 0.5 m)
