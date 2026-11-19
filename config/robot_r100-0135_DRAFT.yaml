@@ -19,7 +19,8 @@ system:
     domain_id: 0                  # decided 4 Nov 2026: keep 0 for now (same as the VM); revisit for a shared lab network
     middleware:
       implementation: rmw_fastrtps_cpp
-    workspaces: []
+    workspaces:                   # sourced by the Clearpath services (ADR-008 Route B)
+      - /home/robot/kortex_ws/install/setup.bash   # ros2_kortex cafe348 built from source: kortex_driver has no Jazzy apt release (19 Nov)
 
 platform:
   type: r100                      # as in the inherited config
@@ -79,5 +80,19 @@ sensors:
           angle_min: -2.356
           angle_max: 2.356
 
-# No manipulators section for the real robot yet: the Kinova is not mounted.
-# The simulation config keeps the kinova_gen3_7dof entry; it is added here at D7.
+# Kinova Gen3 on the Netgear switch, driver on the onboard computer (ADR-008 Route B).
+# NOT TESTED on the robot. Procedure: docs/2026-11-19_kinova_on_ridgeback_network.md.
+# Checked on the VM 19 Nov (generate_description + xacro): kortex_driver/KortexMultiInterfaceHardware,
+# robot_ip 192.168.131.40, ports 10000 / 10001, use_internal_bus_gripper_comm False, joints arm_0_joint_1..7.
+manipulators:
+  moveit:
+    enable: false                 # MoveIt on the robot: later (ADR-008)
+  arms:
+    - model: kinova_gen3_7dof
+      parent: default_mount       # key is 'parent' ('parent_link' is not read, ADR-008)
+      xyz: [0.0, 0.0, 0.0]        # TODO: from the mounting plate (Gielen); 0 only for the tethered test
+      rpy: [0.0, 0.0, 0.0]        # TODO: idem
+      ip: 192.168.131.40          # after the IP change (approved by the supervisors)
+      port: 10000
+      vision: false               # wrist camera not needed (CPU, bandwidth)
+      # no gripper entry: gripper unusable
