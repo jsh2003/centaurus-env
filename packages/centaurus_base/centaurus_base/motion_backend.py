@@ -38,9 +38,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 
-from centaurus_base.core.controller import ControllerGains, Twist2D, VelocityLimits
+from centaurus_base.core.controller import (compute_command, ControllerGains, Twist2D,
+                                            VelocityLimits, ZERO_TWIST)
 from centaurus_base.core.geometry import Pose2D
-from centaurus_base.core.goal_check import GoalTolerance
+from centaurus_base.core.goal_check import GoalTolerance, is_goal_reached
+from centaurus_base.core.limits import check_command
 from centaurus_base.pose_source import TimedPose
 
 
@@ -150,8 +152,7 @@ class CmdVelBackend(MotionBackend):
             Base goal in the same frame as the PoseSource poses [m, rad].
 
         """
-        # TODO(SD5.3): 1. self.goal = goal
-        raise NotImplementedError('SD5.3: CmdVelBackend.start')
+        self.goal = goal
 
     def update(self, pose: TimedPose, now_s: float) -> BackendUpdate:
         """
@@ -170,17 +171,23 @@ class CmdVelBackend(MotionBackend):
             limits.check_command refuses the command; RUNNING otherwise; IDLE without a goal.
 
         """
-        # TODO(SD5.3): 1. no goal -> BackendUpdate(IDLE, ZERO_TWIST)
-        # TODO(SD5.3): 2. is_goal_reached -> publish ZERO, drop goal, ARRIVED
-        # TODO(SD5.3): 3. cmd = controller.compute_command(...)
-        # TODO(SD5.3): 4. limits.check_command(cmd) Refused -> stop(), FAILED with the reason
-        # TODO(SD5.3): 5. publish(cmd), RUNNING
-        raise NotImplementedError('SD5.3: CmdVelBackend.update')
+        if self.goal is None:
+            return BackendUpdate(BackendStatus.IDLE, ZERO_TWIST)
+        if is_goal_reached(pose.pose, self.goal, self.tolerance):
+            self.stop()
+            return BackendUpdate(BackendStatus.ARRIVED, ZERO_TWIST)
+        command = compute_command(pose.pose, self.goal, self.gains, self.limits)
+        checked = check_command(command, self.limits)
+        if not checked.ok:
+            self.stop()
+            return BackendUpdate(BackendStatus.FAILED, ZERO_TWIST, checked.reason)
+        self._publish(command)
+        return BackendUpdate(BackendStatus.RUNNING, command)
 
     def stop(self) -> None:
         """Publish ZERO_TWIST immediately and drop the goal."""
-        # TODO(SD5.3): 1. self._publish(ZERO_TWIST); self.goal = None
-        raise NotImplementedError('SD5.3: CmdVelBackend.stop')
+        self._publish(ZERO_TWIST)
+        self.goal = None
 
 
 class Nav2Backend(MotionBackend):

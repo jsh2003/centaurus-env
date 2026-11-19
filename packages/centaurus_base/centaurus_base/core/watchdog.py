@@ -48,6 +48,8 @@ Deliberately NOT done here: no publishing (node), no stop of the arm (task_serve
 
 from dataclasses import dataclass
 
+_BOUNDARY_SLACK_S = 1e-9  # a gap equal to the timeout is still fresh
+
 
 @dataclass(frozen=True)
 class WatchdogConfig:
@@ -99,9 +101,12 @@ class Watchdog:
 
         """
         self.config = config
-        # TODO(SD5.3): 1. last_heartbeat_s = last_odom_s = None; estop = False; link_ok = True
-        # TODO(SD5.3): 2. latched = False; latch_reasons = ()
-        raise NotImplementedError('SD5.3: Watchdog.__init__')
+        self.last_heartbeat_s: float | None = None
+        self.last_odom_s: float | None = None
+        self.estop = False
+        self.link_ok = True
+        self.latched = False
+        self.latch_reasons: tuple[str, ...] = ()
 
     def feed_heartbeat(self, now_s: float) -> None:
         """
@@ -113,8 +118,7 @@ class Watchdog:
             Arrival time [s] of the heartbeat (monotonic clock).
 
         """
-        # TODO(SD5.3): 1. self.last_heartbeat_s = now_s
-        raise NotImplementedError('SD5.3: Watchdog.feed_heartbeat')
+        self.last_heartbeat_s = now_s
 
     def feed_odometry(self, now_s: float) -> None:
         """
@@ -126,8 +130,7 @@ class Watchdog:
             Arrival time [s] of the odometry sample (monotonic clock).
 
         """
-        # TODO(SD5.3): 1. self.last_odom_s = now_s
-        raise NotImplementedError('SD5.3: Watchdog.feed_odometry')
+        self.last_odom_s = now_s
 
     def set_estop(self, active: bool) -> None:
         """
@@ -139,8 +142,7 @@ class Watchdog:
             True if the e-stop reports an active stop.
 
         """
-        # TODO(SD5.3): 1. self.estop = active
-        raise NotImplementedError('SD5.3: Watchdog.set_estop')
+        self.estop = bool(active)
 
     def set_link(self, connected: bool) -> None:
         """
@@ -152,8 +154,7 @@ class Watchdog:
             False if the Wi-Fi link is lost.
 
         """
-        # TODO(SD5.3): 1. self.link_ok = connected
-        raise NotImplementedError('SD5.3: Watchdog.set_link')
+        self.link_ok = bool(connected)
 
     def evaluate(self, now_s: float) -> WatchdogVerdict:
         """
@@ -170,11 +171,40 @@ class Watchdog:
             set (stop = True) until reset() succeeds.
 
         """
-        # TODO(SD5.3): 1. reasons = []: missing/stale heartbeat (gap > timeout), missing/stale
-        #              odometry, estop active, link lost — each with the measured gap
-        # TODO(SD5.3): 2. if reasons: latched = True, latch_reasons = tuple(reasons)
-        # TODO(SD5.3): 3. return WatchdogVerdict(latched, latch_reasons if latched else ())
-        raise NotImplementedError('SD5.3: Watchdog.evaluate')
+        reasons = self._current_reasons(now_s)
+        if reasons and not self.latched:
+            self.latched = True
+            self.latch_reasons = reasons  # the cause that tripped the latch is kept
+        return WatchdogVerdict(self.latched, self.latch_reasons if self.latched else ())
+
+    def _current_reasons(self, now_s: float) -> tuple[str, ...]:
+        """
+        Return the reasons to stop from the current inputs alone (without the latch).
+
+        Parameters
+        ----------
+        now_s
+            Current time [s], same clock as the feed_* calls.
+
+        Returns
+        -------
+        tuple[str, ...]
+            One reason per stale or unsafe input; empty if all inputs are fresh and safe.
+
+        """
+        reasons = []
+        for what, last, timeout in (('heartbeat', self.last_heartbeat_s,
+                                     self.config.heartbeat_timeout_s),
+                                    ('odometry', self.last_odom_s, self.config.odom_timeout_s)):
+            if last is None:
+                reasons.append(f'{what} missing: none received yet')
+            elif now_s - last > timeout + _BOUNDARY_SLACK_S:
+                reasons.append(f'{what} stale: {now_s - last:.2f} s > {timeout:.2f} s')
+        if self.estop:
+            reasons.append('e-stop active')
+        if not self.link_ok:
+            reasons.append('Wi-Fi link lost')
+        return tuple(reasons)
 
     def reset(self, now_s: float) -> bool:
         """
@@ -191,6 +221,8 @@ class Watchdog:
             True if the latch was cleared.
 
         """
-        # TODO(SD5.3): 1. evaluate the current inputs WITHOUT the latch
-        # TODO(SD5.3): 2. clear the latch only if there is no reason; return whether it cleared
-        raise NotImplementedError('SD5.3: Watchdog.reset')
+        if self._current_reasons(now_s):
+            return False
+        self.latched = False
+        self.latch_reasons = ()
+        return True

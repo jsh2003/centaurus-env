@@ -15,10 +15,7 @@
 """
 L1 TDD tests for centaurus_base.core.goal_check (SD5.3, FR-4).
 
-TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
-green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
-and strict=True fails until the owner removes the marker (red -> green -> refactor).
-Edge cases: exact tolerance boundaries (10 cm, 5 deg) and heading across +-pi.
+TDD: written before the implementation; the xfail markers were removed when it was done (19 Nov).
 
 Called by: pytest (colcon test). Calls: centaurus_base.core.goal_check.
 Units and frames: m, rad; tolerances in m and deg.
@@ -34,13 +31,10 @@ from centaurus_base.core.geometry import Pose2D
 from centaurus_base.core.goal_check import goal_error, is_goal_reached
 import pytest
 
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.3: goal check not implemented')
 
 GOAL = Pose2D(0.0, 0.0, 0.0)
 
 
-@tdd_red
 def test_reports_arrival_only_within_10cm_5deg(tolerance):
     """Arrive only when BOTH 10 cm and 5 deg hold; exactly on the boundary counts (FR-4)."""
     assert is_goal_reached(Pose2D(0.10, 0.0, 0.0), GOAL, tolerance)
@@ -52,7 +46,6 @@ def test_reports_arrival_only_within_10cm_5deg(tolerance):
     assert not is_goal_reached(Pose2D(0.2, 0.0, 0.0), GOAL, tolerance)
 
 
-@tdd_red
 def test_heading_error_across_pi(tolerance):
     """
     Arrive at goal yaw pi from yaw -pi + 4 deg (4 deg error, not 356 deg).
@@ -63,7 +56,6 @@ def test_heading_error_across_pi(tolerance):
     assert is_goal_reached(pose, Pose2D(0.0, 0.0, math.pi), tolerance)
 
 
-@tdd_red
 def test_goal_error_values():
     """
     Return the distance in metres and the absolute heading error in degrees.

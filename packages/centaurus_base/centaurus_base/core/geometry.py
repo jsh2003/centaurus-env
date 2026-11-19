@@ -31,6 +31,7 @@ Deliberately NOT done here: no 3D transforms, no tf2 (frames are fixed by the ca
 """
 
 from dataclasses import dataclass
+import math
 
 
 @dataclass(frozen=True)
@@ -68,9 +69,10 @@ def wrap_angle(angle_rad: float) -> float:
         Equivalent angle in (-pi, pi]; wrap_angle(-pi) == pi, wrap_angle(3 * pi) == pi.
 
     """
-    # TODO(SD5.3): 1. a = math.fmod(angle_rad + math.pi, 2 * math.pi); if a <= 0: a += 2 * pi
-    # TODO(SD5.3): 2. return a - math.pi (check the boundaries -pi -> pi with the tests)
-    raise NotImplementedError('SD5.3: wrap_angle')
+    a = math.fmod(angle_rad + math.pi, 2.0 * math.pi)
+    if a <= 0.0:
+        a += 2.0 * math.pi
+    return a - math.pi
 
 
 def world_to_body(dx: float, dy: float, yaw_rad: float) -> tuple[float, float]:
@@ -91,9 +93,8 @@ def world_to_body(dx: float, dy: float, yaw_rad: float) -> tuple[float, float]:
         (forward, left) components [m] in the body frame.
 
     """
-    # TODO(SD5.3): 1. c, s = cos(yaw), sin(yaw)
-    # TODO(SD5.3): 2. return (c * dx + s * dy, -s * dx + c * dy)
-    raise NotImplementedError('SD5.3: world_to_body')
+    c, s = math.cos(yaw_rad), math.sin(yaw_rad)
+    return (c * dx + s * dy, -s * dx + c * dy)
 
 
 def body_to_world(fx: float, fy: float, yaw_rad: float) -> tuple[float, float]:
@@ -114,8 +115,8 @@ def body_to_world(fx: float, fy: float, yaw_rad: float) -> tuple[float, float]:
         (x, y) components in the world frame.
 
     """
-    # TODO(SD5.3): 1. return (c * fx - s * fy, s * fx + c * fy)
-    raise NotImplementedError('SD5.3: body_to_world')
+    c, s = math.cos(yaw_rad), math.sin(yaw_rad)
+    return (c * fx - s * fy, s * fx + c * fy)
 
 
 def pose_error(pose: Pose2D, goal: Pose2D) -> tuple[float, float, float]:
@@ -137,9 +138,8 @@ def pose_error(pose: Pose2D, goal: Pose2D) -> tuple[float, float, float]:
         Body-frame position error and wrapped heading error.
 
     """
-    # TODO(SD5.3): 1. ex, ey = world_to_body(goal.x - pose.x, goal.y - pose.y, pose.yaw)
-    # TODO(SD5.3): 2. return ex, ey, wrap_angle(goal.yaw - pose.yaw)
-    raise NotImplementedError('SD5.3: pose_error')
+    ex, ey = world_to_body(goal.x - pose.x, goal.y - pose.y, pose.yaw)
+    return ex, ey, wrap_angle(goal.yaw - pose.yaw)
 
 
 def yaw_from_quaternion(x: float, y: float, z: float, w: float) -> float:
@@ -163,5 +163,4 @@ def yaw_from_quaternion(x: float, y: float, z: float, w: float) -> float:
         Yaw [rad] in (-pi, pi].
 
     """
-    # TODO(SD5.3): 1. return atan2(2 (w z + x y), 1 - 2 (y^2 + z^2))
-    raise NotImplementedError('SD5.3: yaw_from_quaternion')
+    return wrap_angle(math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)))
