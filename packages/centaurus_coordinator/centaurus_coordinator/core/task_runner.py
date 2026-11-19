@@ -65,7 +65,7 @@ from centaurus_coordinator.core.target_splitter import SplitterConfig, TaskTarge
 @dataclass(frozen=True)
 class RunnerConfig:
     """
-    Timing settings (common.yaml task.* and splitter.front_tip_offset_m).
+    Timing settings (common.yaml task.*).
 
     Attributes
     ----------
@@ -79,8 +79,6 @@ class RunnerConfig:
         Fallback time limit of the base step [s] (task.base_step_timeout_s). Constant and
         larger than any time limit base_interface computes itself; only fires if
         base_interface never finishes the MoveBase goal.
-    front_tip_offset_m
-        Base reference point -> front tip [m] (TODO VERIFY from the URDF).
 
     """
 
@@ -88,7 +86,6 @@ class RunnerConfig:
     arm_reach_duration_s: float
     arm_step_timeout_s: float
     base_step_timeout_s: float
-    front_tip_offset_m: float
 
 
 @dataclass(frozen=True)
@@ -195,7 +192,7 @@ class TaskRunner:
         if not snap.frame_id:
             return Refused('base pose frame unknown: no BaseStatus with a frame_id yet (ADR-007)')
         try:
-            frame = task_frame.fix_task_frame(snap.pose_odom, self.config.front_tip_offset_m)
+            frame = task_frame.fix_task_frame(snap.pose_odom)
         except ValueError as error:
             return Refused(f'task frame not fixable: {error}')
         self._clear_task()

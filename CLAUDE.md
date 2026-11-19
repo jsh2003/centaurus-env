@@ -307,8 +307,9 @@ If the measured error is too large, a correction is added behind `PoseSource` la
 error budget — the acceptance test decides.
 
 **Acceptance measurement (agreed 9–10 Nov):**
-- Task frame: origin on the **floor below the front tip of the Ridgeback at the start pose**; x forward,
-  y left, z up. Fixed at task start; it does not move with the robot.
+- Task frame (ADR-013, 18 Nov; replaces "front tip" of 9–10 Nov): origin on the **floor below the rotation
+  centre of the Ridgeback (`base_link`) at the start pose**; x forward, y left, z up. Fixed at task start;
+  it does not move with the robot. End-effector point = **centre of the tool flange face** (`arm.tip_link`).
 - Target = x, y, z + direction of the tool axis. The rotation about the tool axis (joint 7) is **not
   specified and not measured** — the IK may leave it free.
 - Position: end-effector centre inside a **sphere of 10 cm radius** around the target (same as VR-2),
@@ -321,8 +322,7 @@ error budget — the acceptance test decides.
   measurement.
 
 **Consequence for code:** `ExecuteTask` goals carry position + tool-axis direction in the task frame
-(exact message convention still open, SD5.1). The task frame = start base pose + base→front-tip offset
-from the URDF, projected to the floor (z = 0). Only `task_server` knows the task frame; `MoveBase`
+(convention: ADR-013). The task frame = start pose of `base_link`, projected to the floor (z = 0). Only `task_server` knows the task frame; `MoveBase`
 goals and stop poses are in the odometry frame and are converted by the coordinator (ADR-007).
 Arm base height = Ridgeback top surface + 25 mm plate.
 Measurement and sysid tooling belongs in `centaurus_tests`.
@@ -356,7 +356,7 @@ handover Docker image and publish it with a test summary. Headless Gazebo on thi
   Clearpath reads the key `parent` and ignores `parent_link` (`clearpath_config` 2.9.6, read 17 Nov; ADR-008). Sim TF
   12 Nov: `default_mount` is 0.295 m above `chassis_link`, `top_link` 0.015 m → **0.28 m** difference.
   The splitter model assumes "Ridgeback top + 25 mm plate"; the correct height comes from the mounting
-  plate design (Jean). `splitter.ridgeback_top_height_m` / `front_tip_offset_m` stay 0.0 placeholders.
+  plate design (Jean). `splitter.ridgeback_top_height_m` stays a 0.0 placeholder (`front_tip_offset_m` was removed, ADR-013).
 - **Shared twist_mux input:** `<ns>/cmd_vel` (input `external`, prio 1) is also written by Nav2
   `collision_monitor` (zeros for 2 s after each Nav2 drive) and `docking_server`. Decision ADR-006: own
   input `centaurus/cmd_vel` (prio 5, timeout 0.5 s) — created in the sim 18 Nov (ADR-012, `robot.yaml`

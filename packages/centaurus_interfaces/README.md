@@ -27,7 +27,8 @@ Owner role: architecture (SD5.1). Full description of every field, unit and fram
 
 - Every field has a trailing comment with meaning, unit and frame.
 - Units: metres, radians in data fields; `*_deg` fields are degrees (for humans and logs only).
-- Task frame: origin on the floor below the Ridgeback front tip at the start pose, x forward, y left, z up.
+- Task frame (ADR-013): origin on the floor below the Ridgeback rotation centre (`base_link`) at the start
+  pose, x = start heading, y left, z up. Target point = centre of the tool flange face (`arm.tip_link`).
   Only `ExecuteTask` uses it. `MoveBase` and `BaseStatus` use the odometry frame; `task_server` converts
   (`docs/adr/ADR-007_move_base_frame.md`).
 - Tool axis = local +z of the target quaternion; rotation about it (joint 7) is free (decided 10 Nov).
