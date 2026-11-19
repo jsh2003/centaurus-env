@@ -13,7 +13,7 @@
 # limitations under the License.
 
 """
-Setup script of centaurus_bringup (SD5.1 / D4): launch file, parameter files, RViz config.
+Setup script of centaurus_bringup (SD5.1 / D4): launch files, parameters, RViz, Clearpath setup.
 
 Owner role: bringup / common ROS 2 environment (Hof; Lartey for the Digital Twin).
 Called by: colcon / setuptools (build). Calls: setuptools.
@@ -30,13 +30,14 @@ package_name = 'centaurus_bringup'
 setup(
     name=package_name,
     version='0.1.0',
-    packages=[],
+    packages=[package_name],
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml', 'README.md']),
         ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
         ('share/' + package_name + '/config', glob('config/*.yaml')),
         ('share/' + package_name + '/rviz', glob('rviz/*.rviz')),
+        ('share/' + package_name + '/clearpath/sim', glob('clearpath/sim/*')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -45,4 +46,9 @@ setup(
     description='CENTAURUS bringup: one launch file with target:=sim|real and mount argument.',
     license='Apache-2.0',
     tests_require=['pytest'],
+    entry_points={
+        'console_scripts': [
+            'clearpath_setup = centaurus_bringup.clearpath_setup:main',
+        ],
+    },
 )

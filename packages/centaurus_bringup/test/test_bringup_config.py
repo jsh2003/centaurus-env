@@ -28,6 +28,7 @@ Units and frames: as in the YAML files (m/s, s, m, deg).
 Deliberately NOT done here: no ROS (L1), no implementation (tests only).
 """
 
+import math
 from pathlib import Path
 
 from launch import LaunchDescription
@@ -35,6 +36,7 @@ from launch.actions import DeclareLaunchArgument
 from launch.launch_description_sources import get_launch_description_from_python_launch_file
 import pytest
 from rclpy.parameter import parameter_dict_from_yaml_file
+import yaml
 
 PKG = Path(__file__).resolve().parents[1]
 CONFIG = PKG / 'config'
@@ -96,12 +98,33 @@ def test_cmd_vel_is_twist_mux_input(name, namespace):
     assert not topic.endswith('platform/cmd_vel')
 
 
-def test_named_poses_are_gated():
-    """Keep named_poses_verified false until the poses were checked in sim (VR-1)."""
+def test_named_poses_are_gated_per_target():
+    """
+    Gate the named poses per target: verified in the sim, not on the robot yet (VR-1, 19 Nov).
+
+    The poses lie inside the software joint limits (J4 within 145 deg, Retract's -146 deg is not).
+    """
     poses = {k: value(v) for k, v in load('named_poses.yaml').items()}
-    assert poses['arm.named_poses_verified'] is False
-    assert len(poses['arm.named_poses.transport']) == 7
-    assert len(poses['arm.named_poses.home']) == 7
+    assert 'arm.named_poses_verified' not in poses
+    assert value(load('sim.yaml')['arm.named_poses_verified']) is True
+    assert value(load('real.yaml')['arm.named_poses_verified']) is False
+    # PyYAML, not rclpy's helper: the latter turns a list with .inf into a string (the rcl parser
+    # of the nodes reads it as a double array, checked 19 Nov)
+    arm = yaml.safe_load((CONFIG / 'common.yaml').read_text())['/**']['ros__parameters']['arm']
+    lower, upper = arm['soft_joint_lower_deg'], arm['soft_joint_upper_deg']
+    for name in ('transport', 'home'):
+        joints = poses[f'arm.named_poses.{name}']
+        assert len(joints) == 7
+        for q, lo, hi in zip(joints, lower, upper):
+            assert lo <= math.degrees(q) <= hi
+
+
+def test_real_geometry_stays_a_placeholder():
+    """Keep the real arm geometry at the 0.0 placeholder until Jean's Assem39 values (refused)."""
+    real = {k: value(v) for k, v in load('real.yaml').items()}
+    assert real['splitter.ridgeback_top_height_m'] == 0.0
+    sim = {k: value(v) for k, v in load('sim.yaml').items()}
+    assert sim['splitter.ridgeback_top_height_m'] == pytest.approx(0.296)
 
 
 def test_launch_uses_sim_time_only_in_sim():

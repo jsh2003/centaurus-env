@@ -1,0 +1,5 @@
+# mount_attached.yaml — overlay for mount:=attached (the arm on the platform): nothing to replace.
+# Loaded last by centaurus.launch.py; real_unattached.yaml is loaded instead for the bench setup.
+/**:
+  ros__parameters:
+    mount_overlay: attached                                  # marker only (no node reads it)

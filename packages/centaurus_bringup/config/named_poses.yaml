@@ -1,12 +1,17 @@
-# named_poses.yaml — named Kinova Gen3 joint poses [rad], joint order joint_1 .. joint_7 (SD5.2).
-# ALL VALUES ARE PLACEHOLDERS (TODO): they must be chosen and checked in the Digital Twin first (VR-1),
-# with the arm mounted on the plate (SR-6: the transport pose must keep the arm clear while driving).
-# arm_interface refuses every named pose while named_poses_verified is false.
+# named_poses.yaml — named Kinova Gen3 joint poses [rad], joint order joint_1 .. joint_7 (SD5.2, SR-6, VR-1).
+# Chosen 19 Nov (docs/DECISIONS_2026-11-19.md D-12) inside the software limits (|J2|, |J6| <= 120 deg,
+# |J4| <= 145 deg) and in Kinova's convention with J3 = pi, which is where the real arm starts (Retract,
+# J3 = -3.12 rad measured 13 Nov). Whether a pose may be used is decided PER TARGET by
+# arm.named_poses_verified in sim.yaml (true: checked in the Digital Twin) / real.yaml (false until the lab check).
 /**:
   ros__parameters:
     arm:
-      named_poses_verified: false                            # set true ONLY after both poses were checked in sim (VR-1); TODO
       named_pose_names: [transport, home]                    # poses defined below; transport is required (SR-6)
       named_poses:
-        transport: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]       # TODO placeholder: compact pose for driving (SR-6) [rad]
-        home: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]            # TODO placeholder: start pose [rad]
+        # transport: Kinova Retract [0, -20, 180, -146, 0, -50, 90] deg with J4 = -144 deg (Retract's -146 deg
+        # is outside the 145 deg software limit). Arm folded over the platform, flange 0.134 m in front of and
+        # 0.338 m above the arm base, tool axis down; collision-free in the sim (check_state_validity, 19 Nov).
+        transport: [0.0, -0.349066, 3.141593, -2.513274, 0.0, -0.872665, 1.570796]
+        # home: Kinova Home [0, 15, 180, -130, 0, 55, 90] deg; flange 0.457 m in front of and 0.434 m above
+        # the arm base, tool axis forward; collision-free in the sim (19 Nov).
+        home: [0.0, 0.261799, 3.141593, -2.268928, 0.0, 0.959931, 1.570796]

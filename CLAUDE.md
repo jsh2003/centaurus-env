@@ -61,7 +61,7 @@ shows RViz (FR-1, §6.1). Physical work and the mounting plate are in scope (Pla
 Excluded (§6.3): **navigation with Nav2 or LiDAR, obstacle avoidance**, object detection, SLAM, grasping
 (gripper unusable, no second Kinova), grasping while driving, repairing R100-0136, firmware changes (except
 the ROS 2 migration), tests outside the lab, moving from the VM to native Ubuntu, buying an extra computer.
-→ The coordinator must **not depend on Nav2/AMCL**, even though `eps_sim.launch.py` currently starts them.
+→ The coordinator must **not depend on Nav2/AMCL**; `centaurus_sim.launch.py` does not start them (19 Nov).
 The base is positioned by our own controller on `cmd_vel`. Keep the motion backend swappable so a
 Nav2 action client can replace it later (recommendation for the next team).
 
@@ -97,16 +97,21 @@ Priority if time is short: all Musts first; FR-6 (MoveIt collision planning) is 
 - ROS 2 **Jazzy** only. `RMW_IMPLEMENTATION=rmw_fastrtps_cpp` (set in `.bashrc`; CycloneDDS breaks).
   `ROS_DOMAIN_ID` unset (0). A second user (`melanie`) exists on this machine — mind domain collisions.
 - Workspace `~/clearpath_ws` (72 packages, built with `--symlink-install`), sourced by `.bashrc`.
-  Clearpath config `~/clearpath/robot.yaml` (`CLEARPATH_CONFIG`). Reference copy `~/clearpath_ws_handover` (do not build or edit).
+  Clearpath setup of the sim: source in Git (`packages/centaurus_bringup/clearpath/sim/robot.yaml`), generated
+  into `~/.ros/centaurus/clearpath_sim/` by `centaurus_sim.launch.py` / `ros2 run centaurus_bringup clearpath_setup`
+  (19 Nov). The old shared `~/clearpath/` is no longer read by CENTAURUS. Reference copy `~/clearpath_ws_handover`
+  (do not build or edit).
 - Repo `~/centaurus-env` (`git@github.com:jsh2003/centaurus-env.git`); our packages are symlinked from
   `packages/` into `~/clearpath_ws/src`. SSH key needs `ssh-add ~/.ssh/github` (passphrase) before push.
-- Sim launch: `ros2 launch eps_bringup eps_sim.launch.py` (Gazebo warehouse world, Clearpath stack,
-  plus Nav2/AMCL that we do not use). Ready after ~2.6 min. RTF ~0.9 idle.
-- MoveIt: built from source (2.14.1) **overlaying** apt 2.12.4 — known ABI risk, not seen so far. The sim never
-  starts `move_group`: `clearpath_generator_gz` writes an empty `manipulators-service.launch.py` whatever
-  `manipulators.moveit.enable` says (that flag only acts on the real robot). Start it by hand with
-  `ros2 launch clearpath_manipulators moveit.launch.py setup_path:=$HOME/clearpath/ use_sim_time:=true`
-  (MoveIt gate passed 17 Nov, `docs/2026-11-17_moveit_gate.md`).
+- Sim launch (19 Nov): `ros2 launch centaurus_bringup centaurus_sim.launch.py` — Gazebo warehouse world
+  **headless by default** (server only, `headless:=false` for the GUI; verified 19 Nov: load ~5 instead of 15),
+  Clearpath stack, `move_group`, ground-truth bridge, our three nodes; **no Nav2/AMCL, no `cmd_vel_relay`**.
+  Robot spawned after ~1 min.
+- MoveIt: built from source (2.14.1) **overlaying** apt 2.12.4 — known ABI risk, not seen so far.
+  `clearpath_generator_gz` writes an empty `manipulators-service.launch.py` whatever `manipulators.moveit.enable`
+  says (that flag only acts on the real robot), so `centaurus_sim.launch.py` starts
+  `clearpath_manipulators/moveit.launch.py` itself after the spawn (MoveIt gate 17 Nov,
+  `docs/2026-11-17_moveit_gate.md`). Services: `/r100_0000/compute_ik`, `compute_fk`, `check_state_validity`.
 
 ### Verified sim interfaces (namespace `/r100_0000/` in sim; 5 Nov, re-checked read-only 12 Nov)
 
@@ -369,7 +374,8 @@ Docstrings use the numpy section layout that `ament_pep257` enforces (`Parameter
 | L4 Hardware | same scenario scripts with `target:=real` | manual, safety guidelines | lab | per session, **never from CI** |
 
 Every CI run: `colcon build` of our packages + ament linters + tests. CD = on a version tag, build the
-handover Docker image and publish it with a test summary. Headless Gazebo on this VM is not yet verified.
+handover Docker image and publish it with a test summary. Headless Gazebo on this VM works (19 Nov,
+`centaurus_sim.launch.py headless:=true`); ground truth for L3 is `/centaurus/sim/ground_truth` (Gazebo poses).
 
 ## 8. Known issues (`docs/2026-11-05_inventory.md`, updated by the sim checks of 12 Nov)
 
