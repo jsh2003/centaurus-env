@@ -1,8 +1,9 @@
 # Lab tools for the real Ridgeback R100-0135
 
-Small tools used in Test #4 (ROS 2 migration verification, 10–17 Nov 2026). Report:
-`docs/tests/2026-11-17_test4_ridgeback_ros2_verification.pdf`, summary in
-`docs/tests/2026-11-17_test4_ridgeback_ros2_summary.md`.
+Small tools used in Test #4 (ROS 2 migration verification, 10–17 Nov 2026; report
+`docs/tests/2026-11-17_test4_ridgeback_ros2_verification.pdf`, summary
+`docs/tests/2026-11-17_test4_ridgeback_ros2_summary.md`) and in T4.2.e (link stability to both robots,
+19 Nov 2026; summary `docs/tests/2026-11-19_t42e_link_stability_summary.md`).
 
 These are **lab tools, not part of the coordination software**. They live outside the `centaurus_*`
 packages, are not built or tested by CI and do not follow the package design rules of `CLAUDE.md` §5
@@ -10,7 +11,8 @@ packages, are not built or tested by CI and do not follow the package design rul
 
 ## Safety
 
-Every tool here can move the real base. Before using any of them, follow the Operation & Safety
+The teleop and trial tools can move the real base (`link_stability.py` and `ping_stats.py` cannot, see
+below). Before using any of them, follow the Operation & Safety
 Guidelines (V0.1, in force until `docs/SAFETY.md` is approved, SR-2) and the session checklist:
 
 - taped safety box, nobody inside while the robot is powered and the stop is released;
@@ -19,8 +21,8 @@ Guidelines (V0.1, in force until `docs/SAFETY.md` is approved, SR-2) and the ses
 - Ridgeback max 0.1 m/s; the PS4 joystick off (it overrides `cmd_vel` in `twist_mux`);
 - Kinova off and not on the base; both robots never move together until SR-2 is approved.
 
-All tools publish on `/r100_0135/cmd_vel` (the `twist_mux` input `external`), never on
-`platform/cmd_vel`.
+The tools that move the base publish on `/r100_0135/cmd_vel` (the `twist_mux` input `external`), never
+on `platform/cmd_vel`.
 
 ## Files
 
@@ -30,6 +32,9 @@ All tools publish on `/r100_0135/cmd_vel` (the `twist_mux` input `external`), ne
 | `ridgeback_bashrc.sh` | lab VM | Adds the short command `ridgeback manual` |
 | `trial47.sh` | lab VM | Test 4.7, one reliability trial over direct Ethernet (robot 192.168.131.1) |
 | `trial47_wifi.sh` | lab VM | Test 4.7, one reliability trial over the router Wi-Fi (robot 192.168.4.2) |
+| `link_stability.py` | robot and lab VM | T4.2.e, v1.0 (19 Nov 2026): message gaps and ROS 2 round trip against our timeouts; read-only |
+| `ping_stats.py` | anywhere | T4.2.e: summary of a `ping -D -O` log (loss, RTT percentiles, longest outage) |
+| `tests/test_link_tools.py` | anywhere | pytest for the pure logic of the two tools above (no ROS needed) |
 
 The robot-side service `config/r100-0135_wifi-powersave-off.service` is described in
 `docs/Ridgeback_R100-0135_ROS2_Interface.md` §1.1.
@@ -84,3 +89,52 @@ answers to `~/trials_47*.csv`. Anything other than `GO` sends nothing.
   `sed 's/-r 10 -t 20/-r 20 -t 40/' trial47_wifi.sh > trial47_wifi_20hz.sh`.
 - `trial47.sh` sets `enp0s3` unmanaged and adds 192.168.131.5 by hand; use it only on the direct
   Ethernet set-up, never on the router network. It was transcribed from the VM on 16 Nov.
+
+## `link_stability.py` and `ping_stats.py` (T4.2.e)
+
+`link_stability.py` subscribes to robot topics with best-effort QoS, records the arrival time of every
+message and reports the gaps against the timeouts of our software (0.1 s wheel controller
+`reference_timeout`, 0.3 s `arm.joint_state_timeout_s`, 0.5 s `task.operator_heartbeat_timeout_s`, 1.0 s
+SR-5 stop budget). Optionally it measures the ROS 2 round trip: the VM publishes a sequence number
+(`--probe-rate`), the robot sends it back (`--echo`).
+
+- **Never moves anything.** It publishes only on `/centaurus_test/` topics (probe and echo; any other
+  topic is refused with a reason), and every run has a time limit (`--duration`, at most 4 h; probe at most
+  50 Hz).
+- Needs only `rclpy`, `rosidl_runtime_py` and the message packages that a sourced ROS 2 Jazzy shell already
+  has. Copy the file to the robot (`scp`); nothing is installed.
+- Output in `--out` (default `t42e_<label>_<time>`): `summary.md`, `summary.json`, `gaps.csv`, `minutes.csv`,
+  `rtt.csv` (probe) / `probe_in.csv` (echo). Ctrl+C ends early and still writes them.
+- Arrival times use `time.monotonic()` per computer; wall-clock times in the CSV files are only for
+  correlating events (clocks of robot and VM are not synchronised).
+
+Commands of the 19 Nov run (start the robot side first; the robot runs 2 min longer):
+
+```bash
+# robot (SSH session)
+python3 link_stability.py --label robot --duration 1920 --echo \
+  --topic arm /r100_0135/platform/joint_states sensor_msgs/msg/JointState \
+  --require-joint arm arm_0_joint_1 \
+  --topic wifi /r100_0135/platform/wifi_connected std_msgs/msg/Bool
+# lab VM
+python3 link_stability.py --label vm --duration 1800 --probe-rate 10 \
+  --topic odom /r100_0135/platform/odom/filtered nav_msgs/msg/Odometry
+```
+
+- The script docstring also shows the arm topic on the VM side. On the robot network the arm publishes
+  `platform/joint_states` at about 1 kHz, so a workstation subscriber pulls about 3 Mbit/s over the Wi-Fi
+  (T4.2.e finding 3). The 19 Nov run left it out on the VM; add it only when that load is the thing measured.
+- `--require-joint arm arm_0_joint_1` counts only the messages that contain that joint, because arm and
+  wheels publish on the same topic in separate messages.
+
+Pings in parallel (one log per link; `-D` timestamps, `-O` reports missing replies):
+
+```bash
+ping -D -O -i 0.2 -w 1800 192.168.131.40 > t42e_ping_robot_arm.log   # robot → Kinova
+ping -D -O -i 0.2 -w 1800 <VM address>   > t42e_ping_robot_vm.log    # robot → VM
+ping -D -O -i 0.2 -w 1800 192.168.4.2    > t42e_ping_vm_robot.log    # VM → robot
+python3 ping_stats.py t42e_ping_robot_arm.log --label robot-arm        # Markdown; --json for JSON
+```
+
+The SHA-256 of the `link_stability.py` used on 19 Nov is in the full report; the file here is that version.
+Tests: `python3 -m pytest -q scripts/lab/tests/` (not run by CI).
