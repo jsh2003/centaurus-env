@@ -20,7 +20,7 @@ Requirements: FR-4 (arrival 10 cm / 5 deg), FR-7 (measured stop pose), FR-8 (can
 1 s), SR-6 (no motion unless the arm is in the transport posture).
 Runs in-process with centaurus_tests.doubles (RosHarness, FakeOdometry, MockArmServer as the
 ArmStatus source, FakeEstop) and a test heartbeat publisher. The node is created inside each test.
-xfail(raises=NotImplementedError, strict=True) until implemented (red -> green -> refactor).
+written before the implementation (TDD); markers removed 19 Nov.
 
 Owner role: base motion layer (Lartey; system identification with Hof) (module under test),
     reviewed by verification (Rico).
@@ -45,9 +45,6 @@ from centaurus_tests.doubles.mock_arm_server import MockArmServer
 import pytest
 from rclpy.action import ActionClient
 from rclpy.qos import QoSProfile, ReliabilityPolicy
-
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.3: base_interface node not implemented')
 
 
 class Rig:
@@ -96,7 +93,6 @@ class Rig:
         return (vx, vy, wz) != (0.0, 0.0, 0.0)
 
 
-@tdd_red
 def test_cancel_stops_base_within_1s(ros, base_params):
     """Publish zero velocity within 1 s after the MoveBase goal is cancelled (FR-8)."""
     rig = Rig(ros, base_params)
@@ -109,7 +105,6 @@ def test_cancel_stops_base_within_1s(ros, base_params):
     assert rig.odom.last_command() == (0.0, 0.0, 0.0)
 
 
-@tdd_red
 def test_reports_arrival_with_measured_stop_pose(ros, base_params):
     """Succeed within 10 cm / 5 deg and return the measured pose as final_x/y/yaw (FR-4, FR-7)."""
     rig = Rig(ros, base_params)
@@ -122,7 +117,6 @@ def test_reports_arrival_with_measured_stop_pose(ros, base_params):
     assert rig.odom.last_command() == (0.0, 0.0, 0.0)
 
 
-@tdd_red
 def test_never_exceeds_speed_limit(ros, base_params):
     """Keep every command at or below 0.1 m/s (norm) and 0.1 rad/s (SR-3)."""
     rig = Rig(ros, base_params)
@@ -134,7 +128,6 @@ def test_never_exceeds_speed_limit(ros, base_params):
         assert math.hypot(vx, vy) <= 0.1 + 1e-9 and abs(wz) <= 0.1 + 1e-9
 
 
-@tdd_red
 def test_refuses_to_move_without_transport_posture(ros, base_params):
     """Refuse a goal with a reason and send no motion while the arm is not in transport (SR-6)."""
     rig = Rig(ros, base_params, in_transport=False)
@@ -143,7 +136,6 @@ def test_refuses_to_move_without_transport_posture(ros, base_params):
     assert not any((vx, vy, wz) != (0.0, 0.0, 0.0) for _, vx, vy, wz in rig.odom.twist_log)
 
 
-@tdd_red
 def test_refuses_goal_in_other_frame(ros, base_params):
     """Refuse a goal that is not in the odometry frame and send no motion (ADR-007, FR-4)."""
     rig = Rig(ros, base_params)
@@ -155,7 +147,6 @@ def test_refuses_goal_in_other_frame(ros, base_params):
     assert not any((vx, vy, wz) != (0.0, 0.0, 0.0) for _, vx, vy, wz in rig.odom.twist_log)
 
 
-@tdd_red
 def test_status_reports_odometry_frame(ros, base_params):
     """Publish BaseStatus in the frame of the odometry so task_server can use it (ADR-007)."""
     rig = Rig(ros, base_params)
@@ -164,7 +155,6 @@ def test_status_reports_odometry_frame(ros, base_params):
     assert ros.wait_for(lambda: statuses and statuses[-1].header.frame_id == 'odom', 3.0)
 
 
-@tdd_red
 def test_stale_odometry_stops_base(ros, base_params):
     """Stop within 1 s and abort with a 'stale' reason when odometry stops (SR-5)."""
     rig = Rig(ros, base_params)
@@ -177,7 +167,6 @@ def test_stale_odometry_stops_base(ros, base_params):
     assert not result.success and 'stale' in result.reason
 
 
-@tdd_red
 def test_missing_heartbeat_stops_base(ros, base_params):
     """Stop within 1 s when the coordinator heartbeat disappears (SR-5 connection loss)."""
     rig = Rig(ros, base_params)
@@ -188,7 +177,6 @@ def test_missing_heartbeat_stops_base(ros, base_params):
     assert ros.wait_for(lambda: rig.odom.first_zero_command_after(t_lost) is not None, 1.0)
 
 
-@tdd_red
 def test_estop_stops_base_and_reports_it(ros, base_params):
     """Stop within 1 s on e-stop and report estop / watchdog_tripped in BaseStatus (SR-5)."""
     rig = Rig(ros, base_params)

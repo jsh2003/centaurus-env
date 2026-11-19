@@ -46,7 +46,7 @@
       yaw_tolerance_deg: 5.0                                 # FR-4 arrival heading error [deg]; given
       k_p_linear: 0.5                                        # P-gain linear [1/s]; proposal, set from sysid S1/S2
       k_theta: 0.5                                           # P-gain heading [1/s]; proposal, set from sysid S1/S2
-      control_rate_hz: 20.0                                  # control and watchdog rate [Hz], >= 10; proposal
+      control_rate_hz: 25.0                                  # control and watchdog rate [Hz], >= 20: the wheel controller drops commands older than its reference_timeout 0.1 s (Test #4), 25 Hz keeps a 2.5x margin; base_interface and config_schema refuse < 20; decided 19 Nov
       heartbeat_timeout_s: 0.5                               # watchdog: max heartbeat gap [s] (SR-5); proposal
       odom_timeout_s: 0.5                                    # watchdog: max odometry gap [s] (SR-5); proposal
       arm_status_timeout_s: 0.5                              # SR-6 interlock: ArmStatus older than this = arm link lost, base stops [s]; with arm.joint_state_timeout_s + one control period < 1 s (SR-5, ADR-008); proposal

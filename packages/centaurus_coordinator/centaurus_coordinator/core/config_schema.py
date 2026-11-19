@@ -65,10 +65,12 @@ REQUIRED_ON_REAL = ('base.estop_topic',)  # safety inputs that may be empty only
 # Names for which '' is a valid value, so '' cannot mean TODO VERIFY. The value must be a string
 # (empty allowed); the flag must be present and exactly True for every target, whatever the value.
 VERIFIED_BY_FLAG = {'arm.joint_prefix': 'arm.joint_prefix_verified'}
-HARD_LIMITS = {  # dotted key -> (comparison, hard value); SR-3
+HARD_LIMITS = {  # dotted key -> (comparison, hard value); SR-3 (control rate: SR-5)
     'base.max_linear_speed_mps': ('<=', 0.1),
     'base.max_angular_speed_radps': ('<=', 0.1),
     'arm.min_move_duration_s': ('>=', 8.0),
+    # base commands must arrive within the wheel controller's reference_timeout (0.1 s, Test #4)
+    'base.control_rate_hz': ('>=', 20.0),
 }
 # SR-5 stop chain for a lost Kinova link (ADR-008): arm_interface goes silent after
 # arm.joint_state_timeout_s, base_interface stops after base.arm_status_timeout_s without

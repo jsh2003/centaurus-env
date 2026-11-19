@@ -33,8 +33,10 @@ Units: m/s, rad/s, s.
 Deliberately NOT done here: no saturation (controller.py), no acceleration limits.
 """
 
+import math
+
 from centaurus_base.core.controller import Twist2D, VelocityLimits
-from centaurus_base.core.result import Result
+from centaurus_base.core.result import Ok, Refused, Result
 
 HARD_MAX_LINEAR_MPS = 0.1     # SR-3, given (Ridgeback max 0.1 m/s)
 HARD_MAX_ANGULAR_RADPS = 0.1  # proposal for the SR-2 extension (0.1 m/s at 1 m radius)
@@ -56,9 +58,15 @@ def check_configured_limits(limits: VelocityLimits) -> Result:
         also for non-positive or non-finite values.
 
     """
-    # TODO(SD5.3): 1. refuse non-finite or <= 0 values, naming the parameter
-    # TODO(SD5.3): 2. refuse values above HARD_MAX_* with both numbers and 'SR-3'
-    raise NotImplementedError('SD5.3: check_configured_limits')
+    for name, value, hard in (('base.max_linear_speed_mps', limits.max_linear_mps,
+                               HARD_MAX_LINEAR_MPS),
+                              ('base.max_angular_speed_radps', limits.max_angular_radps,
+                               HARD_MAX_ANGULAR_RADPS)):
+        if not (math.isfinite(value) and value > 0.0):
+            return Refused(f'{name} = {value} must be a positive number (SR-3)')
+        if value > hard + COMMAND_SLACK:
+            return Refused(f'{name} {value} > hard limit {hard} (SR-3)')
+    return Ok(limits)
 
 
 def check_command(command: Twist2D, limits: VelocityLimits) -> Result:
@@ -78,9 +86,16 @@ def check_command(command: Twist2D, limits: VelocityLimits) -> Result:
         m/s > 0.100 m/s (SR-3)'. A diagonal (0.08, 0.08) has norm 0.113 and is refused.
 
     """
-    # TODO(SD5.3): 1. n = hypot(vx, vy); refuse n > max_linear + COMMAND_SLACK
-    # TODO(SD5.3): 2. refuse |wz| > max_angular + COMMAND_SLACK
-    raise NotImplementedError('SD5.3: check_command')
+    values = (command.vx, command.vy, command.wz)
+    if not all(math.isfinite(v) for v in values):
+        return Refused(f'non-finite velocity command {values} (SR-3)')
+    linear = math.hypot(command.vx, command.vy)
+    if linear > limits.max_linear_mps + COMMAND_SLACK:
+        return Refused(f'linear speed {linear:.3f} m/s > {limits.max_linear_mps:.3f} m/s (SR-3)')
+    if abs(command.wz) > limits.max_angular_radps + COMMAND_SLACK:
+        return Refused(f'yaw rate {abs(command.wz):.3f} rad/s > {limits.max_angular_radps:.3f} '
+                       'rad/s (SR-3)')
+    return Ok(command)
 
 
 def base_time_limit_s(distance_m: float, angle_rad: float, limits: VelocityLimits,
@@ -111,6 +126,13 @@ def base_time_limit_s(distance_m: float, angle_rad: float, limits: VelocityLimit
         For negative distance or non-positive limits.
 
     """
-    # TODO(SD5.3): 1. validate inputs (ValueError)
-    # TODO(SD5.3): 2. return factor * (distance_m / v_max + abs(angle_rad) / w_max) + margin_s
-    raise NotImplementedError('SD5.3: base_time_limit_s')
+    if not (math.isfinite(distance_m) and distance_m >= 0.0):
+        raise ValueError(f'distance must be >= 0, got {distance_m}')
+    if not math.isfinite(angle_rad):
+        raise ValueError(f'angle must be finite, got {angle_rad}')
+    if not (limits.max_linear_mps > 0.0 and limits.max_angular_radps > 0.0):
+        raise ValueError(f'limits must be positive, got {limits}')
+    if not (factor > 0.0 and margin_s >= 0.0):
+        raise ValueError(f'factor must be > 0 and margin >= 0, got {factor}, {margin_s}')
+    return (factor * (distance_m / limits.max_linear_mps
+                      + abs(angle_rad) / limits.max_angular_radps) + margin_s)

@@ -27,6 +27,7 @@ from centaurus_base.core.arm_interlock import ArmStatusSample, check_arm_interlo
 from centaurus_base.core.result import Refused
 import pytest
 
+
 MAX_AGE_S = 0.5
 JOINT_STATE_TIMEOUT_S = 0.3   # arm.joint_state_timeout_s (proposal)
 CONTROL_PERIOD_S = 1 / 20.0   # base.control_rate_hz = 20

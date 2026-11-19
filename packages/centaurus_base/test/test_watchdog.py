@@ -15,10 +15,7 @@
 """
 L1 TDD tests for centaurus_base.core.watchdog (SD5.3, SR-4, SR-5, FR-8).
 
-TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
-green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
-and strict=True fails until the owner removes the marker (red -> green -> refactor).
-Edge cases: no input yet, stale odometry, timeout boundary, latch until reset.
+TDD: written before the implementation; the xfail markers were removed when it was done (19 Nov).
 
 Called by: pytest (colcon test). Calls: centaurus_base.core.watchdog.
 Units and frames: seconds on the FakeClock.
@@ -29,10 +26,7 @@ Owner role: base motion layer (Lartey; system identification with Hof) (module u
 """
 
 from centaurus_base.core.watchdog import Watchdog, WatchdogConfig
-import pytest
 
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.3: watchdog not implemented')
 
 CONFIG = WatchdogConfig(heartbeat_timeout_s=0.5, odom_timeout_s=0.5)
 
@@ -45,7 +39,6 @@ def fresh_watchdog(clock):
     return watchdog
 
 
-@tdd_red
 def test_stops_before_first_inputs(fake_clock):
     """
     Report stop before any heartbeat or odometry arrived (nothing is fresh yet).
@@ -56,7 +49,6 @@ def test_stops_before_first_inputs(fake_clock):
     assert verdict.stop and verdict.reasons
 
 
-@tdd_red
 def test_fresh_inputs_allow_motion(fake_clock):
     """
     Allow motion when all inputs are fresh.
@@ -67,7 +59,6 @@ def test_fresh_inputs_allow_motion(fake_clock):
     assert not watchdog.evaluate(fake_clock.advance(0.1)).stop
 
 
-@tdd_red
 def test_stale_odometry_stops_with_reason(fake_clock):
     """
     Stop when odometry is older than 0.5 s; the reason says 'odometry' and 'stale'.
@@ -82,7 +73,6 @@ def test_stale_odometry_stops_with_reason(fake_clock):
     assert any('odometry' in r and 'stale' in r for r in verdict.reasons)
 
 
-@tdd_red
 def test_timeout_boundary_is_still_fresh(fake_clock):
     """
     Treat a gap of exactly the timeout as fresh, a longer gap as stale.
@@ -94,7 +84,6 @@ def test_timeout_boundary_is_still_fresh(fake_clock):
     assert watchdog.evaluate(fake_clock.advance(0.001)).stop
 
 
-@tdd_red
 def test_missing_heartbeat_stops(fake_clock):
     """Stop when the coordinator heartbeat is missing for > 0.5 s (SR-5 connection loss)."""
     watchdog = fresh_watchdog(fake_clock)
@@ -104,7 +93,6 @@ def test_missing_heartbeat_stops(fake_clock):
     assert verdict.stop and any('heartbeat' in r for r in verdict.reasons)
 
 
-@tdd_red
 def test_estop_and_link_loss_stop_immediately(fake_clock):
     """
     Stop immediately on e-stop and on Wi-Fi link loss.
@@ -119,7 +107,6 @@ def test_estop_and_link_loss_stop_immediately(fake_clock):
     assert other.evaluate(fake_clock()).stop
 
 
-@tdd_red
 def test_estop_without_messages_does_not_stop(fake_clock):
     """
     Keep moving when the e-stop topic never publishes (sim has no publisher, 12 Nov).
@@ -135,7 +122,6 @@ def test_estop_without_messages_does_not_stop(fake_clock):
     assert not watchdog.evaluate(fake_clock()).stop
 
 
-@tdd_red
 def test_latch_holds_until_reset(fake_clock):
     """Stay stopped after inputs recover until reset() succeeds (SR-4)."""
     watchdog = fresh_watchdog(fake_clock)
@@ -148,7 +134,6 @@ def test_latch_holds_until_reset(fake_clock):
     assert not watchdog.evaluate(fake_clock()).stop
 
 
-@tdd_red
 def test_reset_refused_while_inputs_stale(fake_clock):
     """
     Refuse to clear the latch while odometry is still stale.
