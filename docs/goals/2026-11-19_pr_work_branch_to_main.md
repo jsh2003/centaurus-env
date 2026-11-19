@@ -11,7 +11,7 @@ software in the Digital Twin. Every stub of `centaurus_base`, `centaurus_arm` an
 implemented (only the four Nav2 placeholders remain, out of scope), the sim starts from
 `centaurus_bringup` without Nav2, and the coordinated task passes in the sim against the Gazebo pose.
 `eps_bringup`, `eps_mirror` and `moveit_display_bridge` are removed. Every decision is in
-`docs/DECISIONS_2026-11-19.md` (D-01 … D-29) with the owner it touches; each owner below approves
+`docs/DECISIONS_2026-11-19.md` (D-01 … D-31) with the owner it touches; each owner below approves
 their part. Nothing here was run on a robot.
 
 Merged into the work branch (each a branch + `--no-ff` merge; no PR tool was available in the session):
@@ -24,14 +24,15 @@ Merged into the work branch (each a branch + `--no-ff` merge; no PR tool was ava
 |---|---|---|
 | `test_arm_poses` | ≥ 8/10 (VR-2) | 10/10, every path collision-checked, 5 s request refused (SR-3) |
 | `test_base_goals` | ≥ 8/10, 10 cm / 5° | 10/10 (30 goals) |
-| `test_task` | ≥ 8/10 inside 10 cm and 5°, Gazebo pose (VR-2, O-4) | **10/10**, max 1.6 cm, ≤ 0.5° |
+| `test_task` | ≥ 8/10 inside 10 cm and 5°, Gazebo pose (VR-2, O-4) | **10/10**, max 1.5 cm, ≤ 0.49° |
 | `test_cancel` | both stopped ≤ 1 s, reset required (FR-8, SR-4) | 10/10, 0.12–0.24 s |
 | `test_parallel` | 5/5 (FR-1 with SR-6) | 5/5 |
-| `test_soak` | 30 min, no crash (NFR-2) | SOAK_RESULT |
+| `test_soak` | 30 min, no crash (NFR-2) | 30.3 min, 39/39 tasks, memory flat (first run failed → D-30, D-31) |
 | `moveit_gate` | 40 random reachable targets | 40/40 (after D-29) |
 | sysid S1/S2 (sim) | reference for the real runs | gain 1.0, τ 0.01–0.07 s, dead time 0.06–0.10 s |
 
-`colcon build` + `colcon test` of all six packages: TEST_NUMBERS.
+`colcon build` + `colcon test` of all six packages (clean rebuild): **412 tests, 0 failures, 0 skipped**; no
+`xfail` left; the only stubs are the four `Nav2Backend` placeholders.
 
 ## Changes to `centaurus_interfaces` (all owners)
 
@@ -45,6 +46,7 @@ Merged into the work branch (each a branch + `--no-ff` merge; no PR tool was ava
 - [ ] Base commands at 25 Hz, explicit zero burst on every stop, silent while idle (D-02, D-03) — matters for
       `twist_mux` on R100-0135.
 - [ ] MoveBase waits ≤ 0.5 s for fresh inputs before refusing (D-04).
+- [ ] ArmStatus now at 10 Hz; the SR-5 stop chain values are unchanged (D-31).
 - [ ] Clearpath sim setup in Git and generated per user into `~/.ros/centaurus/clearpath_sim/`; your account on
       the VM: `ros2 run centaurus_bringup clearpath_setup --generate` (D-11); `~/clearpath/` is no longer read.
 - [ ] `setup.sh`: `clearpath_setup` step, no Nav2 / topic_tools, `CLEARPATH_CONFIG` moved (D-18).
@@ -74,7 +76,8 @@ Merged into the work branch (each a branch + `--no-ff` merge; no PR tool was ava
 ## Review checklist — Joshua Lartey (FR-3, FR-4, FR-5, FR-6, SR-6, NFR-1, DR-2)
 
 - [ ] Software joint limits J2 ±120°, J4 ±145°, J6 ±120° (D-01); `transport` = Retract with J4 = −144° (D-12).
-- [ ] Base layer (D-02 … D-05), arm layer (D-06 … D-10), numeric IK on the URDF chain (D-08), IK fallback (D-29).
+- [ ] Base layer (D-02 … D-05), arm layer (D-06 … D-10), numeric IK on the URDF chain (D-08), IK fallback (D-29),
+      half-turn solutions skipped (D-30), ArmStatus at 10 Hz (D-31).
 - [ ] FR-6 path check with `check_state_validity` (D-07); no extra collision shapes needed for the Ridgeback (D-19).
 - [ ] `centaurus_sim.launch.py` (D-11, D-15 … D-17); `eps_*` removed (D-18); `{-2*pi}` cause (D-20); Dockerfile
       not built (D-21).

@@ -35,7 +35,7 @@ Calls: the three console scripts arm_interface, base_interface, task_server.
 
 Deliberately NOT done here: does NOT start Gazebo or the Clearpath stack (centaurus_sim.launch.py
     does that and includes this file), does NOT start Nav2/AMCL (out of scope), never connects
-    to the Kinova (eps_kinova.launch.py must not be run from here).
+    to the Kinova (the arm driver belongs to the robot bringup, ADR-008).
 
 Owner role: bringup / common ROS 2 environment (Hof; Lartey for the Digital Twin).
 Units and frames: none (no physical quantities in this file).
