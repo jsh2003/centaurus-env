@@ -2,7 +2,8 @@
 
 The session ran unattended (`docs/goals/2026-11-19_digital_twin_goal.md`). Every decision below is
 **implemented on the work branch and accepted only with the PR work branch → main**, reviewed by
-the owners named in "Area". Format: what was decided · alternatives · why · area · PR/merge.
+the owners named in "Area". Architecture-relevant decisions (D-06, D-07, D-11, D-15, D-16, D-18) are also
+recorded in `docs/adr/ADR-014_digital_twin_completion.md` (status Proposed). Format: what was decided · alternatives · why · area · PR/merge.
 
 ## D-01 Software joint limits from the Kortex Web App replace the 0.05 rad margin (WP1)
 - **Decided:** `arm.soft_joint_lower_deg` / `arm.soft_joint_upper_deg` in `common.yaml` (degrees, `.inf`
