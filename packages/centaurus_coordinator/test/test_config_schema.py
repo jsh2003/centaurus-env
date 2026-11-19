@@ -226,3 +226,19 @@ def test_refuses_nan_bool_and_relative_shared_input(valid_params):
     assert isinstance(flag, Refused) and 'arm.min_move_duration_s' in flag.reason
     relative = validate_config({**valid_params, 'base.cmd_vel_topic': 'cmd_vel'}, 'sim')
     assert isinstance(relative, Refused) and 'ADR-006' in relative.reason
+
+
+def test_operator_heartbeat_needs_a_name_and_a_timeout_below_1s(valid_params):
+    """
+    Refuse a start without the operator heartbeat topic or with a timeout outside (0, 1) s.
+
+    Detection of a lost operator link must fit into the 1 s of SR-5 (ADR-008).
+
+    Requirement: SR-5, FR-2.
+    """
+    no_name = validate_config({**valid_params, 'centaurus.operator_heartbeat_topic': ''}, 'sim')
+    assert isinstance(no_name, Refused) and 'operator_heartbeat_topic' in no_name.reason
+    for bad in (1.0, 0.0, float('nan'), None):
+        result = validate_config({**valid_params, 'task.operator_heartbeat_timeout_s': bad}, 'sim')
+        assert isinstance(result, Refused) and 'operator_heartbeat_timeout_s' in result.reason
+    assert validate_config({**valid_params, 'task.operator_heartbeat_timeout_s': 0.5}, 'sim').ok

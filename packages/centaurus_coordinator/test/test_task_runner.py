@@ -42,9 +42,11 @@ import pytest
 TARGET = TaskTarget((2.0, 0.0, 0.5), (0.0, 0.0, -1.0))
 
 
-def make_runner(arm, base, splitter_config, runner_config, clock):
-    """Build a TaskRunner with the given doubles."""
-    return TaskRunner(arm, base, splitter_config, SafetySupervisor(1.0), runner_config, clock)
+def make_runner(arm, base, splitter_config, runner_config, clock,
+                operator_age=lambda: 0.0):
+    """Build a TaskRunner with the given doubles (operator heartbeat fresh unless given)."""
+    return TaskRunner(arm, base, splitter_config, SafetySupervisor(1.0, 0.5), runner_config,
+                      clock, operator_heartbeat_age=operator_age)
 
 
 def run_until(runner, predicate, max_ticks=200, clock=None, dt_s=0.05):
@@ -454,3 +456,25 @@ def test_vr2_note_gives_target_and_arm_relative_tool_axis_angles(fake_clock, spl
 def test_no_vr2_note_without_reported_pose(fake_clock, splitter_config, runner_config):
     """Leave the VR-2 note empty when no end-effector pose was reported."""
     assert _done_with_pose(fake_clock, splitter_config, runner_config, None).vr2_note == ''
+
+
+def test_lost_operator_heartbeat_stops_task_and_blocks_new_ones(fake_clock, splitter_config,
+                                                                runner_config):
+    """
+    Enter STOP and cancel the base when the operator heartbeat is lost; refuse a new task.
+
+    Requirement: SR-5 (operator link, ADR-008), SR-4.
+    """
+    age = {'s': 0.0}
+    base = StubBaseClient(fake_clock, polls_until_done=HANG)
+    runner = make_runner(StubArmClient(fake_clock), base, splitter_config, runner_config,
+                         fake_clock, operator_age=lambda: age['s'])
+    runner.submit(TARGET)
+    run_until(runner, lambda s: s.state is State.BASE_MOVE, clock=fake_clock)
+    age['s'] = 0.7
+    snapshot = runner.tick()
+    assert snapshot.state is State.STOP and 'operator heartbeat' in snapshot.message
+    assert base.handles[-1].cancelled
+    assert runner.reset().ok
+    refused = runner.submit(TARGET)
+    assert not refused.ok and 'operator heartbeat' in refused.reason

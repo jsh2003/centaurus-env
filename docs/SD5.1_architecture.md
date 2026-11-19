@@ -67,6 +67,7 @@ no localhost or shared-file assumptions).
 | task_server → base_interface | `/centaurus/base/move_base` | action | `centaurus_interfaces/action/MoveBase` | action default |
 | base_interface → all | `/centaurus/base/status` | topic | `centaurus_interfaces/msg/BaseStatus` | reliable, depth 10 |
 | task_server → base_interface | `/centaurus/heartbeat` (10 Hz) | topic | `centaurus_interfaces/msg/Heartbeat` | best effort, depth 1 |
+| operator laptop (`operator_heartbeat`) → task_server | `/centaurus/operator_heartbeat` (10 Hz) | topic | `centaurus_interfaces/msg/Heartbeat` | best effort, depth 1; older than `task.operator_heartbeat_timeout_s` → STOP (SR-5, ADR-008) |
 | arm_interface → robot | `<arm.trajectory_action>` | action | `control_msgs/action/FollowJointTrajectory` | action default |
 | robot → arm_interface | `<arm.joint_states_topic>` (sim: `/r100_0000/platform/joint_states`, shared with the 4 wheel joints) | topic | `sensor_msgs/msg/JointState` | reliable, depth 10 |
 | arm_interface → MoveIt | `<arm.ik_service>` (sim: `/r100_0000/compute_ik`, verified 17 Nov; group `arm_0`) | service | `moveit_msgs/srv/GetPositionIK` | service default |
@@ -214,6 +215,7 @@ from the launch arguments. Status: given / proposal / to confirm / TODO VERIFY.
 | `base.position_tolerance_m` / `base.yaw_tolerance_deg` | 0.10 / 5.0 | m / deg | given (FR-4) |
 | `task.position_tolerance_m` / `task.tool_axis_tolerance_deg` | 0.10 (radius) / 5.0 | m / deg | given 10 Nov |
 | `task.status_rate_hz` / `task.heartbeat_rate_hz` | 2.0 / 10.0 | Hz | given / proposal |
+| `task.operator_heartbeat_timeout_s` | 0.5 | s | proposal (SR-5, ADR-008); must be in (0, 1); fix after the Wi-Fi measurement |
 | `task.status_timeout_s` | 1.0 | s | proposal (SR-5) |
 | `base.heartbeat_timeout_s` / `base.odom_timeout_s` | 0.5 / 0.5 | s | proposal (SR-5) |
 | `base.arm_status_timeout_s` | 0.5 | s | proposal (SR-6 interlock; Kinova link loss, SR-5, ADR-008) |

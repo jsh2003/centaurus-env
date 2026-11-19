@@ -141,7 +141,8 @@ class TaskRunner:
 
     def __init__(self, arm: ArmClient, base: BaseClient, splitter: SplitterConfig,
                  supervisor: SafetySupervisor, config: RunnerConfig,
-                 clock: Callable[[], float]) -> None:
+                 clock: Callable[[], float], *,
+                 operator_heartbeat_age: Callable[[], float]) -> None:
         """
         Store the injected collaborators.
 
@@ -159,6 +160,9 @@ class TaskRunner:
             Timing settings.
         clock
             Monotonic time source [s] (FakeClock in tests).
+        operator_heartbeat_age
+            Returns the age [s] of the latest operator heartbeat (inf if none, ADR-008); required
+            so that the SR-5 operator-link check can never be left out by accident.
 
         """
         self.arm = arm
@@ -167,6 +171,7 @@ class TaskRunner:
         self.supervisor = supervisor
         self.config = config
         self.clock = clock
+        self.operator_heartbeat_age = operator_heartbeat_age
         self.machine = TaskStateMachine()
         self._step = 'idle'
         self._message = ''
@@ -460,7 +465,8 @@ class TaskRunner:
         base = self.base.snapshot()
         return SafetyInputs(arm_in_transport=arm.in_transport_posture,
                             arm_status_age_s=arm.age_s, base_status_age_s=base.age_s,
-                            base_estop=base.estop, base_watchdog_tripped=base.watchdog_tripped)
+                            base_estop=base.estop, base_watchdog_tripped=base.watchdog_tripped,
+                            operator_heartbeat_age_s=self.operator_heartbeat_age())
 
     def _start_step(self, handle: StepHandle) -> None:
         """
