@@ -40,6 +40,7 @@ from moveit_msgs.srv import GetPositionFK, GetPositionIK
 import pytest
 from rclpy.node import Node
 
+
 JOINTS = tuple(f'arm_0_joint_{i}' for i in range(1, 8))
 WHEELS = ('front_left_wheel_joint', 'rear_right_wheel_joint')
 SOLUTION = (0.1, -0.2, 0.3, -0.4, 0.5, -0.6, 0.7)

@@ -29,13 +29,10 @@ import math
 from centaurus_arm.core.transport_check import is_in_transport_posture, joint_deviation
 import pytest
 
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.2: transport check not implemented')
 
 TRANSPORT = [0.0, -0.35, 3.14, -2.54, 0.0, -0.87, 1.57]
 
 
-@tdd_red
 def test_in_posture_when_equal():
     """
     Report in transport posture when the joints equal the pose.
@@ -45,7 +42,6 @@ def test_in_posture_when_equal():
     assert is_in_transport_posture(TRANSPORT, TRANSPORT, 0.05)
 
 
-@tdd_red
 def test_tolerance_boundary_is_inclusive():
     """
     Accept a deviation of exactly the tolerance, refuse slightly more.
@@ -60,7 +56,6 @@ def test_tolerance_boundary_is_inclusive():
     assert not is_in_transport_posture(beyond, TRANSPORT, 0.05)
 
 
-@tdd_red
 def test_angle_wrap_at_pi():
     """
     Treat pi - 0.01 and -pi + 0.01 as 0.02 rad apart (continuous joints).
@@ -75,7 +70,6 @@ def test_angle_wrap_at_pi():
     assert is_in_transport_posture(current, reference, 0.05)
 
 
-@tdd_red
 def test_one_joint_out_of_tolerance_is_enough():
     """Report NOT in posture if a single joint is out of tolerance (SR-6 is conservative)."""
     current = list(TRANSPORT)
@@ -83,7 +77,6 @@ def test_one_joint_out_of_tolerance_is_enough():
     assert not is_in_transport_posture(current, TRANSPORT, 0.05)
 
 
-@tdd_red
 def test_length_mismatch_raises():
     """
     Raise ValueError when the joint vectors differ in length.
@@ -94,7 +87,6 @@ def test_length_mismatch_raises():
         joint_deviation([0.0] * 6, [0.0] * 7)
 
 
-@tdd_red
 def test_negative_tolerance_raises():
     """
     Raise ValueError for a negative tolerance.

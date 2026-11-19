@@ -29,8 +29,6 @@ from centaurus_arm.core.ik_backend import IkRequest, NumericIkBackend
 from centaurus_arm.core.result import Refused
 import pytest
 
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.2: numeric IK not implemented')
 
 LOWER = [-math.inf, -2.41, -math.inf, -2.66, -math.inf, -2.23, -math.inf]  # test values [rad]
 UPPER = [math.inf, 2.41, math.inf, 2.66, math.inf, 2.23, math.inf]
@@ -41,7 +39,6 @@ def make_backend() -> NumericIkBackend:
     return NumericIkBackend(reach_m=0.902, joint_lower=LOWER, joint_upper=UPPER)
 
 
-@tdd_red
 def test_unreachable_target_refused_with_reason():
     """Refuse a target beyond the 0.902 m reach and name both distances (FR-3)."""
     result = make_backend().solve(IkRequest((0.95, 0.0, 0.0), (0.0, 0.0, -1.0)))
@@ -49,7 +46,6 @@ def test_unreachable_target_refused_with_reason():
     assert '0.95' in result.reason and '0.90' in result.reason
 
 
-@tdd_red
 def test_non_unit_tool_axis_refused():
     """
     Refuse a tool axis that is not a unit vector.
@@ -60,7 +56,6 @@ def test_non_unit_tool_axis_refused():
     assert isinstance(result, Refused)
 
 
-@tdd_red
 def test_reachable_target_round_trips_through_fk():
     """
     Return 7 joints within limits whose forward kinematics hits the target (1 mm, 0.06 deg).
@@ -77,7 +72,6 @@ def test_reachable_target_round_trips_through_fk():
     assert math.acos(min(1.0, sum(a * b for a, b in zip(tool_axis, axis)))) <= 1e-3
 
 
-@tdd_red
 def test_forward_kinematics_rejects_wrong_length():
     """
     Raise ValueError for a joint vector with 6 entries.
