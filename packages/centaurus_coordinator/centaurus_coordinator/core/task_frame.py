@@ -13,15 +13,16 @@
 # limitations under the License.
 
 """
-Task frame: fixed at task start, origin on the floor below the Ridgeback front tip (SD5.4).
+Task frame: fixed at task start, origin on the floor below the Ridgeback rotation centre (SD5.4).
 
 Owner role: target decomposition (SD5.4).
 
-Definition (agreed 9-10 Nov, CLAUDE.md §6):
-    Origin on the FLOOR below the front tip of the Ridgeback at the START pose; x forward, y left,
-    z up. Fixed when the task starts; it does not move with the robot. Targets (ExecuteTask) are
-    expressed in it and the base goal is computed in it. origin_xy = base_xy + R(yaw) *
-    (front_tip_offset_m, 0), origin_yaw = base yaw, origin_z = floor.
+Definition (ADR-013, 18 Nov; Specification V1.4 §5; replaces the front tip of 9-10 Nov):
+    Origin on the FLOOR below the ROTATION CENTRE of the Ridgeback at the START pose; x forward
+    (start heading), y left, z up. The rotation centre is base_link: the four mecanum wheels sit
+    symmetrically at x +-0.319 m, y +-0.2755 m around it (sim robot description, 18 Nov). Fixed
+    when the task starts; it does not move with the robot. Targets (ExecuteTask) are expressed in
+    it and the base goal is computed in it. origin = start base pose (x, y, yaw), z = floor.
 
 Who knows the task frame (ADR-007): only the coordinator. base_interface works in its odometry
     frame, so the task runner converts the base goal with task_to_odom before MoveBase and the
@@ -75,34 +76,29 @@ class TaskFrame:
     origin: Pose2D
 
 
-def fix_task_frame(start_base_pose: Pose2D, front_tip_offset_m: float) -> TaskFrame:
+def fix_task_frame(start_base_pose: Pose2D) -> TaskFrame:
     """
-    Create the task frame from the base pose at task start.
+    Create the task frame from the base pose at task start (ADR-013).
 
     Parameters
     ----------
     start_base_pose
-        Base reference pose in the odometry frame at task start.
-    front_tip_offset_m
-        Distance base reference point -> front tip along base x [m]
-        (splitter.front_tip_offset_m, from the URDF, TODO VERIFY).
+        Pose of base_link (the rotation centre) in the odometry frame at task start.
 
     Returns
     -------
-        TaskFrame whose origin lies front_tip_offset_m ahead of the base, same heading.
+        TaskFrame whose origin is the start base pose (heading wrapped to (-pi, pi]).
 
     Raises
     ------
     ValueError
-        If front_tip_offset_m is negative.
+        If the start pose is not finite.
 
     """
-    if not front_tip_offset_m >= 0.0:  # written so that NaN is refused too
-        raise ValueError(f'front_tip_offset_m must be >= 0, got {front_tip_offset_m}')
-    yaw = start_base_pose.yaw
-    return TaskFrame(Pose2D(start_base_pose.x + math.cos(yaw) * front_tip_offset_m,
-                            start_base_pose.y + math.sin(yaw) * front_tip_offset_m,
-                            _wrap(yaw)))
+    values = (start_base_pose.x, start_base_pose.y, start_base_pose.yaw)
+    if not all(math.isfinite(v) for v in values):
+        raise ValueError(f'start base pose must be finite, got {values}')
+    return TaskFrame(Pose2D(start_base_pose.x, start_base_pose.y, _wrap(start_base_pose.yaw)))
 
 
 def odom_to_task(pose: Pose2D, frame: TaskFrame) -> Pose2D:

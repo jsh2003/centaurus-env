@@ -72,8 +72,7 @@ def splitter_config():
 def runner_config():
     """Return runner settings with a 60 s arm and a 120 s base fallback timeout."""
     return RunnerConfig(arm_transport_duration_s=10.0, arm_reach_duration_s=10.0,
-                        arm_step_timeout_s=60.0, base_step_timeout_s=120.0,
-                        front_tip_offset_m=0.5)
+                        arm_step_timeout_s=60.0, base_step_timeout_s=120.0)
 
 
 @pytest.fixture
@@ -109,7 +108,6 @@ def valid_params():
         'base.arm_status_timeout_s': 0.5,
         'arm.joint_state_timeout_s': 0.3,
         'splitter.ridgeback_top_height_m': 0.375,
-        'splitter.front_tip_offset_m': 0.5,
     }
 
 

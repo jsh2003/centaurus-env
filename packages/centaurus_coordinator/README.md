@@ -46,7 +46,7 @@ seams, so it is unit-tested with stubs; the node only adapts ROS.
 | `test/conftest.py` | fixtures | doubles, splitter/runner config, `valid_params`, `ros`, `coordinator_params` |
 | `test/doubles_test.py` | double self-tests (active) | Proves the stubs work; checks the agreed transition table |
 | `test/test_state_machine.py` | L1 TDD (xfail) | `test_failed_returns_to_idle_without_retry`, `test_stop_requires_manual_reset`, all transitions |
-| `test/test_task_frame.py` | L1 TDD (xfail) | origin at the front tip, round trip, yaw wrap |
+| `test/test_task_frame.py` | L1 (green) | origin at the start rotation centre (ADR-013), round trip, yaw wrap |
 | `test/test_target_splitter.py` | L1 TDD (xfail) | `test_unreachable_target_refused_with_reason`, boundaries, FR-7 measured pose |
 | `test/test_safety_supervisor.py` | L1 TDD (xfail) | e-stop, watchdog, lost status, SR-6 interlock, reset gate |
 | `test/test_config_schema.py` | L1 TDD (xfail) | TODO VERIFY names refused on real, limits, forbidden topic |

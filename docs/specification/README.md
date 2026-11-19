@@ -14,7 +14,7 @@ Read against `main` on 18 Nov 2026; status column updated 19 Nov 2026 after the 
 
 | # | Topic | V1.4 | Decision / status (19 Nov) | Open | Owner |
 |---|---|---|---|---|---|
-| 1 | Task frame origin | floor below the rotation centre at the start pose | ADR-013: origin = start pose of `base_link` (wheels symmetric around it), `front_tip_offset_m` removed (branch `sd5.4-execute-task-convention`) | review by all owners; acceptance floor marks at the platform centre | Lartey, Rico |
+| 1 | Task frame origin | floor below the rotation centre at the start pose | ADR-013: origin = start pose of `base_link` (wheels symmetric around it), `front_tip_offset_m` removed (merged, #41) | acceptance floor marks at the platform centre | Lartey, Rico |
 | 2 | FR-4 base tolerance | none; report the measured stop pose | 10 cm / 5° stays the controller's internal stop criterion; CLAUDE.md §3 / §6 updated | test procedures | Lartey, Rico |
 | 3 | SR-3 rotation | tip of the extended arm ≤ 0.1 m/s during rotation | **Translation and rotation limits apply separately** (18 Nov): combined motion may exceed 0.1 m/s at the tip, accepted as rare. `config_schema` refuses a start when ω_max × (distance arm axis–rotation centre + reach) > 0.1 m/s | lower `base.max_angular_speed_radps` and the hard limit in `robot.yaml` (ADR-012) to ≈ 0.09 rad/s once the arm position t is confirmed | Hof, Gielen |
 | 4 | VR-2 tool axis | ≤ 5° to the target axis in its angle to the XY plane and to the YZ plane | **No two-plane computation in software** (18 Nov). Tilt (angle to XY) from the arm's joint states; heading: base heading change measured with a phone app + tool-axis heading relative to the arm base from FK, which `task_server` logs at DONE | written test procedure | Rico, Lartey |

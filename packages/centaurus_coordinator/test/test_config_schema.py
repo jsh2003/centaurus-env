@@ -120,12 +120,12 @@ def test_refuses_shared_external_cmd_vel(valid_params):
 
 def test_refuses_placeholder_geometry(valid_params):
     """
-    Refuse 0.0 placeholders for URDF geometry (ridgeback_top_height_m, front_tip_offset_m).
+    Refuse a 0.0 placeholder for URDF geometry (ridgeback_top_height_m).
 
     Requirement: FR-3.
     """
-    result = validate_config({**valid_params, 'splitter.front_tip_offset_m': 0.0}, 'sim')
-    assert isinstance(result, Refused) and 'splitter.front_tip_offset_m' in result.reason
+    result = validate_config({**valid_params, 'splitter.ridgeback_top_height_m': 0.0}, 'sim')
+    assert isinstance(result, Refused) and 'splitter.ridgeback_top_height_m' in result.reason
 
 
 def test_refuses_too_slow_kinova_link_stop_chain(valid_params):

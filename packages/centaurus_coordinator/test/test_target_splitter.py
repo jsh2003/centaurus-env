@@ -38,7 +38,7 @@ from centaurus_coordinator.core.task_frame import Pose2D
 import pytest
 
 DOWN = (0.0, 0.0, -1.0)
-START = Pose2D(-0.5, 0.0, 0.0)  # base reference point at task start (front tip offset 0.5 m)
+START = Pose2D(-0.5, 0.0, 0.0)  # an arbitrary base pose in the task frame (not the task start)
 
 
 def test_unreachable_target_refused_with_reason(splitter_config):

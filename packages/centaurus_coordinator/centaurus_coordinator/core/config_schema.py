@@ -81,7 +81,6 @@ ROTATION_TIP_KEYS = ('base.max_angular_speed_radps', 'splitter.arm_base_x_m',
                      'splitter.arm_base_y_m', 'splitter.reach_m')
 POSITIVE_GEOMETRY = (  # geometry from the URDF: 0.0 in common.yaml is a TODO VERIFY placeholder
     'splitter.ridgeback_top_height_m',
-    'splitter.front_tip_offset_m',
 )
 # platform/cmd_vel is the twist_mux OUTPUT: publishing there bypasses the mux and the stop logic
 FORBIDDEN_SUFFIXES = {'base.cmd_vel_topic': 'platform/cmd_vel'}

@@ -104,7 +104,7 @@ NUMBER_PARAMETERS = (
     'arm.min_move_duration_s', 'base.max_linear_speed_mps', 'base.max_angular_speed_radps',
     'arm.joint_state_timeout_s', 'base.arm_status_timeout_s', 'base.control_rate_hz',
     'splitter.standoff_m', 'splitter.arm_base_x_m', 'splitter.arm_base_y_m',
-    'splitter.ridgeback_top_height_m', 'splitter.t_mount_m', 'splitter.front_tip_offset_m',
+    'splitter.ridgeback_top_height_m', 'splitter.t_mount_m',
     'splitter.reach_m', 'splitter.z_min_m', 'splitter.z_max_m',
     'task.status_rate_hz', 'task.heartbeat_rate_hz', 'task.status_timeout_s',
     'task.arm_transport_duration_s', 'task.arm_reach_duration_s', 'task.arm_step_timeout_s',
@@ -678,8 +678,7 @@ class TaskServerNode(Node):
             arm_transport_duration_s=float(p['task.arm_transport_duration_s']),
             arm_reach_duration_s=float(p['task.arm_reach_duration_s']),
             arm_step_timeout_s=float(p['task.arm_step_timeout_s']),
-            base_step_timeout_s=float(p['task.base_step_timeout_s']),
-            front_tip_offset_m=float(p['splitter.front_tip_offset_m']))
+            base_step_timeout_s=float(p['task.base_step_timeout_s']))
         self._runner = TaskRunner(self._arm_client, self._base_client, splitter,
                                   SafetySupervisor(self._status_timeout_s), config,
                                   clock=time.monotonic)

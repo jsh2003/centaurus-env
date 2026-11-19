@@ -92,9 +92,9 @@ def test_base_goal_and_stop_pose_converted_between_task_and_odometry_frame(
     """
     Send the base goal in the odometry frame and convert the stop pose back (ADR-007).
 
-    Start pose in odom (1, 2, 90 deg), front tip 0.5 m ahead: task origin = odom (1, 2.5),
-    task x = odom +y. The base goal task (1.5, 0, 0) is odom (1, 4, 90 deg). The base stops
-    at odom (0.96, 3.97) = task (1.47, 0.04), so the IK must see (0.53, -0.04, 0.1).
+    Start pose in odom (1, 2, 90 deg) = task origin (rotation centre, ADR-013), task x = odom
+    +y. The base goal task (1.5, 0, 0) is odom (1, 3.5, 90 deg). The base stops at odom
+    (0.96, 3.47) = task (1.47, 0.04), so the IK must see (0.53, -0.04, 0.1).
 
     Requirement: FR-7 (arm goal from the measured stop pose), FR-4.
     """
@@ -107,7 +107,7 @@ def test_base_goal_and_stop_pose_converted_between_task_and_odometry_frame(
     assert final.success
     _, goal, frame_id = base.calls[0]
     assert frame_id == 'odom'
-    assert (goal.x, goal.y, goal.yaw) == pytest.approx((1.0, 4.0, math.pi / 2))
+    assert (goal.x, goal.y, goal.yaw) == pytest.approx((1.0, 3.5, math.pi / 2))
     ik_call = next(c for c in arm.calls if c[0] == 'compute_arm_goal')
     assert ik_call[1] == pytest.approx((0.53, -0.04, 0.1))
 
