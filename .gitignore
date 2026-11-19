@@ -5,10 +5,13 @@
 __pycache__/
 *.pyc
 
-# colcon build output (stray copies were once committed under packages/eps_bringup/launch/)
+# colcon build output (stray copies were once committed under the retired packages/eps_bringup/launch/)
 build/
 install/
 log/
 
 # scenario console logs (the CSV and Markdown summaries are committed)
 results/**/*.log
+
+# editor settings are personal (the committed .vscode/settings.json held an absolute Mac path)
+.vscode/

@@ -23,7 +23,6 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROS_DISTRO=jazzy
 WS="$HOME/clearpath_ws"
-CLEARPATH_DIR="$HOME/clearpath"
 HANDOVER_WS="$HOME/clearpath_ws_handover"
 WS_MARKER="$WS/.centaurus-setup"
 
@@ -40,18 +39,14 @@ ROS_APT_SOURCE_VERSION=1.3.0
 COLCON_WORKERS=2
 MAKE_JOBS=2
 
-# Apt packages beyond ros-jazzy-desktop. eps_bringup declares no run
-# dependencies in its package.xml, so rosdep cannot find these; they are
-# taken from what eps_sim.launch.py includes and from the handover
-# setup guide (names corrected, see docs/, recovery log §3.7).
+# Apt packages beyond ros-jazzy-desktop, taken from the handover setup guide
+# (names corrected, see docs/, recovery log §3.7). Nav2 and topic_tools are no
+# longer needed: the retired eps_sim.launch.py was their only user (19 Nov).
 # All names verified against the ROS noble amd64 index on 2026-09-24.
 ROS_APT_PACKAGES=(
   ros-dev-tools                          # colcon, vcstool, rosdep
   ros-jazzy-desktop
   ros-jazzy-clearpath-simulator          # clearpath_gz (Gazebo Harmonic)
-  ros-jazzy-clearpath-nav2-demos         # localization + nav2 launch files
-  ros-jazzy-nav2-bringup
-  ros-jazzy-topic-tools                  # cmd_vel relay in eps_sim.launch.py
   ros-jazzy-clearpath-msgs               # handover guide: "clearpathmsgs"
   ros-jazzy-ament-cmake-google-benchmark # handover guide: "amentcmake-..."
   ros-jazzy-py-binding-tools             # handover guide: "py-bindingtools"
@@ -66,8 +61,8 @@ VNC_APT_PACKAGES=(
   tigervnc-tools                         # tigervncpasswd
 )
 
-STEPS=(preflight locale apt_sources ros_packages rosdep_init clearpath_config
-       workspace rosdep_deps build shell_env vnc)
+STEPS=(preflight locale apt_sources ros_packages rosdep_init
+       workspace rosdep_deps build clearpath_setup shell_env vnc)
 
 # ---------------------------------------------------------------------
 log()  { printf '\n[setup %(%H:%M:%S)T] %s\n' -1 "$*"; }
@@ -157,17 +152,6 @@ step_rosdep_init() {
   rosdep update --rosdistro "$ROS_DISTRO"
 }
 
-# eps_sim.launch.py reads ~/clearpath/robot.yaml; clearpath_gz generates
-# the remaining files in that directory at launch time.
-step_clearpath_config() {
-  mkdir -p "$CLEARPATH_DIR"
-  local target="$CLEARPATH_DIR/robot.yaml"
-  if [ -f "$target" ] && ! cmp -s "$target" "$REPO_DIR/config/robot.yaml"; then
-    cp -v "$target" "$target.bak.$RUN_ID"
-  fi
-  cp -v "$REPO_DIR/config/robot.yaml" "$target"
-}
-
 step_workspace() {
   # The workspace recovered from the handover VM carries a build/install
   # from a different machine. Keep it untouched as a reference, under a
@@ -222,6 +206,17 @@ step_build() {
     --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
 }
 
+# The Digital Twin's Clearpath setup comes from centaurus_bringup (clearpath/sim/robot.yaml, in
+# Git) and is generated into ~/.ros/centaurus/clearpath_sim/ (DECISIONS 2026-11-19 D-11);
+# centaurus_sim.launch.py repeats this on every start. ~/clearpath is not used any more.
+step_clearpath_setup() {
+  set +u
+  # shellcheck source=/dev/null
+  source "$WS/install/setup.bash"
+  set -u
+  ros2 run centaurus_bringup clearpath_setup --generate
+}
+
 step_shell_env() {
   local marker='# EPS Centaurus environment'
   if grep -qF "$marker" "$HOME/.bashrc"; then
@@ -231,7 +226,7 @@ step_shell_env() {
 
 # EPS Centaurus environment
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-export CLEARPATH_CONFIG=$HOME/clearpath/robot.yaml
+export CLEARPATH_CONFIG=$HOME/.ros/centaurus/clearpath_sim/robot.yaml
 [ -f /opt/ros/jazzy/setup.bash ] && source /opt/ros/jazzy/setup.bash
 [ -f $HOME/clearpath_ws/install/setup.bash ] && source $HOME/clearpath_ws/install/setup.bash
 EOF
