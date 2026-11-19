@@ -32,6 +32,7 @@ Owner role: arm motion layer (Lartey).
 Units and frames: joint angles [rad], durations [s].
 """
 
+import math
 import multiprocessing
 
 from centaurus_tests.doubles.harness import RosHarness
@@ -85,7 +86,10 @@ def arm_params():
                 'joint_state_timeout_s': 0.3,
                 'half_turn_margin_rad': 0.1,
                 'robot_description_topic': f'{prefix}/robot_description',
-                'joint_limit_margin_rad': 0.05,
+                'soft_joint_lower_deg': [-math.inf, -120.0, -math.inf, -145.0, -math.inf,
+                                         -120.0, -math.inf],
+                'soft_joint_upper_deg': [math.inf, 120.0, math.inf, 145.0, math.inf, 120.0,
+                                         math.inf],
                 'named_pose_names': ['transport', 'home'],
                 'named_poses': {'transport': list(TEST_TRANSPORT), 'home': list(TEST_HOME)},
             },

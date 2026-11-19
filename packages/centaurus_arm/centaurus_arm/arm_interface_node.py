@@ -96,8 +96,10 @@ class ArmConfig:
         arm.half_turn_margin_rad [rad]: refuse a near half turn of a continuous joint (ADR-011).
     robot_description_topic
         arm.robot_description_topic: URDF the arm runs with, source of the joint limits.
-    joint_limit_margin_rad
-        arm.joint_limit_margin_rad [rad]: software limits = description limits minus this.
+    soft_joint_lower_deg
+        arm.soft_joint_lower_deg [deg]: software lower joint limits (Kortex Web App, 19 Nov).
+    soft_joint_upper_deg
+        arm.soft_joint_upper_deg [deg]: software upper joint limits (Kortex Web App, 19 Nov).
 
     """
 
@@ -114,7 +116,8 @@ class ArmConfig:
     joint_state_timeout_s: float
     half_turn_margin_rad: float
     robot_description_topic: str
-    joint_limit_margin_rad: float
+    soft_joint_lower_deg: tuple[float, ...]
+    soft_joint_upper_deg: tuple[float, ...]
 
 
 class ArmInterfaceNode(Node):
@@ -183,9 +186,10 @@ class ArmInterfaceNode(Node):
         # TODO(SD5.2): 2. create_service(ComputeArmGoal, ..., _on_compute_arm_goal)
         # TODO(SD5.2): 3. ArmStatus publisher (reliable, depth 10), JointState subscription,
         #              robot description subscription (reliable, TRANSIENT_LOCAL, depth 1) ->
-        #              core.urdf_limits.joint_limits_from_urdf(msg.data, joint_names); store the
-        #              limits, ik_backend.set_joint_limits(*core.limits.soft_limits(limits,
-        #              joint_limit_margin_rad)); refuse every MoveArm / ComputeArmGoal until then
+        #              core.urdf_limits.joint_limits_from_urdf(msg.data, joint_names); refuse
+        #              unless core.limits.check_soft_inside_description(software limits,
+        #              description limits); store both, ik_backend.set_joint_limits(software
+        #              limits); refuse every MoveArm / ComputeArmGoal until then
         # TODO(SD5.2): 4. ActionClient(FollowJointTrajectory, trajectory_action)
         raise NotImplementedError('SD5.2: ArmInterfaceNode._create_interfaces')
 
@@ -246,8 +250,8 @@ class ArmInterfaceNode(Node):
         # TODO(SD5.2): 1. limits.check_move_duration(goal.duration_s, min_move_duration_s) —
         #              Refused -> abort with reason, send NOTHING to the controller (SR-3)
         # TODO(SD5.2): 2. named_pose set -> named_poses.select_pose; else check_joint_count; then
-        #              core.limits.check_move_limits(current joints, target, description limits,
-        #              joint_limit_margin_rad): target inside the software limits, start inside
+        #              core.limits.check_move_limits(current joints, target, software limits,
+        #              description limits): target inside the software limits, start inside
         #              the description limits (a way back inside is allowed, decided 18 Nov)
         # TODO(SD5.2): 2b. continuous joints (ADR-011): mask = joint_path.continuous_mask(limits);
         #              refuse with joint_path.half_turn_problem(current, target, mask,

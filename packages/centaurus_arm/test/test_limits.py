@@ -30,7 +30,8 @@ Owner role: arm motion layer (Lartey) (module under test), reviewed by verificat
 import math
 
 from centaurus_arm.core.limits import (check_joint_count, check_joint_limits,
-                                       check_move_duration, check_move_limits, soft_limits)
+                                       check_move_duration, check_move_limits,
+                                       check_soft_inside_description, soft_limits_from_deg)
 from centaurus_arm.core.result import Ok, Refused
 import pytest
 
@@ -108,57 +109,92 @@ def test_joint_limits_length_mismatch_raises():
 INF = math.inf
 URDF_LOWER = [-INF, -2.41, -INF, -2.66, -INF, -2.23, -INF]
 URDF_UPPER = [INF, 2.41, INF, 2.66, INF, 2.23, INF]
-MARGIN = 0.05  # arm.joint_limit_margin_rad, decided 18 Nov
-RETRACT = [0.0, -0.3491, 3.1416, -2.5482, 0.0, -0.8727, 1.5708]
+# Software limits decided 19 Nov (Kortex Web App; J4 145 deg instead of the Web App's 148 deg).
+SOFT_LOWER_DEG = [-INF, -120.0, -INF, -145.0, -INF, -120.0, -INF]
+SOFT_UPPER_DEG = [INF, 120.0, INF, 145.0, INF, 120.0, INF]
+SOFT_LOWER, SOFT_UPPER = soft_limits_from_deg(SOFT_LOWER_DEG, SOFT_UPPER_DEG)
+LIMITS = (SOFT_LOWER, SOFT_UPPER, URDF_LOWER, URDF_UPPER)
+# Transport pose of named_poses.yaml (Retract-like, J4 = -144 deg inside the software limit).
+TRANSPORT = [0.0, -0.3491, 3.1416, -2.5133, 0.0, -0.8727, 1.5708]
 
 
-def test_soft_limits_move_inwards_and_keep_continuous_joints():
-    """Move limited joints inwards by the margin; continuous joints stay infinite."""
-    lower, upper = soft_limits(URDF_LOWER, URDF_UPPER, MARGIN)
-    assert lower[3] == pytest.approx(-2.61) and upper[1] == pytest.approx(2.36)
-    assert upper[5] == pytest.approx(2.18)
-    assert lower[0] == -INF and upper[6] == INF
+def test_soft_limits_from_deg_convert_and_keep_continuous_joints():
+    """Convert degrees to radians; continuous joints stay infinite."""
+    assert SOFT_LOWER[3] == pytest.approx(math.radians(-145.0))
+    assert SOFT_UPPER[1] == pytest.approx(math.radians(120.0))
+    assert SOFT_LOWER[0] == -INF and SOFT_UPPER[6] == INF
 
 
-@pytest.mark.parametrize('margin', [-0.01, math.nan, 2.5])
-def test_soft_limits_refuse_invalid_margin(margin):
-    """Refuse a negative or NaN margin and one that leaves no range."""
+@pytest.mark.parametrize('lower, upper', [
+    ([0.0] * 7, [1.0] * 6),                 # length mismatch
+    ([math.nan] + [0.0] * 6, [1.0] * 7),    # NaN
+    ([10.0] + [0.0] * 6, [5.0] + [1.0] * 6),  # no range
+])
+def test_soft_limits_from_deg_refuse_invalid_values(lower, upper):
+    """Refuse a length mismatch, NaN and a lower limit above the upper one."""
     with pytest.raises(ValueError):
-        soft_limits(URDF_LOWER, URDF_UPPER, margin)
+        soft_limits_from_deg(lower, upper)
+
+
+def test_decided_software_limits_lie_inside_the_clearpath_urdf():
+    """Accept the 19 Nov software limits against the Clearpath URDF (J4 145 deg < 2.66 rad)."""
+    assert check_soft_inside_description(SOFT_LOWER, SOFT_UPPER, URDF_LOWER, URDF_UPPER).ok
+
+
+def test_software_limit_outside_the_description_refused():
+    """Refuse J6 = +-130 deg: wider than the URDF's +-2.23 rad (127.8 deg)."""
+    lower, upper = soft_limits_from_deg([-INF, -120, -INF, -145, -INF, -130, -INF],
+                                        [INF, 120, INF, 145, INF, 130, INF])
+    result = check_soft_inside_description(lower, upper, URDF_LOWER, URDF_UPPER)
+    assert isinstance(result, Refused) and 'joint 6' in result.reason
+
+
+def test_continuous_software_joint_on_a_limited_description_joint_refused():
+    """Refuse an unlimited software J2 when the description limits J2."""
+    lower, upper = soft_limits_from_deg([-INF] * 7, [INF] * 7)
+    result = check_soft_inside_description(lower, upper, URDF_LOWER, URDF_UPPER)
+    assert isinstance(result, Refused) and 'joint 2' in result.reason
 
 
 def test_real_arm_start_of_13_nov_may_move_back_inside():
     """
-    Allow Retract from J4 = -2.6514 rad: outside the software limit, inside the URDF limit.
+    Allow a move from J4 = -2.6514 rad: outside the software limit, inside the URDF limit.
 
     Real arm 13 Nov; decided 18 Nov: a move whose target is inside is a way back.
     """
     start = [-0.0969, -0.4203, -3.1197, -2.6514, 0.0008, -0.7749, 1.5703]
-    assert check_move_limits(start, RETRACT, URDF_LOWER, URDF_UPPER, MARGIN).ok
+    assert check_move_limits(start, TRANSPORT, *LIMITS).ok
 
 
 def test_start_outside_the_description_limit_refused():
     """Refuse any move when the start is outside the URDF limit (Web App first)."""
     start = [0.0, 0.0, 0.0, -2.70, 0.0, 0.0, 0.0]
-    result = check_move_limits(start, RETRACT, URDF_LOWER, URDF_UPPER, MARGIN)
+    result = check_move_limits(start, TRANSPORT, *LIMITS)
     assert isinstance(result, Refused)
     assert 'joint 4' in result.reason and 'Web App' in result.reason
 
 
-def test_target_between_soft_and_description_limit_refused():
-    """Refuse a target in the margin band (J4 = -2.63 rad: inside URDF, outside software)."""
-    target = [0.0, 0.0, 0.0, -2.63, 0.0, 0.0, 0.0]
-    result = check_move_limits([0.0] * 7, target, URDF_LOWER, URDF_UPPER, MARGIN)
+def test_kinova_retract_is_outside_the_software_limit():
+    """Refuse Kinova's Retract as a target: J4 = -146.0 deg is outside +-145 deg (19 Nov)."""
+    retract = [0.0, math.radians(-20.0), math.pi, math.radians(-146.0), 0.0,
+               math.radians(-50.0), math.pi / 2]
+    result = check_move_limits([0.0] * 7, retract, *LIMITS)
     assert isinstance(result, Refused)
     assert 'software joint limits' in result.reason and 'joint 4' in result.reason
+
+
+def test_target_on_the_software_limit_accepted():
+    """Accept J2 = 120 deg exactly (bounds inclusive)."""
+    target = [0.0, math.radians(120.0), 0.0, 0.0, 0.0, 0.0, 0.0]
+    assert check_move_limits([0.0] * 7, target, *LIMITS).ok
 
 
 def test_continuous_joints_have_no_limit():
     """Accept any angle on a continuous joint (J3 = 6.28 rad as reported by the sim)."""
     target = [10.0, 0.0, 6.28, 0.0, -9.0, 0.0, 3.2]
-    assert check_move_limits([0.0] * 7, target, URDF_LOWER, URDF_UPPER, MARGIN).ok
+    assert check_move_limits([0.0] * 7, target, *LIMITS).ok
 
 
 def test_unknown_start_checks_only_the_target():
     """Check only the target when the start state is not known."""
-    assert check_move_limits(None, RETRACT, URDF_LOWER, URDF_UPPER, MARGIN).ok
+    assert check_move_limits(None, TRANSPORT, *LIMITS).ok

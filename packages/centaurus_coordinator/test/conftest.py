@@ -32,12 +32,15 @@ Called by: pytest (colcon test). Calls: test/doubles.py, centaurus_tests.doubles
 Units and frames: m, rad, s, Hz (values of common.yaml).
 """
 
+import math
 import multiprocessing
 
 from centaurus_coordinator.core.target_splitter import SplitterConfig
 from centaurus_coordinator.core.task_runner import RunnerConfig
 from centaurus_tests.doubles.harness import RosHarness
+
 from doubles import FakeClock, StubArmClient, StubBaseClient
+
 import pytest
 
 multiprocessing.set_start_method('spawn', force=True)
@@ -99,6 +102,9 @@ def valid_params():
         'arm.base_frame': 'arm_0_base_link',
         'arm.robot_description_topic': '/r100_0000/robot_description',
         'arm.min_move_duration_s': 8.0,
+        'arm.soft_joint_lower_deg': [-math.inf, -120.0, -math.inf, -145.0, -math.inf, -120.0,
+                                     -math.inf],
+        'arm.soft_joint_upper_deg': [math.inf, 120.0, math.inf, 145.0, math.inf, 120.0, math.inf],
         'base.cmd_vel_topic': '/r100_0000/centaurus/cmd_vel',
         'base.odom_topic': '/r100_0000/platform/odom/filtered',
         'base.estop_topic': '',
