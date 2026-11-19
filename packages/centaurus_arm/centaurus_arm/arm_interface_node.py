@@ -167,6 +167,8 @@ class ArmConfig:
         arm.ik_roll_samples: roll angles tried about the tool axis (MoveIt).
     ik_timeout_s
         arm.ik_timeout_s [s]: MoveIt IK timeout per roll angle.
+    ik_fallback_roll_samples
+        arm.ik_fallback_roll_samples: finer roll grid after all coarse angles failed (0 = none).
     reach_m
         arm.reach_m [m]: reach of the numeric IK.
     named_poses
@@ -198,6 +200,7 @@ class ArmConfig:
     state_validity_service: str
     ik_roll_samples: int
     ik_timeout_s: float
+    ik_fallback_roll_samples: int
     reach_m: float
     named_poses: dict
 
@@ -271,7 +274,8 @@ class ArmInterfaceNode(Node):
             from centaurus_arm.moveit_ik_backend import MoveItIkBackend
             return MoveItIkBackend(self, c.ik_service, c.moveit_group, c.tip_link, c.base_frame,
                                    c.joint_names, c.ik_roll_samples, c.ik_timeout_s,
-                                   fk_service_name=c.fk_service)
+                                   fk_service_name=c.fk_service,
+                                   fallback_roll_samples=c.ik_fallback_roll_samples)
         if c.ik_backend == 'numeric':
             lower, upper = self._soft
             return NumericIkBackend(c.reach_m, lower, upper)
@@ -366,6 +370,8 @@ class ArmInterfaceNode(Node):
             state_validity_service=get('arm.state_validity_service', 'name', required=False),
             ik_roll_samples=int(get('arm.ik_roll_samples', 'number', required=moveit) or 1),
             ik_timeout_s=float(get('arm.ik_timeout_s', 'number', required=moveit) or 1.0),
+            ik_fallback_roll_samples=int(get('arm.ik_fallback_roll_samples', 'number',
+                                             required=False) or 0),
             reach_m=float(get('arm.reach_m', 'number')),
             named_poses=poses)
         if config.min_move_duration_s < 8.0:

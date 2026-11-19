@@ -39,6 +39,7 @@ Deliberately NOT done here: no planning or execution (only IK), no fallback logi
     (path check: open item of the gate document).
 """
 
+import math
 import threading
 
 from centaurus_arm.core.ik_backend import IkBackend, IkRequest
@@ -81,7 +82,8 @@ class MoveItIkBackend(IkBackend):
 
     def __init__(self, node: Node, service_name: str, group_name: str, tip_link: str,
                  base_frame: str, joint_names: tuple[str, ...], roll_samples: int = 8,
-                 timeout_s: float = 1.0, fk_service_name: str = '') -> None:
+                 timeout_s: float = 1.0, fk_service_name: str = '',
+                 fallback_roll_samples: int = 0) -> None:
         """
         Create the service client.
 
@@ -107,6 +109,10 @@ class MoveItIkBackend(IkBackend):
         fk_service_name
             GetPositionFK service (arm.fk_service); '' = no end-effector pose (end_effector_pose
             is then refused; the MoveArm result leaves it empty).
+        fallback_roll_samples
+            arm.ik_fallback_roll_samples: a finer roll grid tried only after every one of the
+            roll_samples angles failed (0 = none). With 8 coarse angles a reachable target was
+            missed in the sim gate of 19 Nov; 36 (10 degree steps) found it.
 
         Raises
         ------
@@ -129,6 +135,11 @@ class MoveItIkBackend(IkBackend):
         self._base_frame = base_frame
         self._joint_names = tuple(joint_names)
         self._rolls = roll_candidates(roll_samples)
+        self._fallback_rolls = tuple(
+            roll for roll in (roll_candidates(fallback_roll_samples) if fallback_roll_samples > 0
+                              else ())
+            if all(abs(math.remainder(roll - coarse, 2.0 * math.pi)) > 1e-9
+                   for coarse in self._rolls))
         self._timeout_s = timeout_s
         # own group: solve() blocks in another callback while the response is processed here
         self._client = node.create_client(GetPositionIK, service_name,
@@ -177,12 +188,14 @@ class MoveItIkBackend(IkBackend):
         try:
             orientations = [quaternion_for_tool_axis(request.tool_axis, roll)
                             for roll in self._rolls]
+            fine = [quaternion_for_tool_axis(request.tool_axis, roll)
+                    for roll in self._fallback_rolls]
         except ValueError as error:
             return Refused(f'invalid tool axis: {error}')
         if not self._client.wait_for_service(timeout_sec=self._timeout_s):
             return Refused(f'MoveIt IK service {self._service_name} not available')
         codes = []
-        for quaternion in orientations:
+        for quaternion in orientations + fine:  # the fine grid only after every coarse angle
             response = self._call(self._build(request, quaternion))
             if response is None:
                 return Refused(f'IK service {self._service_name} gave no answer within '
@@ -200,8 +213,8 @@ class MoveItIkBackend(IkBackend):
         summary = ', '.join(sorted(set(codes)))
         cause = (f'{OUTSIDE_LIMITS} for some rolls' if OUTSIDE_LIMITS in codes
                  else self._diagnose(request, orientations))
-        return Refused(f'IK failed for all {len(self._rolls)} roll angles about the tool axis: '
-                       f'{summary}; {cause}')
+        return Refused(f'IK failed for all {len(self._rolls) + len(self._fallback_rolls)} roll '
+                       f'angles about the tool axis: {summary}; {cause}')
 
     def _diagnose(self, request: IkRequest,
                   orientations: list[tuple[float, float, float, float]]) -> str:
