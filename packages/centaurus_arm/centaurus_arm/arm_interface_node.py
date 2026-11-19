@@ -108,6 +108,7 @@ PATH_MAX_SAMPLES = 200     # upper bound of path samples
 VALIDITY_TIMEOUT_S = 1.0   # timeout of one check_state_validity call
 POSE_WAIT_S = 0.5          # wait for a joint state newer than the controller result
 FEEDBACK_PERIOD_S = 0.2    # MoveArm feedback period
+RESULT_MARGIN_S = 30.0     # the controller must report within duration + this, else cancel
 ARM_JOINTS = 7
 
 
@@ -758,9 +759,14 @@ class ArmInterfaceNode(Node):
         result_future.add_done_callback(lambda _: finished.set())
         started = time.monotonic()
         while not finished.wait(FEEDBACK_PERIOD_S):
+            elapsed = time.monotonic() - started
+            if elapsed > duration_s + RESULT_MARGIN_S:
+                handle.cancel_goal_async()
+                return Refused(f'arm controller gave no result within {duration_s:.0f} + '
+                               f'{RESULT_MARGIN_S:.0f} s; goal cancelled')
             if goal_handle is not None:
-                progress = min(1.0, (time.monotonic() - started) / duration_s)
-                goal_handle.publish_feedback(MoveArm.Feedback(progress=progress))
+                goal_handle.publish_feedback(MoveArm.Feedback(progress=min(1.0,
+                                                                           elapsed / duration_s)))
         wrapped = result_future.result()
         result = wrapped.result if wrapped is not None else None
         if goal_handle is not None and goal_handle.is_cancel_requested:
