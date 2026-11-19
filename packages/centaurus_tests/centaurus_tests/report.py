@@ -32,6 +32,7 @@ Deliberately NOT done here:
     No ROS, no plotting, no judgement of what a trial is — the scenario decides pass/fail per row.
 """
 
+import csv
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -61,7 +62,9 @@ class TrialRow:
 class ScenarioReport:
     """Accumulate trials and write CSV + Markdown files."""
 
-    def __init__(self, name: str, results_dir: Path, settings: dict[str, Any]) -> None:
+    def __init__(self, name: str, results_dir: Path, settings: dict[str, Any],
+                 required_pass_rate: float = 0.8, required_trials: int = 10,
+                 verdict_name: str = 'VR-2') -> None:
         """
         Prepare a report.
 
@@ -73,12 +76,21 @@ class ScenarioReport:
             Root results folder, e.g. Path('results').
         settings
             Settings to print in the summary (target, trials, git commit, ...).
+        required_pass_rate
+            Pass rate the summary verdict requires (VR-2: 0.8; FR-1 / NFR-2 runs: 1.0).
+        required_trials
+            Trials the summary verdict requires (VR-2: 10; test_parallel: 5).
+        verdict_name
+            Name of the criterion in the summary line, e.g. 'VR-2' or 'FR-1'.
 
         """
         self.name = name
         self.results_dir = Path(results_dir)
         self.settings = dict(settings)
         self.rows: list[TrialRow] = []
+        self.required_pass_rate = required_pass_rate
+        self.required_trials = required_trials
+        self.verdict_name = verdict_name
 
     def add_trial(self, passed: bool, **values: Any) -> TrialRow:
         """
@@ -96,9 +108,9 @@ class ScenarioReport:
             The new TrialRow with index = number of trials so far.
 
         """
-        # TODO(SD5.6): 1. create TrialRow(index=len(self.rows) + 1, passed=passed, values=values)
-        # TODO(SD5.6): 2. append to self.rows and return it
-        raise NotImplementedError('SD5.6: ScenarioReport.add_trial')
+        row = TrialRow(index=len(self.rows) + 1, passed=bool(passed), values=dict(values))
+        self.rows.append(row)
+        return row
 
     def pass_rate(self) -> float:
         """
@@ -115,9 +127,9 @@ class ScenarioReport:
             If no trial was recorded.
 
         """
-        # TODO(SD5.6): 1. raise ValueError if self.rows is empty
-        # TODO(SD5.6): 2. return sum(row.passed) / len(self.rows)
-        raise NotImplementedError('SD5.6: ScenarioReport.pass_rate')
+        if not self.rows:
+            raise ValueError(f'{self.name}: no trial recorded')
+        return sum(1 for row in self.rows if row.passed) / len(self.rows)
 
     def meets_vr2(self, min_pass_rate: float = 0.8, min_trials: int = 10) -> bool:
         """
@@ -136,8 +148,19 @@ class ScenarioReport:
             True if VR-2 is met.
 
         """
-        # TODO(SD5.6): 1. return len(self.rows) >= min_trials and self.pass_rate() >= min_pass_rate
-        raise NotImplementedError('SD5.6: ScenarioReport.meets_vr2')
+        return len(self.rows) >= min_trials and self.pass_rate() >= min_pass_rate
+
+    def meets_criterion(self) -> bool:
+        """
+        Return True if the scenario's own criterion holds (required trials and pass rate).
+
+        Returns
+        -------
+        bool
+            meets_vr2 with the required values of this report.
+
+        """
+        return self.meets_vr2(self.required_pass_rate, self.required_trials)
 
     def write_csv(self) -> Path:
         """
@@ -151,10 +174,16 @@ class ScenarioReport:
             Path of the written CSV file results_dir/name/<name>.csv.
 
         """
-        # TODO(SD5.6): 1. mkdir results_dir/name (parents=True, exist_ok=True)
-        # TODO(SD5.6): 2. collect column names in first-seen order
-        # TODO(SD5.6): 3. write with csv.DictWriter, missing values as empty cells
-        raise NotImplementedError('SD5.6: ScenarioReport.write_csv')
+        folder = self.results_dir / self.name
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f'{self.name}.csv'
+        columns = ['index', 'passed'] + self._value_columns()
+        with path.open('w', newline='') as handle:
+            writer = csv.DictWriter(handle, fieldnames=columns, restval='')
+            writer.writeheader()
+            for row in self.rows:
+                writer.writerow({'index': row.index, 'passed': row.passed, **row.values})
+        return path
 
     def write_markdown(self) -> Path:
         """
@@ -166,7 +195,60 @@ class ScenarioReport:
             Path of the written Markdown file.
 
         """
-        # TODO(SD5.6): 1. header '# <name>' + settings as a two-column table
-        # TODO(SD5.6): 2. trial table with the same columns as the CSV
-        # TODO(SD5.6): 3. line 'Pass rate: k/n (p %) - VR-2 met: yes/no'
-        raise NotImplementedError('SD5.6: ScenarioReport.write_markdown')
+        folder = self.results_dir / self.name
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f'{self.name}.md'
+        columns = self._value_columns()
+        lines = [f'# {self.name}', '', '| Setting | Value |', '|---|---|']
+        lines += [f'| {key} | {value} |' for key, value in self.settings.items()]
+        lines += ['', '## Trials', '', '| ' + ' | '.join(['index', 'passed'] + columns) + ' |',
+                  '|' + '---|' * (len(columns) + 2)]
+        for row in self.rows:
+            cells = [str(row.index), 'yes' if row.passed else 'no']
+            cells += [_cell(row.values.get(column, '')) for column in columns]
+            lines.append('| ' + ' | '.join(cells) + ' |')
+        lines.append('')
+        if self.rows:
+            passed = sum(1 for row in self.rows if row.passed)
+            rate = 100.0 * self.pass_rate()
+            lines.append(f'Pass rate: {passed}/{len(self.rows)} ({rate:.0f} %) - '
+                         f"{self.verdict_name} met: {'yes' if self.meets_criterion() else 'no'}")
+        else:
+            lines.append(f'Pass rate: no trial recorded - {self.verdict_name} met: no')
+        path.write_text('\n'.join(lines) + '\n')
+        return path
+
+    def _value_columns(self) -> list[str]:
+        """
+        Return the union of all value keys in first-seen order.
+
+        Returns
+        -------
+        list[str]
+            Column names.
+
+        """
+        columns: list[str] = []
+        for row in self.rows:
+            columns += [key for key in row.values if key not in columns]
+        return columns
+
+
+def _cell(value: Any) -> str:
+    """
+    Format one Markdown table cell (floats with 4 significant digits, '|' escaped).
+
+    Parameters
+    ----------
+    value
+        Cell value.
+
+    Returns
+    -------
+    str
+        Text of the cell.
+
+    """
+    if isinstance(value, float):
+        return f'{value:.4g}'
+    return str(value).replace('|', '/')

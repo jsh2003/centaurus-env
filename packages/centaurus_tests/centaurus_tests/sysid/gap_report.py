@@ -30,7 +30,11 @@ Units: s, m, m/s, rad/s; drift in m per m driven.
 Deliberately NOT done here: no decision — the report shows numbers, the team decides.
 """
 
-from centaurus_tests.sysid.analyse_steps import StepModel
+import argparse
+import math
+from pathlib import Path
+
+from centaurus_tests.sysid.analyse_steps import fit_all, read_csv, StepModel
 
 
 def compare_models(sim: StepModel, real: StepModel) -> dict[str, float]:
@@ -50,9 +54,12 @@ def compare_models(sim: StepModel, real: StepModel) -> dict[str, float]:
         Dict with gain_rel, tau_rel and dead_time_abs_s.
 
     """
-    # TODO(SD5.3): 1. gain_rel = (real.gain - sim.gain) / sim.gain
-    # TODO(SD5.3): 2. tau_rel likewise; dead_time_abs_s = real - sim
-    raise NotImplementedError('SD5.3: compare_models')
+    def relative(real_value: float, sim_value: float) -> float:
+        return (real_value - sim_value) / sim_value if sim_value else math.nan
+
+    return {'gain_rel': relative(real.gain, sim.gain),
+            'tau_rel': relative(real.time_constant_s, sim.time_constant_s),
+            'dead_time_abs_s': real.dead_time_s - sim.dead_time_s}
 
 
 def drift_per_metre(odom_distance_m: float, external_distance_m: float) -> float:
@@ -77,9 +84,9 @@ def drift_per_metre(odom_distance_m: float, external_distance_m: float) -> float
         If external_distance_m <= 0.
 
     """
-    # TODO(SD5.3): 1. refuse non-positive external distance
-    # TODO(SD5.3): 2. return the absolute difference divided by the external distance
-    raise NotImplementedError('SD5.3: drift_per_metre')
+    if not external_distance_m > 0.0:
+        raise ValueError(f'external distance must be > 0, got {external_distance_m}')
+    return abs(odom_distance_m - external_distance_m) / external_distance_m
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -97,6 +104,33 @@ def main(argv: list[str] | None = None) -> int:
         Exit code: 0 on success (VR-2 met / finished), 1 otherwise.
 
     """
-    # TODO(SD5.3): 1. load both CSVs, fit with analyse_steps.fit_step
-    # TODO(SD5.3): 2. compare per axis, add drift rows, write via ScenarioReport-like Markdown
-    raise NotImplementedError('SD5.3: gap_report main')
+    parser = argparse.ArgumentParser(description='compare sim and real step models (SD5.3)')
+    parser.add_argument('sim_csv', type=Path)
+    parser.add_argument('real_csv', type=Path)
+    parser.add_argument('--source', choices=['odom', 'filt'], default='odom')
+    parser.add_argument('--drift', type=float, nargs=2, metavar=('ODOM_M', 'EXTERNAL_M'),
+                        action='append', default=[],
+                        help='odometry vs external distance of one S3 drive (repeatable)')
+    parser.add_argument('--output', type=Path, default=Path('results') / 'sysid' / 'gap_report.md')
+    args = parser.parse_args(argv)
+    sim = fit_all(read_csv(args.sim_csv), args.source)
+    real = fit_all(read_csv(args.real_csv), args.source)
+    lines = ['# Sim-to-real gap (SD5.3)', '', f'sim: {args.sim_csv} - real: {args.real_csv} - '
+             f'source: {args.source}', '',
+             '| axis | step | sim gain | real gain | gain rel | tau rel | dead time diff [s] |',
+             '|---|---|---|---|---|---|---|']
+    for (axis, amplitude, s_model), (_, _, r_model) in zip(sim, real):
+        diff = compare_models(s_model, r_model)
+        lines.append(f'| {axis} | {amplitude:+.3f} | {s_model.gain:.3f} | {r_model.gain:.3f} | '
+                     f"{diff['gain_rel']:+.1%} | {diff['tau_rel']:+.1%} | "
+                     f"{diff['dead_time_abs_s']:+.3f} |")
+    if args.drift:
+        lines += ['', '| S3 drive | odometry [m] | external [m] | drift per metre |',
+                  '|---|---|---|---|']
+        for k, (odom, external) in enumerate(args.drift, start=1):
+            lines.append(f'| {k} | {odom:.3f} | {external:.3f} | '
+                         f'{drift_per_metre(odom, external):.1%} |')
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text('\n'.join(lines) + '\n')
+    print('\n'.join(lines))
+    return 0
