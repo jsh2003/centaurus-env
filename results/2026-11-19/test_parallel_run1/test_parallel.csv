@@ -1,0 +1,6 @@
+index,passed,a_arm_ok,a_base_ok,b_arm_ok,b_base_refused,b_base_reason,nodes_alive
+1,True,True,True,True,True,arm not in transport posture (SR-6),True
+2,True,True,True,True,True,arm not in transport posture (SR-6),True
+3,True,True,True,True,True,arm not in transport posture (SR-6),True
+4,True,True,True,True,True,arm not in transport posture (SR-6),True
+5,True,True,True,True,True,arm not in transport posture (SR-6),True
