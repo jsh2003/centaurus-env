@@ -38,6 +38,9 @@ Node interfaces (names are parameters from the target YAML; never hard-coded):
     Service        centaurus.reset_service            std_srvs/srv/Trigger (/centaurus/reset)
     Publisher      centaurus.heartbeat_topic          centaurus_interfaces/msg/Heartbeat
                    (/centaurus/heartbeat), QoS BEST EFFORT, depth 1, task.heartbeat_rate_hz
+    Subscription   centaurus.operator_heartbeat_topic centaurus_interfaces/msg/Heartbeat from the
+                   operator laptop (/centaurus/operator_heartbeat), QoS BEST EFFORT, depth 1;
+                   older than task.operator_heartbeat_timeout_s -> STOP (SR-5, ADR-008)
     Action client  centaurus.move_arm_action          centaurus_interfaces/action/MoveArm
     Service client centaurus.compute_arm_goal_service centaurus_interfaces/srv/ComputeArmGoal
     Subscription   centaurus.arm_status_topic         centaurus_interfaces/msg/ArmStatus,
@@ -95,7 +98,7 @@ NAME_PARAMETERS = (
     'centaurus.task_frame_id', 'centaurus.execute_task_action', 'centaurus.task_status_topic',
     'centaurus.reset_service', 'centaurus.move_arm_action', 'centaurus.compute_arm_goal_service',
     'centaurus.arm_status_topic', 'centaurus.move_base_action', 'centaurus.base_status_topic',
-    'centaurus.heartbeat_topic',
+    'centaurus.heartbeat_topic', 'centaurus.operator_heartbeat_topic',
     'arm.trajectory_action', 'arm.joint_prefix', 'arm.joint_states_topic', 'arm.base_frame',
     'base.cmd_vel_topic', 'base.odom_topic', 'base.estop_topic',
 )
@@ -108,7 +111,7 @@ NUMBER_PARAMETERS = (
     'splitter.reach_m', 'splitter.z_min_m', 'splitter.z_max_m',
     'task.status_rate_hz', 'task.heartbeat_rate_hz', 'task.status_timeout_s',
     'task.arm_transport_duration_s', 'task.arm_reach_duration_s', 'task.arm_step_timeout_s',
-    'task.base_step_timeout_s',
+    'task.base_step_timeout_s', 'task.operator_heartbeat_timeout_s',
 )
 # Numbers the node itself needs (the others are only checked by validate_config).
 REQUIRED_NUMBERS = tuple(n for n in NUMBER_PARAMETERS if n.startswith(('splitter.', 'task.')))
@@ -660,6 +663,8 @@ class TaskServerNode(Node):
         self._heartbeat_seq = 0
         self._last_state = State.IDLE
         self._status_timeout_s = float(p['task.status_timeout_s'])
+        self._operator_lock = threading.Lock()
+        self._operator_received_s: float | None = None
         self._arm_client = arm_client or RosArmClient(
             self, p['centaurus.move_arm_action'], p['centaurus.compute_arm_goal_service'],
             p['centaurus.arm_status_topic'], p['arm.base_frame'])
@@ -680,8 +685,10 @@ class TaskServerNode(Node):
             arm_step_timeout_s=float(p['task.arm_step_timeout_s']),
             base_step_timeout_s=float(p['task.base_step_timeout_s']))
         self._runner = TaskRunner(self._arm_client, self._base_client, splitter,
-                                  SafetySupervisor(self._status_timeout_s), config,
-                                  clock=time.monotonic)
+                                  SafetySupervisor(self._status_timeout_s,
+                                                   float(p['task.operator_heartbeat_timeout_s'])),
+                                  config, clock=time.monotonic,
+                                  operator_heartbeat_age=self._operator_heartbeat_age)
         self._create_interfaces()
         self.create_timer(1.0 / TICK_RATE_HZ, self._on_tick, callback_group=self._group)
         self.create_timer(1.0 / float(p['task.status_rate_hz']), self._publish_status,
@@ -721,6 +728,9 @@ class TaskServerNode(Node):
         heartbeat_qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
         self._heartbeat_pub = self.create_publisher(Heartbeat, p['centaurus.heartbeat_topic'],
                                                     heartbeat_qos)
+        self.create_subscription(Heartbeat, p['centaurus.operator_heartbeat_topic'],
+                                 self._on_operator_heartbeat, heartbeat_qos,
+                                 callback_group=self._group)
         self.create_service(Trigger, p['centaurus.reset_service'], self._on_reset,
                             callback_group=self._group)
 
@@ -834,7 +844,8 @@ class TaskServerNode(Node):
 
         def statuses_received() -> bool:
             return (math.isfinite(self._arm_client.snapshot().age_s)
-                    and math.isfinite(self._base_client.snapshot().age_s))
+                    and math.isfinite(self._base_client.snapshot().age_s)
+                    and math.isfinite(self._operator_heartbeat_age()))
 
         # Right after start-up or right after the previous result the runner may not be ready
         # yet: wait at most status_timeout_s for IDLE and for the first ArmStatus / BaseStatus.
@@ -901,6 +912,33 @@ class TaskServerNode(Node):
         msg.message = snap.message
         msg.reset_required = bool(snap.reset_required)
         self._status_pub.publish(msg)
+
+    def _on_operator_heartbeat(self, _msg: Heartbeat) -> None:
+        """
+        Remember when the latest operator heartbeat arrived (own monotonic clock, no stamps).
+
+        Parameters
+        ----------
+        _msg
+            Incoming Heartbeat (content unused; only its arrival counts).
+
+        """
+        with self._operator_lock:
+            self._operator_received_s = time.monotonic()
+
+    def _operator_heartbeat_age(self) -> float:
+        """
+        Return the age of the latest operator heartbeat [s]; inf if none arrived yet.
+
+        Returns
+        -------
+        float
+            Age [s] measured with this machine's monotonic clock (no clock sync needed).
+
+        """
+        with self._operator_lock:
+            received = self._operator_received_s
+        return math.inf if received is None else time.monotonic() - received
 
     def _publish_heartbeat(self) -> None:
         """Publish Heartbeat(seq + 1) for the base watchdog (SR-5)."""

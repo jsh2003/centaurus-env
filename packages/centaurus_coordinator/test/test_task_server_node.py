@@ -33,6 +33,7 @@ import math
 import time
 
 from centaurus_coordinator.core.clients import StepStatus
+from centaurus_coordinator.operator_heartbeat_node import OperatorHeartbeatNode
 from centaurus_coordinator.task_server_node import _move_arm_result, TaskServerNode
 from centaurus_interfaces.action import ExecuteTask, MoveArm
 from centaurus_interfaces.msg import TaskStatus
@@ -48,8 +49,8 @@ from std_srvs.srv import Trigger
 class Rig:
     """Mocks around one task_server under test."""
 
-    def __init__(self, ros, coordinator_params, base_delay_s=0.2):
-        """Start the mocks and the node under test with prefixed names."""
+    def __init__(self, ros, coordinator_params, base_delay_s=0.2, operator=True):
+        """Start the mocks, the operator heartbeat and the node under test (prefixed names)."""
         self.ros = ros
         p = unique_prefix()
         self.prefix = p
@@ -67,9 +68,11 @@ class Rig:
         self.statuses = []
         self.helper.create_subscription(TaskStatus, f'{p}/centaurus/task_status',
                                         self.statuses.append, 10)
-        self.node = ros.add(TaskServerNode(
-            context=ros.context,
-            parameter_overrides=flatten_parameters(coordinator_params(p))))
+        params = flatten_parameters(coordinator_params(p))
+        self.operator = (ros.add(OperatorHeartbeatNode(context=ros.context,
+                                                       parameter_overrides=params))
+                         if operator else None)
+        self.node = ros.add(TaskServerNode(context=ros.context, parameter_overrides=params))
         self.client = ActionClient(self.helper, ExecuteTask, f'{p}/centaurus/execute_task')
         assert self.client.wait_for_server(timeout_sec=5.0)
 
@@ -234,3 +237,34 @@ def test_refuses_to_start_with_placeholder_geometry(ros, coordinator_params):
     params['splitter']['ridgeback_top_height_m'] = 0.0
     with pytest.raises(ValueError, match='ridgeback_top_height_m'):
         TaskServerNode(context=ros.context, parameter_overrides=flatten_parameters(params))
+
+
+def test_lost_operator_heartbeat_stops_both_robots_within_1s(ros, coordinator_params):
+    """
+    Enter STOP and cancel the base within 1 s when the operator heartbeat stops (ADR-008).
+
+    The timeout is 0.5 s; the base cancel must arrive within the 1 s budget of SR-5.
+
+    Requirement: SR-5, SR-4.
+    """
+    rig = Rig(ros, coordinator_params, base_delay_s=30.0)
+    rig.send(rig.goal())
+    assert ros.wait_for(lambda: len(rig.base.move_goals) == 1, 10.0)
+    t_lost = time.monotonic()
+    rig.operator.pause()
+    assert ros.wait_for(lambda: rig.base.cancel_times, 1.5)
+    assert rig.base.cancel_times[0] - t_lost <= 1.0
+    assert ros.wait_for(lambda: rig.statuses and rig.statuses[-1].state == 'STOP'
+                        and 'operator heartbeat' in rig.statuses[-1].message, 2.0)
+
+
+def test_task_refused_without_operator_heartbeat(ros, coordinator_params):
+    """
+    Abort a task with a reason when no operator heartbeat arrives; nothing moves (ADR-008).
+
+    Requirement: SR-5.
+    """
+    rig = Rig(ros, coordinator_params, operator=False)
+    result = ros.wait_future(rig.send(rig.goal()).get_result_async(), 5.0).result
+    assert not result.success and 'operator heartbeat' in result.reason
+    assert rig.arm.move_goals == [] and rig.base.move_goals == []

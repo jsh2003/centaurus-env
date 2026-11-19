@@ -53,6 +53,7 @@ REQUIRED_NAMES = (  # dotted keys that must be non-empty strings for every targe
     'centaurus.move_base_action',
     'centaurus.base_status_topic',
     'centaurus.heartbeat_topic',
+    'centaurus.operator_heartbeat_topic',
     'arm.trajectory_action',
     'arm.joint_states_topic',
     'arm.base_frame',
@@ -73,6 +74,10 @@ HARD_LIMITS = {  # dotted key -> (comparison, hard value); SR-3
 # ArmStatus, in its next control cycle. The sum must stay below the 1 s of SR-5.
 ARM_LINK_STOP_CHAIN = ('arm.joint_state_timeout_s', 'base.arm_status_timeout_s')
 ARM_LINK_STOP_BUDGET_S = 1.0
+# SR-5 lost operator link (ADR-008): task_server stops after task.operator_heartbeat_timeout_s
+# without an operator heartbeat; detection alone must stay below the 1 s budget.
+OPERATOR_TIMEOUT_KEY = 'task.operator_heartbeat_timeout_s'
+OPERATOR_STOP_BUDGET_S = 1.0
 # SR-3 (Specification V1.4): during rotation the tip of the fully extended arm moves at most
 # 0.1 m/s. Rotation and translation limits apply separately (decided 18 Nov): only the rotation
 # is checked here.
@@ -148,6 +153,7 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
                                 'the mux and its stop logic (SR-5)')
 
     problems.extend(_arm_link_stop_chain_problems(params))
+    problems.extend(_operator_link_problems(params))
     problems.extend(_rotation_tip_problems(params))
 
     for key in POSITIVE_GEOMETRY:
@@ -166,6 +172,29 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
     if problems:
         return Refused('\n'.join(problems))
     return Ok(params)
+
+
+def _operator_link_problems(params: Mapping[str, Any]) -> list[str]:
+    """
+    Check the operator heartbeat timeout: 0 < timeout < OPERATOR_STOP_BUDGET_S (SR-5, ADR-008).
+
+    Parameters
+    ----------
+    params
+        Flat parameter dict.
+
+    Returns
+    -------
+    list[str]
+        One problem for a missing, non-numeric or out-of-range timeout; empty otherwise.
+
+    """
+    value = params.get(OPERATOR_TIMEOUT_KEY)
+    if not _is_number(value) or not 0.0 < value < OPERATOR_STOP_BUDGET_S:  # NaN refused
+        return [f'{OPERATOR_TIMEOUT_KEY} = {value!r} must be a number in (0, '
+                f'{OPERATOR_STOP_BUDGET_S:.1f}) s: a lost operator link must stop the robots '
+                'within 1 s (SR-5, ADR-008)']
+    return []
 
 
 def _arm_link_stop_chain_problems(params: Mapping[str, Any]) -> list[str]:

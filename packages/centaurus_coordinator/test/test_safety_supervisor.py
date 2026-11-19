@@ -31,7 +31,8 @@ from centaurus_coordinator.core.state_machine import State
 import pytest
 
 SAFE = SafetyInputs(arm_in_transport=True, arm_status_age_s=0.1, base_status_age_s=0.1,
-                    base_estop=False, base_watchdog_tripped=False)
+                    base_estop=False, base_watchdog_tripped=False,
+                    operator_heartbeat_age_s=0.1)
 
 
 def with_(**changes):
@@ -113,3 +114,25 @@ def test_nan_status_age_counts_as_lost():
     assert supervisor.evaluate(State.BASE_MOVE, nan).stop
     assert isinstance(supervisor.may_start_base_move(nan), Refused)
     assert isinstance(supervisor.may_accept_task(False, nan), Refused)
+
+
+def test_lost_operator_heartbeat_stops_and_blocks_new_tasks():
+    """
+    Stop a moving task and refuse new ones while the operator heartbeat is lost (ADR-008).
+
+    The heartbeat from the operator laptop is the only input that notices a lost operator link
+    when every node runs on the Ridgeback PC. Exactly the timeout is still fresh; NaN is lost.
+
+    Requirement: SR-5, SR-4.
+    """
+    supervisor = SafetySupervisor(status_timeout_s=1.0, operator_heartbeat_timeout_s=0.5)
+    lost = with_(operator_heartbeat_age_s=0.6)
+    decision = supervisor.evaluate(State.BASE_MOVE, lost)
+    assert decision.stop and 'operator heartbeat' in decision.reason and 'SR-5' in decision.reason
+    assert isinstance(supervisor.may_accept_task(False, lost), Refused)
+    assert isinstance(supervisor.may_start_base_move(lost), Refused)
+    assert not supervisor.evaluate(State.BASE_MOVE, with_(operator_heartbeat_age_s=0.5)).stop
+    assert supervisor.evaluate(State.ARM_REACH,
+                               with_(operator_heartbeat_age_s=float('nan'))).stop
+    assert supervisor.evaluate(State.ARM_REACH,
+                               with_(operator_heartbeat_age_s=float('inf'))).stop

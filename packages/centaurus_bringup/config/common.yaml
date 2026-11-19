@@ -15,9 +15,11 @@
       move_base_action: /centaurus/base/move_base            # MoveBase action, task_server -> base_interface; given SD5.1
       base_status_topic: /centaurus/base/status              # BaseStatus topic; given SD5.1
       heartbeat_topic: /centaurus/heartbeat                  # Heartbeat topic, 10 Hz, best effort (SR-5); given SD5.1
+      operator_heartbeat_topic: /centaurus/operator_heartbeat  # Heartbeat from the operator laptop (operator_heartbeat node), 10 Hz, best effort; task_server stops without it (SR-5); decided 18 Nov (ADR-008)
     task:
       status_rate_hz: 2.0                                    # TaskStatus rate [Hz], must be >= 1 (FR-8); given (plan 2 Hz)
       heartbeat_rate_hz: 10.0                                # heartbeat rate [Hz]; proposal
+      operator_heartbeat_timeout_s: 0.5                      # operator heartbeat older than this = operator link lost -> STOP [s], must be < 1 (SR-5); proposal, fix after the Wi-Fi measurement (ADR-008 step 4)
       status_timeout_s: 1.0                                  # ArmStatus/BaseStatus older than this = connection lost (SR-5) [s]; proposal
       arm_transport_duration_s: 10.0                         # duration of the move to the transport posture [s], >= 8 (SR-3); proposal
       arm_reach_duration_s: 10.0                             # duration of the final reach move [s], >= 8 (SR-3); proposal

@@ -245,7 +245,9 @@ Not answered by this review; each point needs a decision before step 6 or step 9
 
 ## Open points
 
-- SR-5 connection-loss input: decided (option 2, operator heartbeat); interface PR still to do.
+- SR-5 connection-loss input: decided (option 2, operator heartbeat); implemented 19 Nov
+  (`/centaurus/operator_heartbeat`, `task.operator_heartbeat_timeout_s` 0.5 s, node
+  `operator_heartbeat`). Timeout still to fix after the Wi-Fi measurement (step 4).
 - Kinova link loss: the decisions are in pure code and configuration (branch
   `sd5.2-kinova-link-loss`): `centaurus_arm.core.link_check`, `centaurus_base.core.arm_interlock`,
   `arm.joint_state_timeout_s: 0.3`, `base.arm_status_timeout_s: 0.5`, and a `config_schema` rule that

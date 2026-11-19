@@ -23,7 +23,7 @@ Read against `main` on 18 Nov 2026; status column updated 19 Nov 2026 after the 
 | 7 | Milestones | M8 8 Dec, plate week 48 | CLAUDE.md §1 updated | — | Rico |
 | 8 | Owners | DR-2 Lartey, MR-6 Gielen | CLAUDE.md §3 updated | — | Rico |
 | 9 | Scope §6.3 | no LiDAR navigation / obstacle avoidance | — | decide whether branch `sd5.3-lidar-proximity-guard` (ADR-010) is a safety extension (SR-2) or stays a recommendation | Rico, Lartey |
-| 10 | SR-5 trigger | link to the Kinova or the workstation, software failure | ADR-008: operator heartbeat chosen; Kinova link loss implemented (#34) | operator heartbeat interface and node | Hof |
+| 10 | SR-5 trigger | link to the Kinova or the workstation, software failure | ADR-008: operator heartbeat chosen; Kinova link loss implemented (#34) | operator heartbeat implemented 19 Nov (`/centaurus/operator_heartbeat`, node `operator_heartbeat`); timeout after the Wi-Fi measurement | Hof |
 
 Unchanged in substance: FR-2, FR-3, FR-5, FR-6 (Should), FR-7, FR-8, SR-4, SR-6, NFR-1, NFR-2, VR-1,
 DR-1, DR-2, DR-3, the 0.1 m/s translation and 8 s arm limits, and the 10 cm sphere of VR-2.

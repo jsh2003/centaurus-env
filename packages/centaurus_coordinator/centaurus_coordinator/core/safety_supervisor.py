@@ -21,8 +21,11 @@ failure -> stop, no new arm moves), SR-6 (base drives only with the arm in trans
 
 What it does:
     Pure decisions on a snapshot of the latest ArmStatus / BaseStatus and their AGE (receive time).
-    A status older than status_timeout_s counts as connection lost. The task runner calls
-    evaluate() every tick; stop = True -> Event.SAFETY_STOP (only meaningful in moving states).
+    A status older than status_timeout_s counts as connection lost. The operator heartbeat (from
+    the operator laptop, ADR-008) older than operator_heartbeat_timeout_s counts as a lost
+    operator link: with every node on the Ridgeback PC it is the only input that notices it. The
+    task runner calls evaluate() every tick; stop = True -> Event.SAFETY_STOP (only meaningful in
+    moving states).
 
 Called by: centaurus_coordinator.core.task_runner.
 Calls: centaurus_coordinator.core.state_machine (State), centaurus_coordinator.core.result.
@@ -56,6 +59,9 @@ class SafetyInputs:
         Latest BaseStatus.estop.
     base_watchdog_tripped
         Latest BaseStatus.watchdog_tripped.
+    operator_heartbeat_age_s
+        Time since the latest operator heartbeat arrived [s]; inf if never (ADR-008). No default:
+        every caller must say how old it is, so the check can never be skipped silently.
 
     """
 
@@ -64,6 +70,7 @@ class SafetyInputs:
     base_status_age_s: float
     base_estop: bool
     base_watchdog_tripped: bool
+    operator_heartbeat_age_s: float
 
 
 @dataclass(frozen=True)
@@ -87,7 +94,8 @@ class SafetyDecision:
 class SafetySupervisor:
     """Stateless safety rules with a configurable status timeout."""
 
-    def __init__(self, status_timeout_s: float = 1.0) -> None:
+    def __init__(self, status_timeout_s: float = 1.0,
+                 operator_heartbeat_timeout_s: float = 0.5) -> None:
         """
         Create the supervisor.
 
@@ -96,9 +104,13 @@ class SafetySupervisor:
         status_timeout_s
             Status age [s] above which the link counts as lost
             (task.status_timeout_s, proposal 1.0 s).
+        operator_heartbeat_timeout_s
+            Operator heartbeat age [s] above which the operator link counts as lost
+            (task.operator_heartbeat_timeout_s, proposal 0.5 s, ADR-008).
 
         """
         self.status_timeout_s = status_timeout_s
+        self.operator_heartbeat_timeout_s = operator_heartbeat_timeout_s
 
     def evaluate(self, state: State, inputs: SafetyInputs) -> SafetyDecision:
         """
@@ -193,6 +205,10 @@ class SafetySupervisor:
             problems.append('base e-stop active (SR-5)')
         if inputs.base_watchdog_tripped:
             problems.append('base watchdog tripped (SR-5)')
+        age = inputs.operator_heartbeat_age_s
+        if not age <= self.operator_heartbeat_timeout_s:  # NaN and inf count as lost
+            problems.append(f'operator heartbeat lost for {age:.1f} s '
+                            f'(timeout {self.operator_heartbeat_timeout_s:.1f} s, SR-5)')
         for name, age in (('base', inputs.base_status_age_s), ('arm', inputs.arm_status_age_s)):
             if not age <= self.status_timeout_s:  # written so that NaN counts as stale
                 problems.append(f'{name} status lost for {age:.1f} s '

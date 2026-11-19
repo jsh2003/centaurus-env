@@ -89,6 +89,8 @@ def valid_params():
         'centaurus.move_base_action': '/centaurus/base/move_base',
         'centaurus.base_status_topic': '/centaurus/base/status',
         'centaurus.heartbeat_topic': '/centaurus/heartbeat',
+        'centaurus.operator_heartbeat_topic': '/centaurus/operator_heartbeat',
+        'task.operator_heartbeat_timeout_s': 0.5,
         'arm.trajectory_action': '/r100_0000/arm_0_joint_trajectory_controller/'
                                  'follow_joint_trajectory',
         'arm.joint_prefix': 'arm_0_',
@@ -130,6 +132,7 @@ def coordinator_params(valid_params):
             section, name = key.split('.', 1)
             nested.setdefault(section, {})[name] = value
         nested['task'] = {'status_rate_hz': 2.0, 'heartbeat_rate_hz': 10.0,
+                          'operator_heartbeat_timeout_s': 0.5,
                           'status_timeout_s': 1.0, 'arm_transport_duration_s': 8.0,
                           'arm_reach_duration_s': 8.0, 'arm_step_timeout_s': 30.0,
                           'base_step_timeout_s': 60.0}

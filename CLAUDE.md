@@ -220,7 +220,9 @@ Our interface names (all parameters in `centaurus_bringup/config/common.yaml`):
 `/centaurus/execute_task` (ExecuteTask), `/centaurus/task_status` (TaskStatus), `/centaurus/reset`
 (`std_srvs/srv/Trigger`, SR-4), `/centaurus/arm/move_arm` (MoveArm), `/centaurus/arm/compute_arm_goal`
 (ComputeArmGoal), `/centaurus/arm/status` (ArmStatus), `/centaurus/base/move_base` (MoveBase),
-`/centaurus/base/status` (BaseStatus), `/centaurus/heartbeat` (Heartbeat, best effort). The coordinator
+`/centaurus/base/status` (BaseStatus), `/centaurus/heartbeat` (Heartbeat, best effort),
+`/centaurus/operator_heartbeat` (Heartbeat from the operator laptop, node `operator_heartbeat`; lost → STOP,
+SR-5, ADR-008). The coordinator
 talks to the motion layers only through these; arm and base never talk to each other directly.
 
 Packages (names **decided 9 Nov**, Python/rclpy unless noted; team repository `jsh2003/centaurus-env`,
