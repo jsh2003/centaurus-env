@@ -145,13 +145,17 @@ Not reachable from this VM. Ubuntu 24.04, ROS 2 Jazzy, namespace `r100_0135`, `R
 | Controller feedback | `platform_velocity_controller/controller_state` | `control_msgs/msg/MecanumDriveControllerState` | Mecanum drive controller |
 | IMU | `sensors/imu_0/data`, `data_raw` | `sensor_msgs/msg/Imu` | |
 | TF | `tf`, `tf_static` | `tf2_msgs/msg/TFMessage` | **Namespaced** — remap `/tf` → `/r100_0135/tf` |
-| Wi-Fi link | `platform/wifi_connected` | `std_msgs/msg/Bool` | Candidate input for the SR-5 watchdog |
+| Wi-Fi link | `platform/wifi_connected` | `std_msgs/msg/Bool` | Published at 1 Hz (T4.2.e): sees a loss ≥ 1 s late, so only a second input; the SR-5 check is the operator heartbeat (ADR-008) |
 | Lidar | `sensors/lidar2d_0/scan` | `sensor_msgs/msg/LaserScan` | ~40 Hz; not used (Nav2 out of scope) |
 
 Rules for the real base:
 - **Never publish on `platform/cmd_vel`** — it is the `twist_mux` output; publishing there bypasses the mux
   and the stop logic. (The sim's `eps_sim.launch.py` relay does exactly that; do not copy it.)
 - Wait for the full bringup: right after `systemctl start` some topics (`cmd_vel`, Wi-Fi) are missing.
+- **After a cold boot the workstation may see no robot topics** (19 Nov, T4.2.e): the Clearpath services started
+  before `wlp2s0` had 192.168.4.2; ping worked, `ros2 topic list` on the VM showed 0 `/r100_0135` topics until
+  `sudo systemctl restart clearpath-robot` (then 70). Until the boot order is fixed (Hof): after a reboot wait for
+  the Wi-Fi address, restart `clearpath-robot`, check the topic count from the workstation.
 - Checked in Test #4 (16–17 Nov, `docs/tests/`): e-stop topic `true` while a chassis button is pressed, reset
   button needed after release; `twist_mux` inputs `external` = our `cmd_vel` prio 1, PS4 `joy` 10, `rc` 12
   (timeouts 0.5 s), locks e_stop 255 / safety_stop 254 / bt_quality 253; wheel controller
@@ -184,12 +188,21 @@ arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) �
   `arm_0_joint_1..7` on `/r100_0135/platform/joint_states` (separate messages from the wheels); arm TF on
   `/r100_0135/manipulators/tf(_static)`. `clearpath-robot` needs `TimeoutStartSec=300` (drop-in). Record:
   `docs/2026-11-19_kinova_on_ridgeback_network.md`; names now in `config/real.yaml`.
-- These are the names of the **standalone** arm. Mounted and started through the Clearpath configuration, names
-  may change (sim: `arm_0_` prefix, `/r100_0000/`). `config/real.yaml` arm entries therefore stay `''` + TODO VERIFY.
-  `joint_prefix: ''` is a valid value, so its verification is the separate flag `arm.joint_prefix_verified`
-  (false in `real.yaml` until checked on the mounted arm; `config_schema.VERIFIED_BY_FLAG`).
+- Measured in T4.2.e (19 Nov, `docs/tests/2026-11-19_t42e_link_stability_summary.md`): arm joint states arrive at
+  **~1 kHz** (sim ~16 Hz; a workstation subscriber pulls ~3 Mbit/s over the Wi-Fi); ping to the arm max 0.47 ms;
+  largest joint-state gap 13.6 ms in 30 min. After the cold boot the arm dropped out 2.5 min later
+  (`BaseCyclicClient::Refresh` timeouts, controllers inactive) while `clearpath-manipulators` stayed `active`:
+  **check the arm controllers, not the unit**, before any arm test (`list_controllers` service of
+  `/r100_0135/manipulators/controller_manager`; the `ros2 control` CLI is not installed on the robot).
+- The table above lists the names of the **standalone** arm. `config/real.yaml` holds the Route B names verified
+  on 19 Nov with the arm on its table (action, `joint_prefix: arm_0_` with `arm.joint_prefix_verified: true`,
+  joint-states topic, `base_frame`, `tip_link`); recheck them once the arm is mounted on the plate. Still `''` +
+  TODO VERIFY: `ik_service`, `fk_service`, `robot_description_topic`, `moveit_group`. `joint_prefix: ''` would be a
+  valid value, so its verification is the separate flag `arm.joint_prefix_verified` (`config_schema.VERIFIED_BY_FLAG`).
 - J4 limits differ by route: `kortex_description` (Route A) URDF ±2.57 rad, Clearpath URDF (sim, Route B)
-  ±2.66 rad. The real arm was found at −2.6514 rad (inside Route B). Rule (decided 18 Nov): `arm_interface`
+  ±2.66 rad. The real arm was found at −2.6514 rad (inside Route B) on 13 Nov, but at **−2.6771 rad** on 19 Nov
+  on the Ridgeback network (outside both: Web App first; `docs/2026-11-19_kinova_on_ridgeback_network.md`).
+  Rule (decided 18 Nov): `arm_interface`
   reads the limits from the robot description it runs with (`arm.robot_description_topic`); targets must be
   inside those limits minus `arm.joint_limit_margin_rad` (0.05 rad); a start outside the software limits but
   inside the description limits may move back inside; outside the description limits → Web App first.
@@ -202,8 +215,12 @@ arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) �
 - Router installed (17 Nov): MikroTik hAP, LAN 192.168.4.0/24, SSID `CENTAURUS-LAB` (5 GHz), robot Wi-Fi
   192.168.4.2 (static lease); credentials only in the team access inventory, never in the repo.
   Default discovery (`ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`) worked between a wired VM and the robot on
-  Wi-Fi; unicast peers or a Fast DDS discovery server stay the fallback. Open: DFS channel 140, WAN on the
-  school network. 172.27.161.34 on `br0` not seen since 9 Nov. The cloud VM can never reach the lab network.
+  Wi-Fi, and on 19 Nov with the VM bridged on the laptop Wi-Fi; unicast peers or a Fast DDS discovery server
+  stay the fallback (`clearpath-discovery` and `clearpath-zenoh-router` also run on the robot; role not checked).
+  T4.2.e (VM on laptop Wi-Fi, 30 min): one 0.75 s stall in both directions, longer than the proposed
+  `task.operator_heartbeat_timeout_s` of 0.5 s → keep workstations on a cable (SD4.2); the timeout is decided
+  after a wired run (Hof). Open: DFS channel 140, WAN on the school network, boot order (above).
+  172.27.161.34 on `br0` not seen since 9 Nov. The cloud VM can never reach the lab network.
 - **Compute location decided (Specification V1.4, FR-1):** the Ridgeback onboard computer runs our nodes and
   controls both robots; the workstation only sends targets and shows RViz (deployment: ADR-008). Nodes still
   talk only via ROS 2 topics/actions/services, no shared files or localhost assumptions.
