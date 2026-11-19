@@ -29,6 +29,7 @@ from centaurus_arm.core.result import Ok, Refused
 from doubles import DEFAULT_FK_POSE, DEFAULT_SOLUTION, FakeIkBackend
 import pytest
 
+
 REQUEST = IkRequest(position_m=(0.4, 0.0, 0.3), tool_axis=(0.0, 0.0, -1.0))
 
 

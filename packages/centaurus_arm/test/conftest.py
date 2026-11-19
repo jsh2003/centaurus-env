@@ -78,6 +78,8 @@ def arm_params():
                 'joint_prefix': 'arm_0_',
                 'joint_prefix_verified': True,
                 'base_frame': 'arm_base_test',
+                'tip_link': 'arm_0_end_effector_link',
+                'reach_m': 0.902,
                 'min_move_duration_s': 8.0,
                 'transport_tolerance_rad': 0.05,
                 'status_rate_hz': 10.0,

@@ -30,6 +30,7 @@ from centaurus_arm.core.joint_path import (continuous_mask, effective_goal, half
                                            interpolate, wrap_angle)
 import pytest
 
+
 INF = math.inf
 LOWER = [-INF, -2.41, -INF, -2.66, -INF, -2.23, -INF]  # Gen3 URDF (Clearpath, sim)
 UPPER = [INF, 2.41, INF, 2.66, INF, 2.23, INF]

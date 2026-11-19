@@ -27,6 +27,7 @@ from centaurus_arm.core.tool_axis import (angle_between_deg, normalised, quatern
                                           roll_candidates, z_axis)
 import pytest
 
+
 AXES = [(0.0, 0.0, 1.0), (0.0, 0.0, -1.0), (1.0, 0.0, 0.0), (0.0, -1.0, 0.0),
         (1.0, 1.0, -1.0), (-0.3, 0.2, 0.9), (0.0, 1e-7, -1.0)]
 

@@ -29,11 +29,7 @@ from centaurus_arm.core.named_poses import load_named_poses, NamedPose, select_p
 from centaurus_arm.core.result import Ok, Refused
 import pytest
 
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.2: named poses not implemented')
 
-
-@tdd_red
 def test_loads_valid_poses(raw_poses):
     """
     Build one NamedPose per entry with float tuples.
@@ -45,7 +41,6 @@ def test_loads_valid_poses(raw_poses):
     assert poses['transport'] == NamedPose('transport', tuple(raw_poses['transport']))
 
 
-@tdd_red
 def test_missing_transport_pose_raises(raw_poses):
     """Raise ValueError naming 'transport' when the SR-6 pose is missing."""
     del raw_poses['transport']
@@ -53,7 +48,6 @@ def test_missing_transport_pose_raises(raw_poses):
         load_named_poses(raw_poses)
 
 
-@tdd_red
 def test_wrong_joint_count_raises(raw_poses):
     """
     Raise ValueError naming the pose that has 6 instead of 7 joints.
@@ -65,7 +59,6 @@ def test_wrong_joint_count_raises(raw_poses):
         load_named_poses(raw_poses)
 
 
-@tdd_red
 def test_non_finite_value_raises(raw_poses):
     """
     Raise ValueError for NaN in a pose.
@@ -77,7 +70,6 @@ def test_non_finite_value_raises(raw_poses):
         load_named_poses(raw_poses)
 
 
-@tdd_red
 def test_select_known_pose(raw_poses):
     """
     Select a known, verified pose.
@@ -88,7 +80,6 @@ def test_select_known_pose(raw_poses):
     assert select_pose(poses, 'home', poses_verified=True) == Ok(poses['home'])
 
 
-@tdd_red
 def test_unknown_pose_refused_with_known_names(raw_poses):
     """
     Refuse an unknown name and list the known names in the reason.
@@ -100,7 +91,6 @@ def test_unknown_pose_refused_with_known_names(raw_poses):
     assert 'wave' in result.reason and 'transport' in result.reason
 
 
-@tdd_red
 def test_unverified_poses_refused(raw_poses):
     """Refuse every pose while arm.named_poses_verified is false (VR-1)."""
     result = select_pose(load_named_poses(raw_poses), 'transport', poses_verified=False)
