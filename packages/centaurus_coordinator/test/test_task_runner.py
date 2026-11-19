@@ -434,3 +434,23 @@ def test_no_estimate_for_a_failed_task(fake_clock, splitter_config, runner_confi
     runner.submit(TARGET)
     final = run_until(runner, lambda s: s.finished, clock=fake_clock)
     assert not final.success and math.isnan(final.position_error_m)
+
+
+def test_vr2_note_gives_target_and_arm_relative_tool_axis_angles(fake_clock, splitter_config,
+                                                                 runner_config):
+    """
+    Log target heading / tilt and the achieved arm-relative heading / tilt at DONE (VR-2).
+
+    Tool axis tilted 5 deg from straight down towards +x: tilt -85 deg, heading 0 deg.
+    """
+    tilt = math.radians(5.0)
+    final = _done_with_pose(fake_clock, splitter_config, runner_config,
+                            EndEffectorPose((0.53, -0.04, 0.1),
+                                            (math.sin(tilt), 0.0, -math.cos(tilt))))
+    assert 'target heading nan deg, tilt -90.0 deg' in final.vr2_note
+    assert 'achieved heading 0.0 deg relative to the arm base, tilt -85.0 deg' in final.vr2_note
+
+
+def test_no_vr2_note_without_reported_pose(fake_clock, splitter_config, runner_config):
+    """Leave the VR-2 note empty when no end-effector pose was reported."""
+    assert _done_with_pose(fake_clock, splitter_config, runner_config, None).vr2_note == ''

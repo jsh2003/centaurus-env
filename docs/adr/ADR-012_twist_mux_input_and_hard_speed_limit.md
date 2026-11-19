@@ -79,8 +79,8 @@ command. Refusing above 0.1 m/s stays the job of `base_interface` (SR-3, "refuse
 never clip"); the controller only catches what got past it. C is the choice if the safety review
 requires the norm to be guaranteed by hardware configuration.
 
-**Rotation.** 0.1 rad/s matches `base.max_angular_speed_radps` today. If Specification V1.4 is
-signed, SR-3 limits the tip of the extended arm to 0.1 m/s, i.e. ω ≤ 0.1 / (|t| + 0.90 m)
+**Rotation.** 0.1 rad/s matches `base.max_angular_speed_radps` today. Specification V1.4 is
+binding since 18 Nov: SR-3 limits the tip of the extended arm to 0.1 m/s, i.e. ω ≤ 0.1 / (|t| + 0.90 m); `config_schema` now enforces it for `base.max_angular_speed_radps` (translation and rotation separate, 18 Nov)
 (`docs/specification/README.md`, item 3): lower `angular.z.*` and our parameter together once the arm
 position t on the plate is confirmed (preliminary |t| = 0.211 m → 0.09 rad/s).
 

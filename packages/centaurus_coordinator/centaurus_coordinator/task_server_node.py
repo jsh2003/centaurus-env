@@ -867,6 +867,8 @@ class TaskServerNode(Node):
         result.reason = '' if snap.success else snap.message
         result.position_error_m = float(snap.position_error_m)
         result.orientation_error_deg = float(snap.orientation_error_deg)
+        if snap.vr2_note:
+            self.get_logger().info(snap.vr2_note)
         if snap.success:
             goal_handle.succeed()
         elif goal_handle.is_cancel_requested:

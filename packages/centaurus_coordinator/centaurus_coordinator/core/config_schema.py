@@ -36,6 +36,7 @@ Deliberately NOT done here: no ROS parameter access (the node passes a flat dict
 """
 
 from collections.abc import Mapping
+import math
 import operator
 from typing import Any
 
@@ -72,6 +73,12 @@ HARD_LIMITS = {  # dotted key -> (comparison, hard value); SR-3
 # ArmStatus, in its next control cycle. The sum must stay below the 1 s of SR-5.
 ARM_LINK_STOP_CHAIN = ('arm.joint_state_timeout_s', 'base.arm_status_timeout_s')
 ARM_LINK_STOP_BUDGET_S = 1.0
+# SR-3 (Specification V1.4): during rotation the tip of the fully extended arm moves at most
+# 0.1 m/s. Rotation and translation limits apply separately (decided 18 Nov): only the rotation
+# is checked here.
+TIP_SPEED_LIMIT_MPS = 0.1
+ROTATION_TIP_KEYS = ('base.max_angular_speed_radps', 'splitter.arm_base_x_m',
+                     'splitter.arm_base_y_m', 'splitter.reach_m')
 POSITIVE_GEOMETRY = (  # geometry from the URDF: 0.0 in common.yaml is a TODO VERIFY placeholder
     'splitter.ridgeback_top_height_m',
 )
@@ -141,6 +148,7 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
                                 'the mux and its stop logic (SR-5)')
 
     problems.extend(_arm_link_stop_chain_problems(params))
+    problems.extend(_rotation_tip_problems(params))
 
     for key in POSITIVE_GEOMETRY:
         value = params.get(key)
@@ -193,6 +201,42 @@ def _arm_link_stop_chain_problems(params: Mapping[str, Any]) -> list[str]:
             f'{chain_s:.2f} s, must be < {ARM_LINK_STOP_BUDGET_S:.1f} s: a lost Kinova link would '
             'not stop the base in time (SR-5, ADR-008)')
     return problems
+
+
+def _rotation_tip_problems(params: Mapping[str, Any]) -> list[str]:
+    """
+    Check that base rotation alone keeps the extended arm tip at <= 0.1 m/s (SR-3, V1.4).
+
+    Radius = horizontal distance from the rotation centre to the arm axis + arm reach.
+
+    Parameters
+    ----------
+    params
+        Flat parameter dict.
+
+    Returns
+    -------
+    list[str]
+        One problem per missing value, or one for a too fast rotation (naming the allowed value).
+
+    """
+    values = {}
+    for key in ROTATION_TIP_KEYS:
+        value = params.get(key)
+        if not _is_number(value) or not math.isfinite(value):
+            return [f'{key} = {value!r} is missing or not a number (SR-3 rotation limit)']
+        values[key] = float(value)
+    radius_m = math.hypot(values['splitter.arm_base_x_m'],
+                          values['splitter.arm_base_y_m']) + values['splitter.reach_m']
+    omega = values['base.max_angular_speed_radps']
+    if not radius_m > 0.0:
+        return [f'arm radius {radius_m} m is not positive (SR-3 rotation limit)']
+    tip_mps = omega * radius_m
+    if tip_mps > TIP_SPEED_LIMIT_MPS + 1e-9:
+        return [f'base.max_angular_speed_radps = {omega} rad/s moves the tip of the extended arm '
+                f'at {tip_mps:.3f} m/s (radius {radius_m:.3f} m) > {TIP_SPEED_LIMIT_MPS} m/s; '
+                f'use <= {TIP_SPEED_LIMIT_MPS / radius_m:.3f} rad/s (SR-3)']
+    return []
 
 
 def _is_number(value: Any) -> bool:

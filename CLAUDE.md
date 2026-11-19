@@ -11,11 +11,10 @@ Goal: a target position for the end effector is given once; the system moves the
 transport posture, drives the base, then moves the arm until the end effector reaches the target.
 **Plan A is the target**: it must work in the Digital Twin (Gazebo + RViz) *and* on the physical robot
 with the arm mounted on the platform. Same code for both, selected by one launch argument.
-Specification V1.4 (draft of 16 Nov, **not signed**) records Plan A, the router and the physical tests:
-`docs/specification/Specification_V1.4_draft.md`. Until it is signed, V1.3 is the baseline and lists physical
-work as conditional. What V1.4 would change in the code (task frame origin at the platform's rotation centre,
-no separate base tolerance in FR-4, SR-3 rotation limit at the extended arm tip, VR-2 tool-axis angles,
-onboard computer controls both robots, M8 on 8 Dec): `docs/specification/README.md`.
+**Specification V1.4 (16 Nov 2026) is the binding baseline** (`docs/specification/Specification_V1.4.md`).
+It is not signed again: the supervisors agreed orally on 18 Nov 2026 that every change was discussed
+beforehand and recorded in the meeting minutes, and treat V1.4 as binding. It replaces V1.3 (signed
+23 Sep). Interpretations decided by the team and their effect on the code: `docs/specification/README.md`.
 
 Team: Joshua Lartey (software, Digital Twin), Melanie Hof (Ridgeback ROS 2 migration, network,
 sequencer), Jean Gielen (mounting plate), Manuel Rico (safety, verification, docs, PM).
@@ -27,7 +26,7 @@ sequencer), Jean Gielen (mounting plate), Manuel Rico (safety, verification, doc
 | D4 Common ROS 2 environment | O-2 | M4 | 6 Nov 2026 |
 | **D5 Coordination software** (SD5.1–SD5.6, 197 h) | O-3 | **M6 Software** | **20 Nov 2026** |
 | D6 Digital Twin | O-4 | M7 | 27 Nov 2026 |
-| D7 Physically integrated system (plate fitted week 47) | O-5 | M8 Mounted robot | 4 Dec 2026 |
+| D7 Physically integrated system (plate fitted week 48, expected 26 Nov) | O-5 | M5 released; **M8 Mounted robot** | 8 Dec 2026 |
 | D8 Documentation and handover | O-6 | M9 | 10 Dec (report), 17 Dec (handover) |
 
 D5 sub-deliverables: SD5.1 architecture and interface specification · SD5.2 arm motion layer ·
@@ -55,10 +54,13 @@ Name commits/PRs after the SD and requirement, e.g. `SD5.3: limit base speed (SR
 - No `git push --force`, no rewriting published history. Work on branches, merge via PR.
 - Code, comments, commit messages and docs in **English**.
 
-## 3. Scope (Specification V1.3, signed 23 Sep 2026)
+## 3. Scope (Specification V1.4, binding since 18 Nov 2026)
 
-Excluded (§6.3): **navigation with Nav2 or LiDAR**, obstacle avoidance, SLAM, object detection,
-grasping (gripper unusable), repairing Ridgeback R100-0136, firmware changes, tests outside the lab.
+The **Ridgeback onboard computer controls both robots**; an external workstation only sends the target and
+shows RViz (FR-1, §6.1). Physical work and the mounting plate are in scope (Plan A).
+Excluded (§6.3): **navigation with Nav2 or LiDAR, obstacle avoidance**, object detection, SLAM, grasping
+(gripper unusable, no second Kinova), grasping while driving, repairing R100-0136, firmware changes (except
+the ROS 2 migration), tests outside the lab, moving from the VM to native Ubuntu, buying an extra computer.
 → The coordinator must **not depend on Nav2/AMCL**, even though `eps_sim.launch.py` currently starts them.
 The base is positioned by our own controller on `cmd_vel`. Keep the motion backend swappable so a
 Nav2 action client can replace it later (recommendation for the next team).
@@ -67,25 +69,26 @@ Nav2 action client can replace it later (recommendation for the next team).
 
 | ID | Requirement (short) |
 |---|---|
-| FR-1 | Control both robots, show both in one RViz, from one ROS 2 workstation; different commands at the same time 5× in a row, no node crash |
+| FR-1 | The Ridgeback onboard computer controls both robots; an external workstation sends the target and shows both in one RViz; different commands at the same time 5× in a row, no node crash |
 | FR-2 | Same coordination software on Digital Twin and physical robots, no code changes; one launch parameter selects the target |
-| FR-3 | Accept an end-effector target, split into base goal and arm goal; reject unreachable targets **with a reason** |
-| FR-4 | Drive base to goal; report arrival only within **10 cm and 5°** |
+| FR-3 | Accept an end-effector target pose (position + tool-axis orientation, task frame), split into base goal and arm goal; reject unreachable targets **with a reason** |
+| FR-4 | Drive base to goal; report arrival **with the measured stop pose**. No separate base tolerance: acceptance only on the end effector (VR-2); 10 cm / 5° stays the controller's internal stop criterion |
 | FR-5 | Move arm to goal; report completion only after the arm controller confirms |
 | FR-6 | (Should) Collision-free arm planning vs platform, plate, known obstacles (e.g. MoveIt) |
 | FR-7 | Step by step: arm → transport posture, base → goal, arm → goal. Each step starts only after the previous one completes. **Arm goal recomputed from where the base actually stopped** |
 | FR-8 | Task status at least 1 Hz; operator can cancel any time; cancel stops both robots within **1 s** |
-| SR-3 | Software refuses commands above the limits (0.1 m/s, ≥ 8 s per arm move) |
+| SR-3 | Software refuses commands above the limits: translation ≤ 0.1 m/s (norm of x, y); rotation such that the tip of the fully extended arm moves ≤ 0.1 m/s; arm ≥ 8 s per move; arm speed also limited in the Kortex Web App. Translation and rotation limits apply **separately** (decided 18 Nov) |
 | SR-4 | After a stop, discard pending commands; nothing moves until an operator restarts |
-| SR-5 | On connection loss or software failure: platform stops within 1 s, no new arm moves |
+| SR-5 | On connection loss (onboard computer ↔ Kinova or ↔ workstation) or software failure: task aborted, platform stops within 1 s, no new arm moves, pending commands discarded, operator restarts; first tested with the platform lifted |
 | SR-6 | Platform drives only when the arm is in the transport posture; no arm motion may hit platform/plate |
-| NFR-2 | Repeated tasks for 30 min without crash |
+| NFR-2 | Repeated tasks for 30 min without crash; on the robots the connection does not drop |
+| NFR-3 | One router-based local network for all computers and both robots (replaces the ESP32) |
 | VR-1 | Every command runs in the Digital Twin with the same settings before it is used on hardware |
-| VR-2 | Repeatable functions tested ≥ 10×, pass rate ≥ 80 %; coordinated task passes if end effector within 10 cm in ≥ 8 of 10 trials |
+| VR-2 | Repeatable functions tested ≥ 10×, pass rate ≥ 80 %; coordinated task passes if, in ≥ 8 of 10 trials, the end-effector point is within a 10 cm sphere of the target and the tool axis within 5° of the target axis, both in its angle to the XY plane and to the YZ plane of the task frame (measured as in §6) |
 | DR-2 | One repository, README per package, English comments |
 
-Owners: Lartey — FR-3, FR-4, FR-5, FR-6, SR-6, MR-6, NFR-1. Hof — FR-1, FR-2, FR-7, FR-8, SR-3, SR-5,
-NFR-2, DR-2. Rico — SR-1, SR-2, SR-4, VR-1, VR-2, DR-1, DR-3.
+Owners (V1.4): Lartey — FR-3, FR-4, FR-5, FR-6, SR-6, NFR-1, DR-2. Hof — FR-1, FR-2, FR-7, FR-8, SR-3,
+SR-5, NFR-2, NFR-3. Rico — SR-1, SR-2, SR-4, VR-1, VR-2, DR-1, DR-3. Gielen — MR-1 … MR-6.
 Priority if time is short: all Musts first; FR-6 (MoveIt collision planning) is a Should and may slip.
 
 ## 4. Environment (this machine: Hetzner cloud VM `centaurus-poc`, verified 5 Nov 2026)
@@ -189,9 +192,9 @@ arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) �
   Default discovery (`ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`) worked between a wired VM and the robot on
   Wi-Fi; unicast peers or a Fast DDS discovery server stay the fallback. Open: DFS channel 140, WAN on the
   school network. 172.27.161.34 on `br0` not seen since 9 Nov. The cloud VM can never reach the lab network.
-- **Compute location for the mounted arm is undecided** (lab laptop vs Ridgeback PC; decided after tests on
-  CPU load, latency, Wi-Fi-loss behaviour, power). Nodes must therefore not assume where they run: talk only
-  via ROS 2 topics/actions/services, no shared files or localhost assumptions.
+- **Compute location decided (Specification V1.4, FR-1):** the Ridgeback onboard computer runs our nodes and
+  controls both robots; the workstation only sends targets and shows RViz (deployment: ADR-008). Nodes still
+  talk only via ROS 2 topics/actions/services, no shared files or localhost assumptions.
 
 ## 5. Target architecture
 
@@ -264,7 +267,7 @@ until `centaurus_bringup` can start the sim. If you rename or add a package, tel
   | t, arm base position on the plate (x, y from base centre) | from Jean's assembly `Assem39` (the plate drawing does not contain it; `docs/hardware/README.md`) | open |
   | d, stand-off arm base → target | 0.5 m start value, tune in sim (Gen3 reach 902 mm) | proposal |
   | u, approach direction | start pose → target floor projection | proposal |
-  | ω_max, base rotation limit | 0.1 rad/s (≤ 0.1 m/s at 1 m radius) | proposal for SR-2 extension |
+  | ω_max, base rotation limit | ≤ 0.1 m/s / (horizontal distance arm axis–rotation centre + reach 0.902 m); 0.1 rad/s while the arm position is 0/0, ≈ 0.09 rad/s for 0.211 m; checked by `config_schema` at start | SR-3 (V1.4), translation and rotation separate (18 Nov) |
   | base time limit | 2·(dist / 0.1 m/s + angle / ω_max) + 10 s, computed only in `base_interface`; `task_server` keeps a constant fallback `task.base_step_timeout_s` (300 s) | proposal |
   | IK solver | MoveIt IK service (`moveit_msgs/srv/GetPositionIK`), KDL, 8 roll angles about the tool axis | gate passed in sim 17 Nov |
 - Extension F2 (sample candidate base poses on a ring, minimise cost J) is research, **not** committed scope;
@@ -314,10 +317,14 @@ error budget — the acceptance test decides.
   specified and not measured** — the IK may leave it free.
 - Position: end-effector centre inside a **sphere of 10 cm radius** around the target (same as VR-2),
   measured externally (floor marks / tape), **never from odometry**.
-- Orientation: tool axis within **5°** of the target axis, taken from the arm's own forward kinematics
-  (not measured externally). Caveat: yaw about the vertical inherits the base heading error (odometry);
-  roll/pitch are safe because the base drives on a flat floor.
-- Base (FR-4): base reference point within 10 cm and 5° of the base goal, in the same task frame.
+- Orientation (VR-2, two angles, procedure decided 18 Nov): the **angle to the XY plane** (tilt of the tool
+  axis) depends only on the arm, which is precise, and the flat floor: taken from the arm's joint states
+  (forward kinematics). The **angle within the XY plane** (heading of the tool axis) also carries the base
+  heading error: measure the base heading change against the start with a phone compass/inclination app on
+  the platform, add the tool-axis heading relative to the arm base (forward kinematics, logged by
+  `task_server` at DONE), compare with the target. No two-plane computation in the coordinator.
+- Base (FR-4, V1.4): no separate tolerance; the measured stop pose is reported. 10 cm / 5° is only the
+  controller's internal stop criterion.
 - The code logs its own estimate (odometry + forward kinematics) so it can be compared with the external
   measurement.
 
