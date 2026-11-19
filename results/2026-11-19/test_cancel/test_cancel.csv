@@ -1,0 +1,11 @@
+index,passed,cancel_in,moving_before,status_stop_s,base_speed_after_1s_mps,tip_speed_after_1s_mps,result_success,state_after,reset_required,new_goal_refused_before_reset,reset_ok,state_after_reset
+1,True,BASE_MOVE,True,0.225,0.0,0.0,False,STOP,True,True,True,IDLE
+2,True,ARM_REACH,True,0.12,0.0,0.0,False,STOP,True,True,True,IDLE
+3,True,BASE_MOVE,True,0.218,0.0,0.0,False,STOP,True,True,True,IDLE
+4,True,ARM_REACH,True,0.186,0.0,0.0,False,STOP,True,True,True,IDLE
+5,True,BASE_MOVE,True,0.144,0.0,0.0,False,STOP,True,True,True,IDLE
+6,True,ARM_REACH,True,0.243,0.0,0.0,False,STOP,True,True,True,IDLE
+7,True,BASE_MOVE,True,0.18,0.0,0.0,False,STOP,True,True,True,IDLE
+8,True,ARM_REACH,True,0.22,0.0,0.0,False,STOP,True,True,True,IDLE
+9,True,BASE_MOVE,True,0.209,0.0,0.0,False,STOP,True,True,True,IDLE
+10,True,ARM_REACH,True,0.15,0.0,0.0,False,STOP,True,True,True,IDLE

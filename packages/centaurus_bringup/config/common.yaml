@@ -30,10 +30,11 @@
     arm:
       min_move_duration_s: 8.0                               # minimum duration of every arm movement [s] (SR-3); given
       transport_tolerance_rad: 0.05                          # per-joint tolerance of the transport-posture check [rad] (SR-6); proposal
-      status_rate_hz: 5.0                                    # ArmStatus rate [Hz]; proposal
+      status_rate_hz: 10.0                                     # ArmStatus rate [Hz]; 10 so that one late timer callback under load does not let the 0.5 s base.arm_status_timeout_s trip (soak 19 Nov: 5 Hz tripped at 0.52 s, DECISIONS D-31); proposal
       ik_backend: moveit                                     # 'moveit' or 'numeric'; MoveIt gate passed in the sim 17 Nov (docs/2026-11-17_moveit_gate.md); proposal
       ik_roll_samples: 8                                     # roll angles tried about the free tool axis, >= 1; 8 solved 120/120 sim targets (gate 17 Nov); proposal
       ik_timeout_s: 0.5                                      # MoveIt IK solver timeout per roll angle [s], > 0; KDL answered in <= 0.34 s (gate 17 Nov); proposal
+      ik_fallback_roll_samples: 36                             # finer roll grid (10 deg) tried only after all ik_roll_samples failed; 8 coarse angles missed a reachable target in the sim gate of 19 Nov (DECISIONS D-29), 36 found it; 0 = off; proposal
       reach_m: 0.902                                         # Kinova Gen3 reach [m]; given (data sheet)
       joint_state_timeout_s: 0.3                             # Kinova link check: ArmStatus goes silent when the last complete arm joint state is older [s] (SR-5, ADR-008); proposal, check the real joint-state rate
       half_turn_margin_rad: 0.1                              # refuse a move where a continuous joint (1, 3, 5, 7) would turn within this of pi: direction not determined (ADR-011); proposal

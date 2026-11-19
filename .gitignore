@@ -9,3 +9,6 @@ __pycache__/
 build/
 install/
 log/
+
+# scenario console logs (the CSV and Markdown summaries are committed)
+results/**/*.log

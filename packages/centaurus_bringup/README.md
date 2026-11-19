@@ -32,16 +32,17 @@ spawn pose (0, 0, 0) are the same; `x`, `y`, `yaw`, `world` are launch arguments
 ## Clearpath setup (sim) — versioned in Git since 19 Nov
 
 The Clearpath stack builds the robot from a *setup directory* (`robot.yaml` + files the Clearpath
-generators write). Until 19 Nov the sim used `~/clearpath/`, shared with Melanie and outside Git.
+generators write). Until 19 Nov the sim used `~/clearpath/`, shared with Melanie: `setup.sh` had copied
+the repository's `config/robot.yaml` there once, and every launch regenerated the directory in place.
 
 - **Source (in Git):** `clearpath/sim/robot.yaml` of this package (installed to
   `share/centaurus_bringup/clearpath/sim/`).
 - **Setup directory (generated, per user):** `~/.ros/centaurus/clearpath_sim/`. `centaurus_sim.launch.py`
   copies `robot.yaml` there before every start (only if it changed) and the Clearpath spawn launch runs
   the four generators into it. Never edit files there; edit the source and relaunch.
-- **Differences to the old `~/clearpath/robot.yaml`:** the ADR-012 blocks (own `twist_mux` input
-  `centaurus/cmd_vel`, priority 5; wheel controller limit ±0.1 per axis) are now in Git; the arm mount is
-  written as `parent: default_mount` (what the sim always used — the old `parent_link: top_link` was ignored
+- **Differences to the old `~/clearpath/robot.yaml` (= `config/robot.yaml`, now removed):** same content incl.
+  the ADR-012 blocks (own `twist_mux` input `centaurus/cmd_vel`, priority 5; wheel controller limit ±0.1 per
+  axis); the arm mount is written as `parent: default_mount` (what the sim always used — the old `parent_link: top_link` was ignored
   by `clearpath_config`, ADR-008); the commented lidar and the robot's workspace path were dropped. The
   resulting robot model is the same as the 18 Nov sim.
 

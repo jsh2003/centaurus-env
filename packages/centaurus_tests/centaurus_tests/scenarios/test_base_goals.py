@@ -39,8 +39,19 @@ Called by: a human via ros2 run. Calls: centaurus_tests.report and ROS action cl
 Units and frames: m, deg, s; CSV columns carry the unit suffix (_m, _deg, _s).
 """
 
+import math
+import time
+
 from centaurus_tests.report import ScenarioReport
+from centaurus_tests.scenarios.client import git_commit, start
 from centaurus_tests.scenarios.common import parse_args, ScenarioConfig
+import numpy as np
+
+# Goals relative to the start pose (forward, left [m], heading change [rad]); the last returns.
+GOALS = ((0.5, 0.0, 0.0), (0.5, 0.3, 0.3), (0.0, 0.0, 0.0))
+
+CRITERION = ('every goal succeeded with the measured stop pose within 10 cm / 5 deg (FR-4 '
+             'internal stop criterion); in the sim also checked against the Gazebo pose')
 
 
 def run_scenario(config: ScenarioConfig) -> ScenarioReport:
@@ -62,14 +73,44 @@ def run_scenario(config: ScenarioConfig) -> ScenarioReport:
         If the system does not answer within config.timeout_s.
 
     """
-    # TODO(SD5.3): 1. MoveBase client; goals relative to the start pose, e.g. (0.5, 0, 0),
-    #                 (0.5, 0.3, 0.3), back to (0, 0, 0); send them in the odometry frame
-    #                 (frame_id and start pose from BaseStatus, ADR-007)
-    # TODO(SD5.3): 2. per goal record final pose and error from the result; on real ask for the
-    #                 external measurement
-    # TODO(SD5.3): 3. pass = success and error_m <= 0.10 and error_deg <= 5 (FR-4)
-    # TODO(SD5.3): 4. write the report
-    raise NotImplementedError('SD5.3: scenario test_base_goals')
+    client = start(config.target)
+    report = ScenarioReport('test_base_goals', config.results_dir,
+                            {'target': config.target, 'trials': config.trials,
+                             'commit': git_commit(), 'goals': str(GOALS),
+                             'criterion': CRITERION})
+    try:
+        accepted, result = client.move_arm_two_steps('transport', 8.0, config.timeout_s)
+        if not (accepted and result and result.success):
+            raise RuntimeError(f"arm not in transport: {result.reason if result else 'rejected'}")
+        time.sleep(0.5)
+        frame_id, x0, y0, yaw0 = client.base_pose()
+        truth_start = client.truth()['base_link'] if config.target == 'sim' else None
+        for _ in range(config.trials):
+            row, passed = {}, True
+            for k, (dx, dy, dyaw) in enumerate(GOALS, start=1):
+                gx = x0 + math.cos(yaw0) * dx - math.sin(yaw0) * dy
+                gy = y0 + math.sin(yaw0) * dx + math.cos(yaw0) * dy
+                started = time.monotonic()
+                accepted, result = client.drive_base(frame_id, gx, gy, yaw0 + dyaw,
+                                                     config.timeout_s)
+                ok = bool(accepted and result and result.success)
+                row[f'g{k}_s'] = round(time.monotonic() - started, 1)
+                row[f'g{k}_error_m'] = result.error_m if result else math.nan
+                row[f'g{k}_error_deg'] = result.error_deg if result else math.nan
+                if truth_start is not None:  # sim: error of the real stop pose (Gazebo, O-4)
+                    goal_world = truth_start @ np.array([dx, dy, 0.0, 1.0])
+                    stop = client.truth()['base_link']
+                    row[f'g{k}_truth_error_m'] = round(
+                        float(np.hypot(*(stop[:2, 3] - goal_world[:2]))), 4)
+                if not (ok and result.error_m <= 0.10 + 1e-9 and result.error_deg <= 5.0 + 1e-9):
+                    passed = False
+                    row['reason'] = result.reason if result else 'goal rejected'
+            report.add_trial(passed, **row)
+    finally:
+        report.write_csv()
+        report.write_markdown()
+        client.close()
+    return report
 
 
 def main(argv: list[str] | None = None) -> int:
