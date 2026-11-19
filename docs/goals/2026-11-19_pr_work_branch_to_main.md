@@ -12,11 +12,14 @@ implemented (only the four Nav2 placeholders remain, out of scope), the sim star
 `centaurus_bringup` without Nav2, and the coordinated task passes in the sim against the Gazebo pose.
 `eps_bringup`, `eps_mirror` and `moveit_display_bridge` are removed. Every decision is in
 `docs/DECISIONS_2026-11-19.md` (D-01 … D-31) with the owner it touches; each owner below approves
-their part. Nothing here was run on a robot.
+their part. The architecture-relevant ones (path check + `MoveArm.Result.path_checked`, sim setup in Git,
+retired packages) are also in `docs/adr/ADR-014_digital_twin_completion.md` (Proposed, accepted with this PR).
+Nothing here was run on a robot.
 
 Merged into the work branch (each a branch + `--no-ff` merge; no PR tool was available in the session):
 `sd5.2-soft-joint-limits` (WP1) · `sd5.3-base-layer` (WP2) · `sd5.2-arm-layer` (WP3) ·
-`d4-sim-launch` (WP4, WP5) · `sd5.6-scenarios` (WP6) · `sd5.6-retire-eps-bringup` (WP7, WP8).
+`d4-sim-launch` (WP4, WP5) · `sd5.6-scenarios` (WP6) · `sd5.6-retire-eps-bringup` (WP7, WP8) ·
+`d5-adr014-digital-twin` (ADR-014).
 
 ## Results in the Digital Twin (`results/2026-11-19/`)
 
