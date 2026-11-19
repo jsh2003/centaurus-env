@@ -42,8 +42,7 @@ Deliberately NOT done here: no planning or execution (only IK), no fallback logi
 import math
 import threading
 
-from centaurus_arm.core.ik_backend import IkBackend, IkRequest
-from centaurus_arm.core.limits import check_joint_limits
+from centaurus_arm.core.ik_backend import HALF_TURN, IkBackend, IkRequest, OUTSIDE_LIMITS
 from centaurus_arm.core.result import Ok, Refused, Result
 from centaurus_arm.core.tool_axis import quaternion_for_tool_axis, roll_candidates
 from geometry_msgs.msg import PoseStamped
@@ -54,7 +53,6 @@ from rclpy.duration import Duration
 from rclpy.node import Node
 
 _ROUND_TRIP_MARGIN_S = 1.0  # service wait = solver timeout + this margin [s]
-OUTSIDE_LIMITS = 'solution outside the software joint limits'
 ERROR_CODE_NAMES = {value: name for name, value in vars(MoveItErrorCodes).items()
                     if name.isupper() and isinstance(value, int)}
 
@@ -202,16 +200,17 @@ class MoveItIkBackend(IkBackend):
                                f'{self._timeout_s + _ROUND_TRIP_MARGIN_S:.1f} s')
             if response.error_code.val == MoveItErrorCodes.SUCCESS:
                 picked = self._pick_joints(response)
-                limits = self.joint_limits
-                if not picked.ok or limits is None:
+                if not picked.ok or self.joint_limits is None:
                     return picked
-                if check_joint_limits(picked.value, *limits).ok:
+                problem = self.solution_problem(picked.value, request.seed)
+                if problem is None:
                     return picked
-                codes.append(OUTSIDE_LIMITS)  # try the next roll angle (decided 18 Nov)
+                codes.append(problem)  # limits (18 Nov) or half turn (19 Nov): next roll angle
                 continue
             codes.append(error_code_name(response.error_code.val))
         summary = ', '.join(sorted(set(codes)))
-        cause = (f'{OUTSIDE_LIMITS} for some rolls' if OUTSIDE_LIMITS in codes
+        skipped = [code for code in (OUTSIDE_LIMITS, HALF_TURN) if code in codes]
+        cause = (f"{' / '.join(skipped)} for some rolls" if skipped
                  else self._diagnose(request, orientations))
         return Refused(f'IK failed for all {len(self._rolls) + len(self._fallback_rolls)} roll '
                        f'angles about the tool axis: {summary}; {cause}')

@@ -99,3 +99,18 @@ def test_end_effector_pose_from_the_chain():
     pose = backend.end_effector_pose([0.0] * 7)
     assert pose.ok and pose.value[0] == pytest.approx((0.0, -0.0246, 1.1873), abs=1e-3)
     assert not backend.end_effector_pose([0.0] * 6).ok
+
+
+def test_numeric_ik_skips_a_half_turn_solution():
+    """Return a solution without a near half turn of a continuous joint from the seed (ADR-011)."""
+    inf = math.inf
+    backend = NumericIkBackend(0.902, [-inf, -2.41, -inf, -2.66, -inf, -2.23, -inf],
+                               [inf, 2.41, inf, 2.66, inf, 2.23, inf])
+    backend.set_joint_limits([-inf, -2.09, -inf, -2.53, -inf, -2.09, -inf],
+                             [inf, 2.09, inf, 2.53, inf, 2.09, inf])
+    backend.set_half_turn_margin(0.1)
+    seed = (0.0, 0.3, 3.0, -1.8, 0.0, 1.0, 0.0)
+    result = backend.solve(IkRequest((0.5, 0.1, 0.25), (0.0, 0.0, -1.0), seed))
+    assert result.ok
+    for i in (0, 2, 4, 6):
+        assert abs(math.remainder(result.value[i] - seed[i], 2 * math.pi)) <= math.pi - 0.1

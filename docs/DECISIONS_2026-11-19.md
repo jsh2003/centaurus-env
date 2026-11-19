@@ -254,6 +254,24 @@ the owners named in "Area". Format: what was decided · alternatives · why · a
 - **Area:** Lartey (FR-3), Rico (gate evidence).
 - **Merge:** `sd5.6-scenarios`.
 
+## D-30 IK backends skip solutions that need a near half turn from the current joints (soak finding, ADR-011)
+- **Found:** soak run 1 (19 Nov 16:35), task 6: the MoveIt IK returned a solution with joint 5 at π from the current
+  value; `arm_interface` refused the reach (ADR-011) and the task FAILED although the target was reachable.
+- **Decided:** `IkBackend.solution_problem` (software limits + half turn against the seed with
+  `arm.half_turn_margin_rad`) is applied by both backends; such a solution is skipped and the next roll angle /
+  start point is tried, like a solution outside the software limits (18 Nov). `arm_interface` sets the margin.
+- **Area:** Lartey (FR-3, ADR-011).
+- **Merge:** `sd5.6-scenarios`.
+
+## D-31 `arm.status_rate_hz` 5 → 10 Hz (soak finding, SR-5 / SR-6)
+- **Found:** soak run 1, after task 10: the base stopped with "ArmStatus stale: 0.52 s > 0.50 s" although the arm
+  was fine — under sim load (load ~10, `/clock` at 325 Hz) one ArmStatus timer callback came ~0.3 s late.
+- **Decided:** ArmStatus at 10 Hz, so a single late callback no longer exceeds `base.arm_status_timeout_s`. The
+  safety values (0.3 s joint-state timeout, 0.5 s ArmStatus timeout, < 1 s stop chain) are unchanged.
+- **Alternatives:** a longer `base.arm_status_timeout_s` (eats the SR-5 1 s budget).
+- **Area:** Lartey (arm), Hof (SR-5 stop chain).
+- **Merge:** `sd5.6-scenarios`.
+
 ## Finding: CPU load of our nodes in the sim (no decision needed)
 - In the sim each of the three Python nodes uses 40–50 % of one CPU, mostly for `/clock` (~325 Hz with headless
   Gazebo) that every node with `use_sim_time` processes. Functionally harmless (all scenarios passed); on the

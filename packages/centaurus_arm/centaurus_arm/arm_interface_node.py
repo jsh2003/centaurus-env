@@ -244,6 +244,8 @@ class ArmInterfaceNode(Node):
         self._last_error = ''
         self._silent_reason: str | None = None
         self._ik_backend = ik_backend if ik_backend is not None else self._make_backend()
+        # the backend skips IK solutions this node would refuse as a near half turn (ADR-011)
+        self._ik_backend.set_half_turn_margin(c.half_turn_margin_rad)
         self._create_interfaces()
         self._status_timer = self.create_timer(1.0 / c.status_rate_hz, self._publish_status,
                                                callback_group=self._group)

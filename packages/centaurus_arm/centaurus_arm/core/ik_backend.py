@@ -39,11 +39,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 import math
 
+from centaurus_arm.core.joint_path import continuous_mask, half_turn_problem
 from centaurus_arm.core.kinematics import GEN3_CHAIN, KinematicChain, quaternion_from_matrix
 from centaurus_arm.core.limits import check_joint_limits
 from centaurus_arm.core.result import Ok, Refused, Result
 import numpy as np
 
+OUTSIDE_LIMITS = 'solution outside the software joint limits'
+HALF_TURN = 'solution needs a near half turn of a continuous joint (ADR-011)'
 AXIS_TOLERANCE_RAD = 1e-3  # tool-axis convergence tolerance of the numeric IK [rad]
 ROTATION_WEIGHT_M = 0.2    # weight of the axis error against the position error [m/rad]
 DAMPING = 0.05             # damping of the least-squares step
@@ -123,6 +126,57 @@ class IkBackend(ABC):
         if len(lower) != len(upper):
             raise ValueError(f'{len(lower)} lower but {len(upper)} upper limits')
         self._joint_limits = (tuple(float(v) for v in lower), tuple(float(v) for v in upper))
+
+    def set_half_turn_margin(self, margin_rad: float) -> None:
+        """
+        Make the backend skip solutions a continuous joint would reach by about half a turn.
+
+        arm_interface refuses such a move (ADR-011, arm.half_turn_margin_rad); a backend that
+        knows the margin tries the next candidate instead of returning a goal that is refused
+        (soak test 19 Nov: J5 flipped by pi for a reachable target).
+
+        Parameters
+        ----------
+        margin_rad
+            arm.half_turn_margin_rad, in (0, pi).
+
+        Raises
+        ------
+        ValueError
+            If the margin is outside (0, pi).
+
+        """
+        if not 0.0 < margin_rad < math.pi:
+            raise ValueError(f'half-turn margin must be in (0, pi), got {margin_rad}')
+        self._half_turn_margin = float(margin_rad)
+
+    def solution_problem(self, solution: Sequence[float],
+                         seed: Sequence[float] | None) -> str | None:
+        """
+        Return why a solution must be skipped (software limits, half turn from the seed), or None.
+
+        Parameters
+        ----------
+        solution
+            7 joint angles [rad].
+        seed
+            Current joints [rad] the move starts from, or None.
+
+        Returns
+        -------
+        str | None
+            Reason, or None if the solution is usable.
+
+        """
+        limits = self.joint_limits
+        if limits is not None and not check_joint_limits(solution, *limits).ok:
+            return OUTSIDE_LIMITS
+        margin = getattr(self, '_half_turn_margin', None)
+        if margin is not None and seed is not None and limits is not None:
+            mask = continuous_mask(*limits)
+            if half_turn_problem(seed, solution, mask, margin):
+                return HALF_TURN
+        return None
 
     @abstractmethod
     def solve(self, request: IkRequest) -> Result:
@@ -299,13 +353,21 @@ class NumericIkBackend(IkBackend):
             return Refused(f'tool axis {tuple(request.tool_axis)} is not a unit vector (FR-3)')
         lower, upper = (np.array(v, dtype=float) for v in self._limits())
         best = None
+        skipped = ''
         for start in self._start_points(request.seed, lower, upper):
             q, pos_err, axis_err = self._iterate(start, target, axis, lower, upper)
             if pos_err <= self.tolerance_m and axis_err <= AXIS_TOLERANCE_RAD:
                 q = _near_seed(q, request.seed, lower, upper)
-                return check_joint_limits(q, lower, upper)
+                problem = (None if check_joint_limits(q, lower, upper).ok else OUTSIDE_LIMITS)
+                problem = problem or self.solution_problem(q, request.seed)
+                if problem is None:
+                    return Ok(q)
+                skipped = problem  # try the next start point
+                continue
             if best is None or pos_err < best:
                 best = pos_err
+        if skipped:
+            return Refused(f'IK: every converged solution skipped: {skipped} (FR-3)')
         return Refused(f'IK did not converge (best position error {best:.3f} m) (FR-3)')
 
     def _start_points(self, seed, lower: np.ndarray, upper: np.ndarray):
