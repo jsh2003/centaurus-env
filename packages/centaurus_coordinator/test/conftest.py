@@ -97,6 +97,7 @@ def valid_params():
         'arm.joint_prefix_verified': True,
         'arm.joint_states_topic': '/r100_0000/platform/joint_states',
         'arm.base_frame': 'arm_0_base_link',
+        'arm.robot_description_topic': '/r100_0000/robot_description',
         'arm.min_move_duration_s': 8.0,
         'base.cmd_vel_topic': '/r100_0000/centaurus/cmd_vel',
         'base.odom_topic': '/r100_0000/platform/odom/filtered',

@@ -100,6 +100,7 @@ NAME_PARAMETERS = (
     'centaurus.arm_status_topic', 'centaurus.move_base_action', 'centaurus.base_status_topic',
     'centaurus.heartbeat_topic', 'centaurus.operator_heartbeat_topic',
     'arm.trajectory_action', 'arm.joint_prefix', 'arm.joint_states_topic', 'arm.base_frame',
+    'arm.robot_description_topic',
     'base.cmd_vel_topic', 'base.odom_topic', 'base.estop_topic',
 )
 FLAG_PARAMETERS = ('arm.joint_prefix_verified',)

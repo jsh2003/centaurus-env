@@ -84,6 +84,8 @@ def arm_params():
                 'named_poses_verified': poses_verified,
                 'joint_state_timeout_s': 0.3,
                 'half_turn_margin_rad': 0.1,
+                'robot_description_topic': f'{prefix}/robot_description',
+                'joint_limit_margin_rad': 0.05,
                 'named_pose_names': ['transport', 'home'],
                 'named_poses': {'transport': list(TEST_TRANSPORT), 'home': list(TEST_HOME)},
             },

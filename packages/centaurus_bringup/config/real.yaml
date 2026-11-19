@@ -13,6 +13,7 @@
       base_frame: ''                                         # arm base link frame; TODO VERIFY on lab machine
       ik_service: ''                                         # MoveIt GetPositionIK service; TODO VERIFY on lab machine
       fk_service: ''                                         # MoveIt GetPositionFK; TODO VERIFY on the robot ('' = no end-effector pose, nothing else is blocked)
+      robot_description_topic: ''                            # URDF the arm runs with (joint limits); TODO VERIFY on the robot (Route B: /r100_0135/robot_description expected, ADR-008)
       moveit_group: ''                                       # MoveIt planning group; TODO VERIFY on lab machine
       tip_link: ''                                           # end-effector link; TODO VERIFY on lab machine
     base:

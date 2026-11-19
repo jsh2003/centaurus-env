@@ -57,6 +57,7 @@ REQUIRED_NAMES = (  # dotted keys that must be non-empty strings for every targe
     'arm.trajectory_action',
     'arm.joint_states_topic',
     'arm.base_frame',
+    'arm.robot_description_topic',
     'base.cmd_vel_topic',
     'base.odom_topic',
 )

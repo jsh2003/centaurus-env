@@ -42,6 +42,7 @@ Deliberately NOT done here: no planning or execution (only IK), no fallback logi
 import threading
 
 from centaurus_arm.core.ik_backend import IkBackend, IkRequest
+from centaurus_arm.core.limits import check_joint_limits
 from centaurus_arm.core.result import Ok, Refused, Result
 from centaurus_arm.core.tool_axis import quaternion_for_tool_axis, roll_candidates
 from geometry_msgs.msg import PoseStamped
@@ -52,6 +53,7 @@ from rclpy.duration import Duration
 from rclpy.node import Node
 
 _ROUND_TRIP_MARGIN_S = 1.0  # service wait = solver timeout + this margin [s]
+OUTSIDE_LIMITS = 'solution outside the software joint limits'
 ERROR_CODE_NAMES = {value: name for name, value in vars(MoveItErrorCodes).items()
                     if name.isupper() and isinstance(value, int)}
 
@@ -186,11 +188,20 @@ class MoveItIkBackend(IkBackend):
                 return Refused(f'IK service {self._service_name} gave no answer within '
                                f'{self._timeout_s + _ROUND_TRIP_MARGIN_S:.1f} s')
             if response.error_code.val == MoveItErrorCodes.SUCCESS:
-                return self._pick_joints(response)
+                picked = self._pick_joints(response)
+                limits = self.joint_limits
+                if not picked.ok or limits is None:
+                    return picked
+                if check_joint_limits(picked.value, *limits).ok:
+                    return picked
+                codes.append(OUTSIDE_LIMITS)  # try the next roll angle (decided 18 Nov)
+                continue
             codes.append(error_code_name(response.error_code.val))
         summary = ', '.join(sorted(set(codes)))
+        cause = (f'{OUTSIDE_LIMITS} for some rolls' if OUTSIDE_LIMITS in codes
+                 else self._diagnose(request, orientations))
         return Refused(f'IK failed for all {len(self._rolls)} roll angles about the tool axis: '
-                       f'{summary}; {self._diagnose(request, orientations)}')
+                       f'{summary}; {cause}')
 
     def _diagnose(self, request: IkRequest,
                   orientations: list[tuple[float, float, float, float]]) -> str:

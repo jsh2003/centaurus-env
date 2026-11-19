@@ -78,6 +78,43 @@ class IkBackend(ABC):
 
         """
 
+    @property
+    def joint_limits(self) -> tuple[tuple[float, ...], tuple[float, ...]] | None:
+        """
+        Return the software joint limits solutions must respect, or None if not set yet.
+
+        Returns
+        -------
+        tuple[tuple[float, ...], tuple[float, ...]] | None
+            (lower, upper) [rad]; continuous joints -inf / +inf.
+
+        """
+        return getattr(self, '_joint_limits', None)
+
+    def set_joint_limits(self, lower: Sequence[float], upper: Sequence[float]) -> None:
+        """
+        Set the software joint limits (description limits minus margin, core.limits.soft_limits).
+
+        arm_interface calls this once the robot description has arrived. A backend then refuses
+        or skips solutions outside them instead of returning a goal arm_interface would refuse.
+
+        Parameters
+        ----------
+        lower
+            Lower limits [rad] per joint (continuous: -inf).
+        upper
+            Upper limits [rad] per joint (continuous: +inf).
+
+        Raises
+        ------
+        ValueError
+            If the lengths differ.
+
+        """
+        if len(lower) != len(upper):
+            raise ValueError(f'{len(lower)} lower but {len(upper)} upper limits')
+        self._joint_limits = (tuple(float(v) for v in lower), tuple(float(v) for v in upper))
+
     @abstractmethod
     def solve(self, request: IkRequest) -> Result:
         """

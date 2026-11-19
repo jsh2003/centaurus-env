@@ -26,6 +26,7 @@ Deliberately NOT done here: no move_group (the real service is covered by the si
     docs/2026-11-17_moveit_gate.md).
 """
 
+import math
 import time
 
 from centaurus_arm.core.ik_backend import IkRequest
@@ -292,3 +293,22 @@ def test_end_effector_pose_not_configured(ros):
     backend, _ = make(ros, succeed_on=1)
     result = backend.end_effector_pose(SOLUTION)
     assert isinstance(result, Refused) and 'not configured' in result.reason
+
+
+def test_skips_solutions_outside_the_software_limits(ros):
+    """Try the next roll when a solution lies in the margin band; refuse if all do (18 Nov)."""
+    backend, fake = make(ros, succeed_on=1, roll_samples=4)
+    lower = (-math.inf, -2.36, -math.inf, -0.3, -math.inf, -2.18, -math.inf)  # joint 4 >= -0.3
+    upper = (math.inf, 2.36, math.inf, 2.61, math.inf, 2.18, math.inf)
+    backend.set_joint_limits(lower, upper)  # SOLUTION has joint 4 = -0.4: outside
+    result = backend.solve(TARGET)
+    assert isinstance(result, Refused)
+    assert 'outside the software joint limits' in result.reason
+    assert len(fake.requests) == 4  # every roll tried, no unchecked diagnose call
+
+
+def test_solution_inside_the_software_limits_is_returned(ros):
+    """Return the first solution when it respects the software limits."""
+    backend, _ = make(ros, succeed_on=1)
+    backend.set_joint_limits((-math.inf,) * 7, (math.inf,) * 7)
+    assert backend.solve(TARGET).value == SOLUTION
