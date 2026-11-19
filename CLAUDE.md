@@ -176,6 +176,14 @@ arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) â
 | Joint states | `/joint_states` | `sensor_msgs/msg/JointState`, `frame_id: base_link`; matches the Kortex Web App |
 | Controllers | `joint_trajectory_controller`, `joint_state_broadcaster` active; `twist_controller` inactive | |
 
+- **Arm on the Ridgeback network (19 Nov 2026, ADR-008 Route B, tethered, no motion yet):** Kinova at
+  `192.168.131.40` on the Netgear switch (ping 0.29 ms); driver started by `clearpath-manipulators` on the
+  onboard computer from `~/kortex_ws` (ros2_kortex `cafe348` built from source â€” `kortex_driver` has no Jazzy apt
+  release). Own controller manager `/r100_0135/manipulators/controller_manager` (1000 Hz, overruns ~1/s, no RT
+  priority); action `/r100_0135/manipulators/arm_0_joint_trajectory_controller/follow_joint_trajectory`; joints
+  `arm_0_joint_1..7` on `/r100_0135/platform/joint_states` (separate messages from the wheels); arm TF on
+  `/r100_0135/manipulators/tf(_static)`. `clearpath-robot` needs `TimeoutStartSec=300` (drop-in). Record:
+  `docs/2026-11-19_kinova_on_ridgeback_network.md`; names now in `config/real.yaml`.
 - These are the names of the **standalone** arm. Mounted and started through the Clearpath configuration, names
   may change (sim: `arm_0_` prefix, `/r100_0000/`). `config/real.yaml` arm entries therefore stay `''` + TODO VERIFY.
   `joint_prefix: ''` is a valid value, so its verification is the separate flag `arm.joint_prefix_verified`
