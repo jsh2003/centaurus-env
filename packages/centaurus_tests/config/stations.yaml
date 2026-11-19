@@ -1,0 +1,21 @@
+# stations.yaml — named base poses for the go_to_station lab tool (centaurus_tests, ADR-009).
+# Poses are relative to the SESSION FRAME = the base pose when the tool starts, with the robot standing on
+# the loading-zone floor marks: x forward, y left, yaw counter-clockwise at that pose. This is NOT the task
+# frame (that one is fixed again at every ExecuteTask start, CLAUDE.md §6) and has no front-tip offset.
+# Straight legs only: turn on the spot to face the station, drive forward, turn to the station heading.
+# No path planning, no obstacle avoidance (Spec V1.3 §6.3): keep the straight path between stations clear
+# and every station inside the marked safety zone. Same file for sim and real (VR-1).
+/**:
+  ros__parameters:
+    stations:
+      verified: false                    # true ONLY after every station was driven in the Digital Twin (VR-1) and marked on the lab floor inside the safety zone; go_to_station refuses target real while false; TODO
+      names: [loading_zone, test_zone]   # stations defined below; loading_zone is required (start and end of every session)
+      max_distance_m: 5.0                # no station farther than this from the loading zone [m]; proposal (longest lab drive assumed in common.yaml task.base_step_timeout_s)
+      loading_zone:
+        x_m: 0.0                         # origin of the session frame by definition [m]; given
+        y_m: 0.0                         # [m]; given
+        yaw_deg: 0.0                     # [deg]; given
+      test_zone:
+        x_m: 1.0                         # TODO placeholder: measure on the lab floor [m]
+        y_m: 0.0                         # TODO placeholder [m]
+        yaw_deg: 0.0                     # TODO placeholder [deg]

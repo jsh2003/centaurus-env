@@ -32,9 +32,13 @@ human, against the Digital Twin first (VR-1), and are never run from CI. `colcon
 | `centaurus_tests/sysid/record_profiles.py` | sysid (stub) | S1–S5 command profiles on the twist_mux input, ≤ 0.1 m/s |
 | `centaurus_tests/sysid/analyse_steps.py` | sysid (stub) | Fit gain / time constant / dead time per axis |
 | `centaurus_tests/sysid/gap_report.py` | sysid (stub) | Sim-vs-real comparison and drift per metre → SD5.3 decision record |
+| `centaurus_tests/stations.py` | lab tool logic (implemented) | Stations relative to the loading zone, session frame, turn-drive-turn legs, restart only after operator confirmation (ADR-009) |
+| `centaurus_tests/tools/go_to_station.py` | lab tool (ROS adapter, not yet run) | `go_to_station`: MoveBase client that drives a route of stations; Ctrl-C cancels the goal |
+| `config/stations.yaml` | lab config | Station poses (session frame), `stations.verified` gate for target real (VR-1) |
 | `centaurus_tests/report.py` | tooling (stub) | `ScenarioReport`: CSV + Markdown in `results/<scenario>/`, VR-2 verdict |
 | `test/test_doubles.py` | L2 self-tests (active) | Proves every double and the harness work (must stay green) |
 | `test/conftest.py` | pytest config | Sets multiprocessing start method `spawn` (flake8 must not fork a process with DDS threads) |
+| `test/test_stations.py` | L1 tests (active) | Station parsing, legs, odometry-frame goals, restart after a stop, abort, restart limit |
 | `test/test_report.py` | L1 TDD tests (xfail) | Report writer behaviour, written before the implementation |
 | `test/test_flake8.py`, `test/test_pep257.py`, `test/test_copyright.py` | linters (active) | ament flake8 / pep257 / copyright |
 | `setup.py`, `setup.cfg`, `package.xml`, `resource/centaurus_tests` | packaging | Console scripts for every double, scenario and sysid tool; pytest limited to `test/` |
@@ -62,3 +66,18 @@ Always pass `context=ros.context` and use `unique_prefix()` names: the VM is sha
 ros2 launch centaurus_bringup centaurus.launch.py target:=sim   # Digital Twin first (VR-1)
 ros2 run centaurus_tests test_task --target sim --trials 10
 ```
+
+## Driving to stations (humans only, ADR-009)
+
+```bash
+ros2 launch centaurus_bringup centaurus.launch.py target:=sim   # Digital Twin first (VR-1)
+ros2 run centaurus_tests go_to_station --target sim --route test_zone,loading_zone --laps 3
+```
+
+Start with the robot on the loading-zone floor marks: that pose is the origin of every station in
+`config/stations.yaml`. Each station is reached in straight legs (turn to face it, drive forward,
+turn to its heading); there is no path planning, so keep the straight path clear. After any stop
+the tool waits; it drives on to the same station, from where the base stopped, only when the
+operator types `continue`. `--target real` is refused while `stations.verified` is false.
+Base positions come from odometry and drift: for VR-2 trials check the start pose against the
+floor marks before every trial.
