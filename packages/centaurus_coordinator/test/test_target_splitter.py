@@ -32,7 +32,8 @@ from centaurus_coordinator.core.result import Ok, Refused
 from centaurus_coordinator.core.target_splitter import (approach_direction, arm_base_to_task,
                                                         check_reachability, compute_base_goal,
                                                         end_effector_error, SplitterConfig,
-                                                        target_in_arm_base_frame, TaskTarget)
+                                                        target_in_arm_base_frame, TaskTarget,
+                                                        tool_axis_angles_deg)
 from centaurus_coordinator.core.task_frame import Pose2D
 import pytest
 
@@ -186,3 +187,11 @@ def test_arm_base_to_task_inverts_target_in_arm_base_frame():
     position, axis_back = arm_base_to_task(position_arm, axis_arm, stop, config)
     assert position == pytest.approx(target.position_m)
     assert axis_back == pytest.approx(axis)
+
+
+def test_tool_axis_angles():
+    """Return heading and tilt to the XY plane; heading undefined (NaN) for a vertical axis."""
+    assert tool_axis_angles_deg((0.0, 1.0, 0.0)) == pytest.approx((90.0, 0.0))
+    heading, tilt = tool_axis_angles_deg((0.0, 0.0, -2.0))
+    assert math.isnan(heading) and tilt == pytest.approx(-90.0)
+    assert tool_axis_angles_deg((1.0, 0.0, -1.0)) == pytest.approx((0.0, -45.0))

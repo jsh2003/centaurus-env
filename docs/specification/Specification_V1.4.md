@@ -15,10 +15,12 @@ manuel.rico\_flores@etudiant.uttop.fr · melanie.hof@etudiant.uttop.fr
 
 Version 1.4 (draft, not signed) — 16 November 2026
 
-> Repository copy of the Google Doc `Specification_Document_V1.4_INTERNAL` (owner Lartey, last
-> modified 17 Nov 2026), transcribed on 18 Nov 2026 without content changes. The Google Doc stays the
-> master until the document is signed; the signed baseline is still V1.3 (23 Sep 2026). See
-> `README.md` in this folder for what V1.4 changes in the software.
+> **Binding baseline since 18 Nov 2026.** The supervisors agreed orally that every change in V1.4 was
+> discussed beforehand and recorded in the meeting minutes; they treat V1.4 as binding without a new
+> signature. The "not signed" marks below are kept as in the original. Repository copy of the Google Doc
+> `Specification_Document_V1.4_INTERNAL` (owner Lartey, last modified 17 Nov 2026), transcribed on
+> 18 Nov 2026 without content changes. Team interpretations and the effect on the software:
+> `README.md` in this folder.
 
 **Document history**
 

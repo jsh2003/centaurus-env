@@ -119,6 +119,11 @@ class TaskSnapshot:
         acceptance measurement (external, CLAUDE.md §6).
     orientation_error_deg
         Logged self-estimate of the tool-axis angle error [deg] (DONE only); NaN = no estimate.
+    vr2_note
+        One log line for the VR-2 orientation check (DONE only, empty otherwise): target heading
+        and tilt of the tool axis in the task frame, achieved heading relative to the arm base
+        and tilt from forward kinematics. The tester adds the base heading change measured with a
+        phone app to the achieved heading (procedure decided 18 Nov, CLAUDE.md §6).
 
     """
 
@@ -131,6 +136,7 @@ class TaskSnapshot:
     success: bool = False
     position_error_m: float = math.nan
     orientation_error_deg: float = math.nan
+    vr2_note: str = ''
 
 
 class TaskRunner:
@@ -293,7 +299,8 @@ class TaskRunner:
             finished=self._finished,
             success=self._success,
             position_error_m=self._position_error_m,
-            orientation_error_deg=self._orientation_error_deg)
+            orientation_error_deg=self._orientation_error_deg,
+            vr2_note=self._vr2_note)
 
     # ------------------------------------------------------------------ step handlers
 
@@ -404,6 +411,13 @@ class TaskRunner:
         """
         if not isinstance(achieved, EndEffectorPose) or self._stop_task is None:
             return
+        target_heading, target_tilt = target_splitter.tool_axis_angles_deg(self._target.tool_axis)
+        arm_heading, arm_tilt = target_splitter.tool_axis_angles_deg(achieved.tool_axis)
+        self._vr2_note = (
+            f'VR-2 tool axis: target heading {target_heading:.1f} deg, tilt {target_tilt:.1f} deg '
+            f'(task frame); achieved heading {arm_heading:.1f} deg relative to the arm base, tilt '
+            f'{arm_tilt:.1f} deg (FK); add the measured base heading change to the achieved '
+            'heading')
         position, axis = target_splitter.arm_base_to_task(
             achieved.position_m, achieved.tool_axis, self._stop_task, self.splitter)
         self._position_error_m, self._orientation_error_deg = (
@@ -548,3 +562,4 @@ class TaskRunner:
         self._stop_task = None
         self._position_error_m = math.nan
         self._orientation_error_deg = math.nan
+        self._vr2_note = ''

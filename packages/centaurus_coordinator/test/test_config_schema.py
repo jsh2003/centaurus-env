@@ -161,6 +161,29 @@ def test_refuses_missing_or_zero_stop_chain_value(valid_params, key):
     assert key in validate_config({**valid_params, key: 0.0}, 'sim').reason
 
 
+def test_rotation_limit_follows_the_arm_position(valid_params):
+    """
+    Refuse 0.1 rad/s once the arm sits 0.211 m from the rotation centre; accept 0.089 rad/s.
+
+    Requirement: SR-3 (V1.4: tip of the extended arm <= 0.1 m/s during rotation; translation and
+    rotation separate, decided 18 Nov).
+    """
+    moved = {**valid_params, 'splitter.arm_base_x_m': 0.211}
+    result = validate_config(moved, 'sim')
+    assert isinstance(result, Refused)
+    assert 'tip of the extended arm' in result.reason and '0.090 rad/s' in result.reason
+    assert validate_config({**moved, 'base.max_angular_speed_radps': 0.089}, 'sim').ok
+
+
+def test_rotation_limit_accepts_0_1_rad_s_with_the_arm_on_the_centre(valid_params):
+    """
+    Accept 0.1 rad/s while the arm position is still 0/0 (radius 0.902 m, tip 0.090 m/s).
+
+    Requirement: SR-3.
+    """
+    assert validate_config(valid_params, 'sim').ok
+
+
 def test_refuses_unknown_target(valid_params):
     """
     Refuse targets other than sim and real.

@@ -37,7 +37,7 @@
       half_turn_margin_rad: 0.1                              # refuse a move where a continuous joint (1, 3, 5, 7) would turn within this of pi: direction not determined (ADR-011); proposal
     base:
       max_linear_speed_mps: 0.1                              # max linear speed, vector norm [m/s] (SR-3); given
-      max_angular_speed_radps: 0.1                           # max yaw rate [rad/s] (0.1 m/s at 1 m radius); proposal for SR-2 extension
+      max_angular_speed_radps: 0.1                           # max yaw rate [rad/s]; SR-3 (V1.4): the extended arm tip <= 0.1 m/s during rotation, separate from translation (18 Nov); config_schema refuses > 0.1 / (|arm_base_xy| + reach); lower to ~0.09 once arm_base_x_m is set
       position_tolerance_m: 0.10                             # FR-4 arrival distance [m]; given
       yaw_tolerance_deg: 5.0                                 # FR-4 arrival heading error [deg]; given
       k_p_linear: 0.5                                        # P-gain linear [1/s]; proposal, set from sysid S1/S2

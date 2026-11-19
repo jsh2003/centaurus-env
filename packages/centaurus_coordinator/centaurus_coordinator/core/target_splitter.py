@@ -258,6 +258,37 @@ def arm_base_to_task(position_m: tuple[float, float, float], tool_axis: tuple[fl
             (c * ax - s * ay, s * ax + c * ay, az))
 
 
+def tool_axis_angles_deg(axis: tuple[float, float, float]) -> tuple[float, float]:
+    """
+    Return (heading, tilt) of a tool axis in degrees, for the VR-2 orientation check.
+
+    Parameters
+    ----------
+    axis
+        Tool axis (x, y, z), any length > 0, in a frame whose z axis points up (task frame or arm
+        base frame on a flat floor).
+
+    Returns
+    -------
+        heading = atan2(y, x) in (-180, 180] (NaN for a vertical axis, where it is undefined);
+        tilt = angle to the XY plane in [-90, 90] (negative = pointing down).
+
+    Raises
+    ------
+    ValueError
+        If the axis has zero length.
+
+    """
+    x, y, z = axis
+    norm = math.sqrt(x * x + y * y + z * z)
+    if not norm > 0.0:
+        raise ValueError('tool axis has zero length')
+    horizontal = math.hypot(x, y) / norm
+    heading = math.degrees(math.atan2(y, x)) if horizontal > 1e-6 else math.nan
+    tilt = math.degrees(math.asin(max(-1.0, min(1.0, z / norm))))
+    return heading, tilt
+
+
 def end_effector_error(achieved_position_m: tuple[float, float, float],
                        achieved_tool_axis: tuple[float, float, float],
                        target: TaskTarget) -> tuple[float, float]:
