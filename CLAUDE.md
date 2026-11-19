@@ -403,7 +403,8 @@ handover Docker image and publish it with a test summary. Headless Gazebo on thi
 - Lidar is commented out in `robot.yaml`, so AMCL and the costmaps get no data (fine: navigation is out
   of scope; do not enable it just for Nav2).
 - VM load with Gazebo GUI + Nav2 (retired `eps_sim.launch.py`): load 14–15 on 4 vCPU. The headless
-  `centaurus_sim.launch.py` runs at load ~5 (19 Nov).
+  `centaurus_sim.launch.py` runs at load ~5 (19 Nov); during scenario runs ~10, because each of our three
+  Python nodes uses 40–50 % of a CPU for `/clock` (~325 Hz, `use_sim_time`). Harmless; not on the robot.
   `eps` has no GPU access (groups `render`/`video`), so Gazebo renders in software.
 - 11 Ridgeback links (e.g. `front_cover_link`, `axle_link`, `imu_1_link`) have no collision geometry —
   matters for MoveIt collision checking (FR-6).
