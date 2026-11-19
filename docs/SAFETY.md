@@ -151,6 +151,30 @@ design and approved in section 0.
 - [ ] Plate bolts checked (M4, MR-4)
 - [ ] Session record completed (**OPEN-6:** confirm the "CENTAURUS – Session log" form in the team Drive is the SR-1 record)
 
+### 6.4 Kinova start-up (DRAFT 19 Nov 2026, for review by Rico)
+
+Proposed by the software owner from the arm findings of 13 Nov and the limits of 19 Nov; not part of the
+approved procedure until reviewed (SR-2).
+
+- [ ] Arm powered with the base fixed (M1) or the plate bolts checked (M4); zone empty; second person at the
+      Kinova emergency stop.
+- [ ] Kortex Web App: no warnings; arm in **Retract**. Read the joints: J4 is about −146° (Retract) — that is
+      outside our software limit of ±145° but inside the description limit, so the first CENTAURUS move
+      (to `transport`, J4 = −144°) is allowed as a way back inside. If |J4| > 152° (2.66 rad) or |J2| > 138°,
+      |J6| > 128°: move the arm back in the Web App first; `arm_interface` refuses every move from there.
+- [ ] J3 near ±180° in Retract is normal. A direct move of J1, J3, J5 or J7 by about half a turn is refused
+      (ADR-011): command an intermediate pose first.
+- [ ] Web App joint limits set to J2 ±120°, J4 ±148°, J6 ±120° (screenshot 19 Nov); our software limits
+      (`arm.soft_joint_*_deg`) are J2 ±120°, **J4 ±145°**, J6 ±120°, so the software refuses before the Kortex
+      limit trips. Web App arm speed limit set (SR-3).
+- [ ] Driver: mounted arm through the Clearpath robot bringup (ADR-008 Route B); bench only with
+      `kortex_bringup gen3.launch.py robot_ip:=192.168.1.10 dof:=7 use_internal_bus_gripper_comm:=false`
+      (the gripper flag is **mandatory** on the real arm, 13 Nov). Never the removed `eps_kinova.launch.py`.
+- [ ] `ros2 action list` shows the trajectory action of `real.yaml` (Route B:
+      `/r100_0135/manipulators/arm_0_joint_trajectory_controller/follow_joint_trajectory`); every arm motion goes
+      through `arm_interface` (≥ 8 s, refused otherwise), never `ros2 action send_goal` by hand.
+- [ ] First move: `transport` (named pose), 8 s or more, checker watching the arm; then `home`.
+
 ---
 
 ## 7. Mounted system (M4) — additional rules
@@ -172,10 +196,7 @@ design and approved in section 0.
 
 | Hazard | Rule |
 |---|---|
-| `eps_kinova.launch.py` starts the **real** arm (Kortex driver at 192.168.1.10), not a simulation | Never part of a simulation procedure. Only in M1/M4 with the full checklist. |
-| `scripts/eps_kinova_connect.sh` disables the firewall and goes straight from ping to arm power-up | Do not run as is. |
-| `eps_mirror` sends every trajectory to the simulated **and** the real arm; a MoveIt *plan* can move the arm | Retired. Never run while the real arm is powered. |
-| `cmd_vel_relay` in `eps_sim.launch.py` bypasses `twist_mux` | Never copy it to the robot. |
+| `eps_kinova.launch.py` (started the **real** arm), `scripts/eps_kinova_connect.sh` (disabled the firewall, went straight from ping to arm power-up), `eps_mirror` (sent every trajectory to sim **and** real arm; a MoveIt *plan* could move the arm), `cmd_vel_relay` of `eps_sim.launch.py` (bypassed `twist_mux`) | **Removed from the repository on 19 Nov 2026** (DECISIONS D-18). Do not restore them from the history; the real arm is started per ADR-008, the sim with `centaurus_sim.launch.py`. |
 | Kinova IP changed once by itself (found at .11 instead of .10, 19 Oct 2026) | Check with `ping` before every session. |
 | Several machines on domain 0 | Close simulations or use separate domain IDs (section 6.1). |
 | Credentials | No passwords or Wi-Fi keys in this repository or in shared documents. |

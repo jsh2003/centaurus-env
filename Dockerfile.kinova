@@ -18,8 +18,8 @@
 #     use_internal_bus_gripper_comm:=false launch_rviz:=false
 # Full procedure and findings: docs/2026-11-13_kinova-docker-real-arm.md
 #
-# Scope: Kortex driver (ros2_kortex) + eps_bringup + eps_mirror only.
-# No Gazebo, no Clearpath simulation, no MoveIt build.
+# Scope: Kortex driver (ros2_kortex) only (bench, ADR-008 Route A). The retired eps_bringup /
+# eps_mirror packages are no longer built (19 Nov). No Gazebo, no Clearpath simulation, no MoveIt build.
 #
 # Upstream versions are taken from centaurus.repos (the commits the spring
 # 2026 team built against), not from a moving branch.
@@ -36,7 +36,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # --- Tools and runtime dependencies not resolved by rosdep -------------------
-# moveit_msgs: needed at runtime by eps_mirror (DisplayTrajectory)
 # ros2controlcli: provides "ros2 control list_controllers"
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git \
@@ -45,7 +44,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         python3-yaml \
         iputils-ping \
         iproute2 \
-        ros-jazzy-moveit-msgs \
         ros-jazzy-ros2controlcli \
     && rm -rf /var/lib/apt/lists/*
 
@@ -93,18 +91,11 @@ RUN apt-get update \
     && rosdep install --from-paths src --ignore-src -y -r --rosdistro jazzy \
     && rm -rf /var/lib/apt/lists/*
 
-# --- Project packages (exist only in centaurus-env) --------------------------
-# Copied after rosdep on purpose: eps_bringup also contains the simulation
-# launch file, and its dependencies (Clearpath, Gazebo, Nav2) are not wanted
-# in this image.
-COPY packages/eps_bringup src/eps_bringup
-COPY packages/eps_mirror  src/eps_mirror
-
 # --- Build -------------------------------------------------------------------
 # kortex_driver downloads the Kortex API during the build (needs network).
 RUN source /opt/ros/jazzy/setup.bash \
     && colcon build \
-         --packages-up-to kortex_bringup eps_bringup eps_mirror \
+         --packages-up-to kortex_bringup \
          --parallel-workers 2 \
          --cmake-args -DCMAKE_BUILD_TYPE=Release \
     && rm -rf build log

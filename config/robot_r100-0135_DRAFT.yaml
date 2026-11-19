@@ -1,6 +1,7 @@
 # CENTAURUS - DRAFT robot.yaml for the REAL Ridgeback R100-0135 (ROS 2 Jazzy)
 # Destination on the robot: /etc/clearpath/robot.yaml
-# Based on: centaurus-env/config/robot.yaml (inherited simulation config) and the
+# Based on: centaurus-env/config/robot.yaml (inherited simulation config; replaced on 19 Nov 2026 by
+# packages/centaurus_bringup/clearpath/sim/robot.yaml) and the
 # Clearpath robot.yaml docs (system, serial, platform, controller, battery, wireless, sensors pages).
 # Lines marked TODO must be filled in or checked before use. Not yet tested on the robot.
 

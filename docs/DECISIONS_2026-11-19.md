@@ -184,6 +184,56 @@ the owners named in "Area". Format: what was decided · alternatives · why · a
 - **Area:** Lartey, Hof (robot bringup).
 - **Merge:** `d4-sim-launch`.
 
+## D-18 eps_bringup, eps_mirror, moveit_display_bridge, eps_kinova_connect.sh and config/robot.yaml removed (WP7)
+- **Decided:** removed in one PR after `centaurus_sim.launch.py` carried the WP6 scenario runs. What each provided
+  and where it went: `eps_sim.launch.py` world/spawn/Clearpath includes → `centaurus_sim.launch.py` (same world
+  and pose, as arguments); its Nav2, AMCL, map server, static `map → odom` and `cmd_vel_relay` → **dropped**
+  (out of scope §6.3; the relay bypassed `twist_mux`, ADR-006). `eps_kinova.launch.py` (Kortex driver with
+  `use_internal_bus_gripper_comm:=false` + `mirror_node`) → the driver command is documented in the README,
+  `Dockerfile.kinova` and the draft Kinova start-up section of SAFETY.md; the mounted arm is started by the
+  Clearpath robot bringup (ADR-008); the mirror is dropped (a MoveIt plan could move the real arm).
+  `eps_kinova_connect.sh` (static IPs, firewall off, straight to arm power-up) → **dropped**; network per
+  `docs/2026-11-19_kinova_on_ridgeback_network.md`. `moveit_display_bridge` → dropped (MoveIt is used for
+  IK/FK/collision checks only). `config/robot.yaml` → `centaurus_bringup/clearpath/sim/robot.yaml` (D-11).
+  `setup.sh`: step `clearpath_config` replaced by `clearpath_setup` (after the build), Nav2 and topic_tools no
+  longer installed, `CLEARPATH_CONFIG` points to the generated setup. Symlinks and build/install directories of
+  the three packages removed from `~/clearpath_ws` on this VM.
+- **Alternatives:** keep `eps_bringup` as a fallback (two sim launches drifting apart; the unsafe relay and the
+  real-arm launch stay one command away).
+- **Area:** Lartey (Digital Twin), Hof (her `~/clearpath_ws` symlinks on the VM, setup.sh), Rico (SAFETY.md §8).
+- **Merge:** `sd5.6-retire-eps-bringup`.
+
+## D-19 No extra collision shapes for the Ridgeback links without collision geometry (WP8, FR-6)
+- **Decided:** checked per link in the live robot description (19 Nov): side, front and rear covers, front/rear
+  lights, axle, front/rear rockers, IMU links, `default_mount` and `base_link` (frames). Every one lies inside
+  the collision envelope of `chassis_link` (`body-collision.stl`: x ±0.466, y ±0.395, z 0.004–0.276 m; the side
+  covers reach y 0.397, 2 mm beyond) and below the `top_link` collision (z 0.274–0.28 m) and the riser box. The
+  arm, mounted above the riser, touches chassis, top or riser first, which MoveIt checks. Nothing added.
+- **Open for the real robot:** the mounting plate and any parts on it are not in the model at all; they need
+  collision shapes once Jean's Assem39 values are in (see "Open: needs input").
+- **Area:** Lartey (FR-6), Gielen (plate geometry).
+
+## D-20 Cause of `Error parsing the limits ... {-2*pi}` (WP8)
+- **Found:** `clearpath_manipulators_description/urdf/arm/kinova_gen3_7dof.urdf.xacro`
+  (`ros-jazzy-clearpath-manipulators-description` 2.9.15, apt) writes `<param name="min">{-2*pi}</param>` (no `$`)
+  for the position command interface of joints 1, 3, 5, 7. ros2_control skips these command-interface limits.
+- **Effect:** none on CENTAURUS: those joints are continuous in the URDF anyway, J2/J4/J6 carry numeric limits
+  (−2.41, −2.66, −2.23 rad), and our checks use the URDF joint limits and `arm.soft_joint_*_deg`. Not patched
+  (it is an apt package outside the repository); to be reported to Clearpath.
+- **Area:** Lartey.
+
+## D-21 `.vscode/settings.json` removed and ignored; `Dockerfile.kinova` without the retired packages (WP8)
+- **Decided:** the file held an absolute Mac path to `eps_bringup`; `.vscode/` is now in `.gitignore`.
+  `Dockerfile.kinova` builds `kortex_bringup` only (no `moveit_msgs`, no eps packages). **Not built:** there is no
+  Docker on the cloud VM; to be built once on a Mac before the next bench session.
+- **Area:** Lartey.
+
+## D-22 Draft Kinova start-up section in SAFETY.md (WP8)
+- **Decided:** new §6.4 (marked DRAFT) with Retract/J4 = −146°, the software and Web App limits, half turns,
+  the mandatory gripper flag, the Route B action name and "first move = transport". For Manuel's review; not part
+  of the approved procedure until then.
+- **Area:** Rico (owner of SAFETY.md), Lartey.
+
 ## D-23 Scenario scripts act as the operator and reset the robot between trials (WP6)
 - **Decided:** `centaurus_tests/scenarios/client.py` (`ScenarioClient`) reads every name from the installed bringup
   YAML of the target, publishes the operator heartbeat (task_server stops without it, SR-5), and between two
@@ -282,5 +332,7 @@ the owners named in "Area". Format: what was decided · alternatives · why · a
 | Item | Needed from | Blocks |
 |---|---|---|
 | Arm base position x, y, height on the real robot (Assem39) | Gielen | `real.yaml` geometry; task_server refuses `target:=real` until set |
+| Collision shapes of the mounting plate and the parts on it (D-19) | Gielen | FR-6 on the real robot |
+| Build `Dockerfile.kinova` once (no Docker on the VM, D-21) | Lartey (Mac) | bench sessions |
 | `real_unattached.yaml`: `base_frame`, `robot_description_topic`, `tip_link` of the standalone arm | Lartey (bench) | `mount:=unattached` refused until set |
 | `arm.state_validity_service`, `ik_service`, `fk_service`, `moveit_group`, `robot_description_topic` on R100-0135 | Lartey / Hof (robot) | `real.yaml` (MoveIt on the onboard computer, ADR-008) |

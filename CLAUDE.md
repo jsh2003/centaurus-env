@@ -42,8 +42,9 @@ Name commits/PRs after the SD and requirement, e.g. `SD5.3: limit base speed (SR
   are **refused with a reason**, never silently clipped. The Kinova has **no mechanical brakes**:
   on power loss the arm drops.
   Lab rules (zones, roles, stop concept, session checklist): `docs/SAFETY.md` (draft until SR-2 approval).
-- **Never run** `eps_kinova.launch.py` or `scripts/eps_kinova_connect.sh` (they target the real arm /
-  rewrite network config and disable the firewall). This machine has no hardware access anyway.
+- **Never restore or run** `eps_kinova.launch.py` or `scripts/eps_kinova_connect.sh` (removed 19 Nov with
+  `eps_bringup`; they targeted the real arm / rewrote the network config and disabled the firewall). This
+  machine has no hardware access anyway.
 - **Never deploy to a robot from CI.** CI only builds, tests and packages.
 - **Do not invent** ROS topic, action, package or parameter names. Verify with `ros2 topic list`,
   `ros2 action list`, `ros2 pkg list`, or by reading the code. If unverifiable, say so and ask.
@@ -124,7 +125,7 @@ Full records: `docs/2026-11-12_sim_topics.md` (110 topics, 41 nodes, 18 actions,
 | Arm IK | `/r100_0000/compute_ik` (with `move_group` started by hand, 17 Nov) | `moveit_msgs/srv/GetPositionIK`, group `arm_0`, KDL; tip `arm_0_end_effector_link`, +z = tool axis |
 | Arm joints | `arm_0_joint_1` … `arm_0_joint_7` | position + velocity command interfaces |
 | Joint states | `/r100_0000/platform/joint_states` (~16 Hz) | `sensor_msgs/msg/JointState`, **arm and 4 wheel joints on one topic** |
-| Arm frames | `arm_0_base_link` (on `default_mount`) … `arm_0_end_effector_link` | no `tool_frame`; MoveIt group `arm_0` in `~/clearpath/robot.srdf` |
+| Arm frames | `arm_0_base_link` (on `default_mount`) … `arm_0_end_effector_link` | no `tool_frame`; MoveIt group `arm_0` in the generated `robot.srdf` of the sim setup |
 | Base command | own twist_mux input `/r100_0000/centaurus/cmd_vel` (ADR-006, created 18 Nov via ADR-012; wheel controller limited to ±0.1 m/s, ±0.1 rad/s per axis) | `geometry_msgs/msg/TwistStamped`, frame `base_link`. `/r100_0000/cmd_vel` is input `external` (prio 1), shared with Nav2 `collision_monitor`/`docking_server` |
 | Base odometry | `/r100_0000/platform/odom/filtered` (~30 Hz; `platform/odom` ~16 Hz) | `nav_msgs/msg/Odometry`, `odom` → `base_link` |
 | E-stop / safety stop | `/r100_0000/platform/emergency_stop`, `platform/safety_stop` | `std_msgs/msg/Bool`, **no publisher in sim** |
@@ -155,7 +156,7 @@ Not reachable from this VM. Ubuntu 24.04, ROS 2 Jazzy, namespace `r100_0135`, `R
 
 Rules for the real base:
 - **Never publish on `platform/cmd_vel`** — it is the `twist_mux` output; publishing there bypasses the mux
-  and the stop logic. (The sim's `eps_sim.launch.py` relay does exactly that; do not copy it.)
+  and the stop logic. (The retired `eps_sim.launch.py` relay did exactly that; never bring it back.)
 - Wait for the full bringup: right after `systemctl start` some topics (`cmd_vel`, Wi-Fi) are missing.
 - Checked in Test #4 (16–17 Nov, `docs/tests/`): e-stop topic `true` while a chassis button is pressed, reset
   button needed after release; `twist_mux` inputs `external` = our `cmd_vel` prio 1, PS4 `joy` 10, `rc` 12
@@ -172,7 +173,7 @@ Rules for the real base:
 
 Source: `docs/2026-11-13_kinova-docker-real-arm.md`. Robot IP 192.168.1.10. Driver started directly with
 `kortex_bringup/gen3.launch.py ... use_internal_bus_gripper_comm:=false` (the flag is mandatory on the real
-arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) — not via `eps_kinova.launch.py`.
+arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) — not via the removed `eps_kinova.launch.py`.
 
 | Purpose | Name | Type / note |
 |---|---|---|
@@ -245,8 +246,9 @@ SR-5, ADR-008). The coordinator
 talks to the motion layers only through these; arm and base never talk to each other directly.
 
 Packages (names **decided 9 Nov**, Python/rclpy unless noted; team repository `jsh2003/centaurus-env`,
-Melanie is a collaborator). `eps_mirror` and `moveit_display_bridge` are retired; `eps_bringup` stays only
-until `centaurus_bringup` can start the sim. If you rename or add a package, tell the user so the team is informed:
+Melanie is a collaborator). `eps_bringup`, `eps_mirror` and `moveit_display_bridge` were removed on 19 Nov
+(`centaurus_bringup/launch/centaurus_sim.launch.py` starts the sim). If you rename or add a package, tell the
+user so the team is informed:
 
 | Package | WBS | Content |
 |---|---|---|
@@ -311,9 +313,9 @@ Further seams (abstract base classes, constructor injection, no monkeypatching):
   state machine, controller law, config validation). ROS nodes are thin wrappers. This makes unit tests fast.
 - No topic/action/frame names in code — all from the target YAML.
 - Only `arm_interface` sends arm trajectories; only `base_interface` sends base velocities.
-- **Retire** `eps_mirror/mirror_node` and `moveit_display_bridge/display_to_eps_cmd`: today a MoveIt
-  *plan* (not execute) can move the arm, one plan can arrive twice, and every trajectory goes to the
-  sim and real topics at once. Do not build on them.
+- `eps_mirror/mirror_node` and `moveit_display_bridge/display_to_eps_cmd` are removed (19 Nov): a MoveIt
+  *plan* (not execute) could move the arm, one plan could arrive twice, and every trajectory went to the
+  sim and real topics at once. MoveIt is used for IK, FK and collision checks only.
 
 ## 6. Odometry, sim-to-real gap, system identification, acceptance
 
@@ -379,13 +381,11 @@ handover Docker image and publish it with a test summary. Headless Gazebo on thi
 
 ## 8. Known issues (`docs/2026-11-05_inventory.md`, updated by the sim checks of 12 Nov)
 
-- `eps_bringup/package.xml` declares no run dependencies (needs `clearpath_gz`, `clearpath_nav2_demos`,
-  `kortex_bringup`, `tf2_ros`, `topic_tools`, `eps_mirror`).
-- Arm mount: `robot.yaml` says `parent_link: top_link`, the running model uses `default_mount`, because
-  Clearpath reads the key `parent` and ignores `parent_link` (`clearpath_config` 2.9.6, read 17 Nov; ADR-008). Sim TF
-  12 Nov: `default_mount` is 0.295 m above `chassis_link`, `top_link` 0.015 m → **0.28 m** difference.
-  The splitter model assumes "Ridgeback top + 25 mm plate"; the correct height comes from the mounting
-  plate design (Jean). `splitter.ridgeback_top_height_m` stays a 0.0 placeholder (`front_tip_offset_m` was removed, ADR-013).
+- Arm mount: the old `robot.yaml` said `parent_link: top_link`, but Clearpath reads the key `parent` and ignores
+  `parent_link` (`clearpath_config` 2.9.6, read 17 Nov; ADR-008); the sim setup now says `parent: default_mount`
+  (what the model always used). Sim TF: `default_mount` is 0.295 m above `chassis_link`, `top_link` 0.015 m.
+  Sim geometry in `sim.yaml` (19 Nov: arm base 0.321 m above the floor, `ridgeback_top_height_m` 0.296 m);
+  the real values come from Jean's Assem39 — `real.yaml` keeps the 0.0 placeholders, task_server refuses.
 - **Shared twist_mux input:** `<ns>/cmd_vel` (input `external`, prio 1) is also written by Nav2
   `collision_monitor` (zeros for 2 s after each Nav2 drive) and `docking_server`. Decision ADR-006: own
   input `centaurus/cmd_vel` (prio 5, timeout 0.5 s) — created in the sim 18 Nov (ADR-012, `robot.yaml`
@@ -395,15 +395,16 @@ handover Docker image and publish it with a test summary. Headless Gazebo on thi
   zero commands from `base_interface` stop it. Test on R100-0135 (lifted, kill `base_interface` while
   driving) before any CENTAURUS drive. Stamp commands with the controller's clock or 0, never wall time
   in the sim.
-- `cmd_vel_relay` in `eps_sim.launch.py` forwards Nav2 `cmd_vel_smoothed` straight into
-  `platform/cmd_vel`, bypassing `twist_mux` (its e-stop/safety-stop locks) and `collision_monitor`.
-  Do not let Nav2 drive while CENTAURUS drives in the sim; never copy this relay to the real robot.
-- ros2_control logs `Error parsing the limits ... {-2*pi}`; effect on joint limits unknown.
+- ros2_control logs `Error parsing the limits ... {-2*pi}` (19 Nov: cause found): Clearpath's
+  `kinova_gen3_7dof.urdf.xacro` (`ros-jazzy-clearpath-manipulators-description` 2.9.15) writes `{-2*pi}`
+  without `$` for the position command interface of the continuous joints 1, 3, 5, 7. ros2_control skips
+  only those command-interface limits; the URDF joints stay continuous, J2/J4/J6 have numeric limits, and our
+  limits come from the URDF joints + `arm.soft_joint_*_deg`. No effect on CENTAURUS; report upstream.
 - Lidar is commented out in `robot.yaml`, so AMCL and the costmaps get no data (fine: navigation is out
   of scope; do not enable it just for Nav2).
-- VM load with Gazebo GUI + Nav2: load 14–15 on 4 vCPU, ~1.3 GiB RAM free, `ros2 topic hz/echo` may hang.
-  `eps` has no GPU access (groups `render`/`video`), so Gazebo renders in software. A sim start without
-  Nav2 belongs in `centaurus_bringup` (D4, open).
+- VM load with Gazebo GUI + Nav2 (retired `eps_sim.launch.py`): load 14–15 on 4 vCPU. The headless
+  `centaurus_sim.launch.py` runs at load ~5 (19 Nov).
+  `eps` has no GPU access (groups `render`/`video`), so Gazebo renders in software.
 - 11 Ridgeback links (e.g. `front_cover_link`, `axle_link`, `imu_1_link`) have no collision geometry —
   matters for MoveIt collision checking (FR-6).
 - **`ExecuteTask` error estimate:** the `MoveArm` result now carries `end_effector_pose` (FK, arm base
