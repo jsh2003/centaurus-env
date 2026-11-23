@@ -28,7 +28,7 @@ How to use it:
 - Approach: Ridgeback migrated to Ubuntu 24.04 / ROS 2 Jazzy (9 Nov), router network replacing the ESP32 (17 Nov), sequential coordination software of six ROS 2 packages, one launch argument `target:=sim|real` (FR-2).
 - Digital Twin results of 19 Nov: coordinated task 10/10 inside the VR-2 tolerance (max 1.5 cm, tool axis ≤ 0.49°, against the Gazebo pose); cancel 10/10 with both robots stopped in 0.12–0.24 s; 30.3 min soak, 39/39 tasks, no crash; 412 automated tests green.
 - Hardware state: base verified on ROS 2 (Test #4, 10/10 cable and Wi-Fi); Kinova driver running on the onboard computer at 192.168.131.40 (19 Nov, no motion); coordinated motion on hardware not yet done at the time of the outline.
-- Plan level reached: Plan B in the Digital Twin (O-3, O-4 measures met in simulation); A.1, A.2, A.3 depend on the lab sessions after 24 Nov and the plate (expected 26 Nov) — final level [OPEN].
+- Plan level: on 23 Nov the O-3 and O-4 measures are met in the Digital Twin, but Plan B also needs O-1, O-2 and O-6, which are only partly met (see 11.2); A.1, A.2, A.3 depend on the lab sessions after 24 Nov and the plate (expected 26 Nov) — final level [OPEN].
 - Main open items at the deadline: SR-2 approval of `docs/SAFETY.md`, arm geometry from Assem39, physical VR-2 run, NFR-1 rebuild by a non-author, Kinova 10-trial log.
 - One sentence on the handover: repository `jsh2003/centaurus-env` with READMEs, CI, ADRs and results, plus guides and Docker image (D8).
 
