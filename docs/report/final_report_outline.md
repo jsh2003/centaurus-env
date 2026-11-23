@@ -115,7 +115,7 @@ How to use it:
 - 1.5–2 pages. Reuse V1.4 §13 definitions verbatim where they exist so report and specification agree. Do not define terms only used in appendices.
 
 ## Review notes – Chapter 1
-- Duplicate heading: "## 1.2 Team" is followed by "### **1.2 Team**"; keep one. The draft also contains eight empty "## " headings (after 1.1, after 1.3 ×6) that will appear in the table of contents.
+- Duplicate heading: "## 1.2 Team" is followed by "### **1.2 Team**"; keep one. The chapter also contains seven empty "## " headings (one after 1.1, six after 1.3) that will appear in the table of contents.
 - 1.2 has no team table: add name, home university, discipline and ownership from Specification V1.4 §1 (Lartey mechatronics and control, Gielen product development, Rico industrial engineering, Hof applied computer science) and §10 (home universities).
 - Table "Overview of previous EPS teams" (1.5): the development-environment cell of this team is empty ("[ ]"); fill with "Repository with setup script and pinned upstream list (`centaurus.repos`), cloud VM (Hetzner CX33), Docker image for the Kinova driver on Apple Silicon; VirtualBox VM kept for lab laptops" (README.md, 3.1 table).
 - Supervisor e-mail addresses are marked "[check]"; Beth Newick and Philippe Fillatreau have empty e-mail cells. Fill from the team contact list or drop the column [CHECK].
@@ -532,7 +532,7 @@ How to use it:
 - Gives the architecture derived from the code: nodes, interfaces, parameters, seams and test levels.
 
 **Must contain**
-- Four nodes in five packages plus a test package: `task_server` and `operator_heartbeat` (`centaurus_coordinator`), `arm_interface` (`centaurus_arm`), `base_interface` (`centaurus_base`); launch and configuration in `centaurus_bringup`; interfaces in `centaurus_interfaces`; doubles, scenarios and sysid in `centaurus_tests` (console scripts in each `setup.py`).
+- Six packages; four nodes in three of them: `task_server` and `operator_heartbeat` (`centaurus_coordinator`), `arm_interface` (`centaurus_arm`), `base_interface` (`centaurus_base`); launch and configuration in `centaurus_bringup`; interfaces in `centaurus_interfaces`; doubles, scenarios and sysid in `centaurus_tests` (console scripts in each `setup.py`).
 - Own interfaces: actions ExecuteTask, MoveArm, MoveBase; service ComputeArmGoal; messages TaskStatus, ArmStatus, BaseStatus, Heartbeat (`centaurus_interfaces`).
 - Names are parameters (`common.yaml`): `/centaurus/execute_task`, `/centaurus/task_status` (2 Hz), `/centaurus/reset` (Trigger), `/centaurus/arm/move_arm`, `/centaurus/arm/compute_arm_goal`, `/centaurus/arm/status` (10 Hz), `/centaurus/base/move_base`, `/centaurus/base/status` (5 Hz), `/centaurus/heartbeat` (10 Hz, best effort), `/centaurus/operator_heartbeat`.
 - Robot-side names per target in `sim.yaml` (`/r100_0000/…`) and `real.yaml` (`/r100_0135/…`), e.g. arm action `/r100_0135/manipulators/arm_0_joint_trajectory_controller/follow_joint_trajectory` (FR-2).
@@ -644,7 +644,7 @@ How to use it:
 
 **Must contain**
 - `arm_interface` serves MoveArm (named pose or 7 joints + duration) and ComputeArmGoal, publishes ArmStatus at 10 Hz (D-31), and sends one-point FollowJointTrajectory goals; success only when the controller result confirms (FR-5).
-- Duration below 8 s is refused with a reason (`core/limits.py:check_move_duration`, `min_move_duration_s` 8.0); the 5 s request is refused in every trial of test_arm_poses.
+- Duration below 8 s is refused with a reason (`core/limits.py:check_move_duration`, `min_move_duration_s` 8.0); a 5 s request was refused in the test_arm_poses run (results/2026-11-19).
 - Joint limits: software limits J2 ±120°, J4 ±145°, J6 ±120° (D-01), checked to lie inside the limits of the robot description in use (`check_soft_inside_description`, PR #43); start outside the software limits refused unless the move returns inside.
 - Named poses `transport` (Retract with J4 = −144°) and `home`, gated by `named_poses_verified` (sim true, real false, D-13); `in_transport_posture` only from verified poses (D-09).
 - Continuous joints take the short way across ±π (ADR-011); IK solutions needing a near half turn are skipped (D-30).
@@ -1205,3 +1205,760 @@ How to use it:
 
 **Writing notes**
 - 1.5 pages; full list in Appendix P. Keep the register IDs of 5.5 so the reader can follow an item through the report.
+
+# 11. Overall Validation
+
+### 11.1 Requirements Verification Matrix
+**Purpose**
+- Gives one table that shows, for every requirement of V1.4, how it was verified, the evidence and the status.
+
+**Must contain**
+- All 28 requirements of V1.4 (FR-1 … FR-8, MR-1 … MR-6, SR-1 … SR-6, NFR-1 … NFR-3, VR-1, VR-2, DR-1 … DR-3) with the method from V1.4 (T, D, A, I).
+- Evidence column points to a record (test file, results folder, document, session record); no evidence → "none yet".
+- Status values: Met (sim), Met (hardware), Partly, Open; a requirement counts as met only when both the Digital Twin and, where required, the physical robots pass (VR-1).
+- State at the time of the outline (23 Nov): software requirements met in the Digital Twin; mechanical requirements and the hardware parts of the safety and non-functional requirements open.
+- O-6 measure "every Must requirement has a test record": check against this matrix before 10 Dec.
+- Matrix rows (outline state, to be updated after each session) are listed under "Figures and tables".
+
+**Key facts with source**
+- Requirement list, method, owner — src: docs/specification/Specification_V1.4.md §5@2f89cf1 [D]
+- Digital Twin evidence — src: results/2026-11-19/README.md@2f89cf1 [V]
+- Unit / node test evidence per requirement — src: packages/*/test/*.py@2f89cf1 (requirement IDs in docstrings) [C]
+- Base hardware evidence — src: docs/tests/2026-11-17_test4_ridgeback_ros2_summary.md@2f89cf1 [V]
+- Hardware evidence of the coordination software — src: [OPEN] (P0–P4)
+
+**Figures and tables**
+- Table 11.1 Verification matrix (requirement | method | evidence | status on 23 Nov):
+  - FR-1 | T | test_parallel 5/5 (sim); real P3 not run | Partly
+  - FR-2 | I, D | one launch argument, same keys in sim.yaml / real.yaml (test_bringup_config.py); real start not run | Partly
+  - FR-3 | T | test_target_splitter.py, test_task_frame.py; MoveIt gate 40/40; test_task 10/10 (sim) | Met (sim)
+  - FR-4 | T | test_base_goals 10/10, stop pose in the MoveBase result (sim) | Met (sim)
+  - FR-5 | T | test_arm_poses 10/10, success only on controller result (sim) | Met (sim)
+  - FR-6 (Should) | T | path check every 0.05 rad with check_state_validity; plate not modelled; MoveIt off on the robot | Partly
+  - FR-7 | T | test_task 10/10, arm goal from the measured stop pose (sim) | Met (sim)
+  - FR-8 | T | TaskStatus 2 Hz; test_cancel 10/10, 0.12–0.24 s (sim) | Met (sim)
+  - MR-1 | I | none yet | Open
+  - MR-2 | A | none yet | Open
+  - MR-3 | A | none yet (tipping analysis) | Open
+  - MR-4 | I | none yet (torque record) | Open
+  - MR-5 (Should) | A | none yet (modal analysis, OI-18) | Open
+  - MR-6 | I, T | none yet (cabling, battery measurement) | Open
+  - SR-1 | I | Test #4 sessions under V0.1; session record form OPEN-6 | Partly
+  - SR-2 | I | docs/SAFETY.md 0.2-draft, section 0 not signed | Open
+  - SR-3 | T, I | refusal in code and tests; 5 s arm request refused (sim); hard limit sim only; Web App limit not set | Partly
+  - SR-4 | T | STOP + reset in test_cancel (sim); base e-stop buttons Test #4.5 | Partly
+  - SR-5 | T | watchdog / link-check / heartbeat tests (L1/L2); lifted-platform test not run | Partly
+  - SR-6 | T | test_parallel case (b), test_arm_interlock.py (sim) | Met (sim)
+  - NFR-1 | T | none yet | Open
+  - NFR-2 | T | test_soak 30.3 min (sim); real 30-min run not done | Partly
+  - NFR-3 | T | router in use, Test #4.7 Wi-Fi 10/10; 30-min run with both robots not done | Partly
+  - VR-1 | I | same commit sim → hardware rule in the test plan; per-session evidence pending | Partly
+  - VR-2 | I | test_task 10/10 vs Gazebo (sim); physical 10 trials not done | Partly
+  - DR-1 | I | none yet | Open
+  - DR-2 | I | one repository, six package READMEs, English; handover to the LGP pending | Partly
+  - DR-3 | I | none yet (handover package) | Open
+
+**Covers**
+- All requirements; O-1 … O-6; M6, M7, M8, M9
+
+**[OPEN] data still needed**
+- [OPEN] Update every row after the lab sessions P0–P4 with record links — owner: Rico — by: 9 Dec
+- [OPEN] Mechanical rows MR-1 … MR-6 with analysis / inspection records — owner: Gielen — by: 8 Dec
+
+**Writing notes**
+- 2 pages (landscape table). One row per requirement, no merged rows. Use "Met (sim)" honestly; do not write "Met" before the hardware run.
+
+### 11.2 Comparison with Objectives and Plan Achieved
+**Purpose**
+- States which objectives were met and which plan level (A.1 / A.2 / A.3 / B / C) the project reached.
+
+**Must contain**
+- O-1: Ridgeback test met (Test #4, 10/10 cable and Wi-Fi); guide errors listed (13); Kinova 10 trials and Test #3 RTF figures open → partly met (draft 5.5).
+- O-2: migration done (9 Nov), bridge gone, router network in use; written approval of the migration plan with backup and the physical 5× FR-1 test open → partly met.
+- O-3: functions ≥ 8/10 in the Digital Twin, cancel ≤ 1 s; "commands above the safety limits refused in 10 of 10 trials" needs its own record [CHECK] → met in the Digital Twin subject to that record.
+- O-4: coordinated task 10/10 against the Gazebo pose, 30-min soak without crash → met in the Digital Twin (sim geometry with the arm on the rotation centre).
+- O-5: plate, SR-2 approval, physical VR-2 and 30-min run without connection loss → open at the time of the outline.
+- O-6: rebuild by a non-author, guides checked, test records → open.
+- Plan level: Plan B needs O-1, O-2, O-3, O-4 and O-6; at 23 Nov O-3 and O-4 are met in simulation, while O-1, O-2 and O-6 are partly met → Plan B in reach, A.1 depends on P3, A.2 on the plate, A.3 on P4 and SR-2. Final level [OPEN].
+- Comparison with the Spring 2026 team: they reached Plan C (their Objectives 1–3); their Objective 4 corresponds to O-2 … O-4 here.
+
+**Key facts with source**
+- Objective measures — src: docs/specification/Specification_V1.4.md §4@2f89cf1 [D]
+- Plan definitions — src: docs/specification/Specification_V1.4.md §12@2f89cf1 [D]
+- O-1 status — src: Draft §5.5 [D]
+- O-3 / O-4 sim results — src: results/2026-11-19/README.md@2f89cf1 [V]
+- Final plan level — src: [OPEN]
+
+**Figures and tables**
+- Table: objective, measure, result, status, evidence.
+- Figure: plan ladder C → B → A.1 → A.2 → A.3 with the level reached marked.
+
+**Covers**
+- O-1 … O-6, Plans A.1, A.2, A.3, B, C, M3 … M9
+
+**[OPEN] data still needed**
+- [OPEN] Final plan level and objective status after the last lab session — owner: Rico — by: 9 Dec
+
+**Writing notes**
+- 1.5 pages. Same numbers as 11.1 and the Executive Summary; write 11.1 first.
+
+# 12. Project Monitoring and Evaluation
+
+### 12.1 Planned vs. Actual Schedule
+**Purpose**
+- Compares the planned milestone dates with what actually happened and explains the deviations.
+
+**Must contain**
+- M1 signed specification: 23 Sep as planned (V1.3).
+- M3 (planned 23 Oct): partly met at 23 Nov; Kinova trial log and Test #3 RTF still to file (draft 5.5).
+- M4 (planned 6 Nov): Ridgeback migrated 9 Nov, router installed 17 Nov (delivered later than planned), Kinova on the robot network 19 Nov; physical FR-1 test open.
+- M5 (planned 6 Nov): plate drawing dated 5 Nov; extended safety guidelines not approved (draft 0.2, 13 Nov).
+- M6 (planned 20 Nov): coordination software complete in the Digital Twin on 19 Nov, merged into main on 23 Nov (PR #48).
+- M7 (27 Nov), M8 (8 Dec; ADR-008 plans step 10 for 4 Dec), M9 (10 / 17 Dec): actual dates [OPEN].
+- Activity on main by date (commits): 12 Sep 4, 24 Sep 11, 3–9 Nov 6, 10 Nov 18, 12–13 Nov 7, 17 Nov 5, 18 Nov 19, 19 Nov 6, 23 Nov 3 — shows the late concentration of the software work after the migration.
+- Cause analysis of the slips: dependency of the software on the migrated base and the router, holidays in week 44, plate dependency for M8 [CHECK with monitoring sheets].
+
+**Key facts with source**
+- Planned dates — src: docs/specification/Specification_V1.4.md §11.2@2f89cf1 [D]
+- Router delivered later than planned — src: docs/specification/Specification_V1.4.md "Additional notes"@2f89cf1 [D]
+- PR #48 merged 23 Nov — src: git log main `dc22886` [V]
+- Commits per day — src: git log main --format=%ad@2f89cf1 [V]
+- ADR-008 step 10 on 4 Dec — src: ADR-008 §Plan [D]
+- Actual M7–M9 dates — src: [OPEN]
+
+**Figures and tables**
+- Table: milestone, planned, actual, deviation [days], cause.
+- Figure: Gantt baseline vs actual (Appendix F).
+
+**Covers**
+- M1 … M9, D1, O-1 … O-6
+
+**[OPEN] data still needed**
+- [OPEN] Actual dates of M7, M8, M9 and the cause of every slip from the monitoring sheets — owner: Gielen — by: 9 Dec
+
+**Writing notes**
+- 1–1.5 pages. Commit counts are activity indicators, not effort; say so.
+
+### 12.2 Planned vs. Actual Workload
+**Purpose**
+- Compares planned and actual hours per member and per deliverable.
+
+**Must contain**
+- Planned: about 924 h in total (4 × 21 h per week from 23 Sep to 17 Dec); D5 planned at 197 h.
+- Actual hours per member per week from the monitoring sheets [OPEN].
+- Actual hours per deliverable (D3–D8) [OPEN].
+- Deviations and causes (e.g. migration and network work, plate, report) [OPEN].
+- Hours worked before the kick-off are tracked separately (V1.4 §7.3).
+- Effect on the cost estimate of 4.5 (labour = 924 h × hourly cost) [OPEN].
+
+**Key facts with source**
+- 924 h, 21 h per week — src: docs/specification/Specification_V1.4.md §7.3@2f89cf1 [D]
+- D5 197 h — src: CLAUDE.md §1@2f89cf1 [D]
+- Actual hours — src: [OPEN] (monitoring sheets)
+
+**Figures and tables**
+- Table: member, planned h, actual h, deviation.
+- Figure: cumulative planned vs actual hours per week.
+
+**Covers**
+- D1, O-6, R-12
+
+**[OPEN] data still needed**
+- [OPEN] Actual hours per member and per deliverable — owner: Gielen — by: 9 Dec
+
+**Writing notes**
+- 1 page. No invented hours; if a member did not record hours, say so.
+
+### 12.3 Risks that Occurred and Responses
+**Purpose**
+- Shows which risks occurred, how the team responded and what was not foreseen.
+
+**Must contain**
+- R-05 unstable Wi-Fi: occurred as jerky motion (power save) → systemd service at boot; one 0.75 s stall in T4.2.e → rerun on cable, heartbeat timeout to tune.
+- R-13 inaccurate inherited documentation: 13 errors in the guides, `eps_kinova.launch.py` started the real arm while documented as simulation, the connect script disabled the firewall → read-only review, packages removed (ADR-014).
+- R-09 bridge limits coordination: removed by the migration (9 Nov).
+- R-10 arm collides with the Ridgeback: not occurred; treated by SR-6 interlock, FR-6 path check and the transport posture.
+- R-11 onboard computer insufficient: partly — controller-manager overruns about once per second without RT priority (OI-22); go / no-go on 27 Nov.
+- R-07 computing power / R-17 VM corruption: simulation moved to a cloud host and the handover VM was never booted; headless launch lowered the load.
+- Not foreseen: the Kinova changed its IP by itself (19 Oct); a forgotten publisher drove the simulated base for six days in October; the Ridgeback clock stood at 2023 until 3 Nov; the Clearpath service start timed out with the arm (90 s); J4 outside the limits on 19 Nov.
+- R-15 plate delay and R-12 lack of time: outcome [OPEN].
+
+**Key facts with source**
+- Risk register 16 Nov — src: docs/specification/Specification_V1.4.md §9@2f89cf1 [D]
+- Power-save fix — src: docs/tests/2026-11-17_test4_ridgeback_ros2_summary.md@2f89cf1 [V]
+- Inherited script hazards — src: docs/2026-09-12_handover-recovery-log.md §3.1–§3.2@2f89cf1 [V]
+- Forgotten publisher, IP change — src: docs/SAFETY.md §6.2, §8@2f89cf1 [D]
+- Clock at 2023 until 3 Nov — src: ADR-008 "Risks" [D]
+- Start timeout with the arm — src: docs/2026-11-19_kinova_on_ridgeback_network.md step 5@2f89cf1 [V]
+- R-12 / R-15 outcome — src: [OPEN]
+
+**Figures and tables**
+- Table: risk ID, occurred (yes / no / partly), date, effect, response, residual risk.
+
+**Covers**
+- R-01 … R-19, NFR-3, SR-6, FR-6, D1
+
+**[OPEN] data still needed**
+- [OPEN] Final rating of R-12 (time) and R-15 (plate) and the response — owner: Gielen — by: 9 Dec
+
+**Writing notes**
+- 1.5 pages. Link each risk to the section where the fix is described.
+
+### 12.4 Changes since the Specification Document
+**Purpose**
+- Lists every change from the signed V1.3 (23 Sep) to the binding V1.4 (16 Nov, binding since 18 Nov) and the team interpretations decided afterwards.
+
+**Must contain**
+- Status: V1.4 is binding since 18 Nov 2026 by oral agreement of the supervisors (every change discussed beforehand and recorded in the minutes); it is not re-signed. V1.3 (signed 23 Sep 2026) was the signed baseline.
+- Scope: physical work, manufacture and fitting of the plate included as confirmed at the kick-off; structure aligned with the intermediate report; cost estimate added (V1.4 document history, §7.4).
+- Milestones: final review moved from M3 (V1.3) to M9; M8 on 8 Dec; plate fitted in week 48 (V1.4 §11.2, README item 7).
+- FR-4: V1.3 had a base tolerance of 10 cm / 5°; V1.4 has none — the base reports its measured stop pose and acceptance is only at the end effector (VR-2); 10 cm / 5° stays the controller's internal stop criterion.
+- Task frame: origin below the front tip (V1.3 and the code until 18 Nov) → origin on the floor below the rotation centre at the start pose (V1.4 §5, ADR-013, `front_tip_offset_m` removed).
+- SR-3: limit for the tip of the fully extended arm during rotation (≤ 0.1 m/s) added; team interpretation of 18 Nov: translation and rotation limits apply separately.
+- VR-2: tool axis ≤ 5° in its angle to the XY plane and to the YZ plane of the task frame; team interpretation of 18 Nov: tilt from FK, heading from the phone-app base heading + FK, no two-plane computation in software.
+- FR-1 / compute location: the Ridgeback onboard computer controls both robots; the workstation only sends targets and shows RViz.
+- SR-5 trigger: loss of the link onboard computer ↔ Kinova or ↔ workstation, or software failure.
+- NFR-3 router network; owners DR-2 → Lartey and MR-6 → Gielen; Plan A split into A.1–A.3 [CHECK against V1.3].
+- The complete V1.3 → V1.4 diff needs the V1.3 text from the Drive [OPEN].
+
+**Key facts with source**
+- Binding status and oral agreement — src: docs/specification/README.md@2f89cf1 [D]
+- Document history 1.3 → 1.4 — src: docs/specification/Specification_V1.4.md "Document history"@2f89cf1 [D]
+- Software-relevant changes 1–10 — src: docs/specification/README.md "What V1.4 changes for the software"@2f89cf1 [D]
+- Final review M3 → M9 — src: docs/specification/Specification_V1.4.md §11.2@2f89cf1 [D]
+- Front tip → rotation centre — src: ADR-013 "Context" [D]
+- Full V1.3 text — src: [OPEN] (Drive)
+
+**Figures and tables**
+- Table: item, V1.3, V1.4, reason, decided when / by, effect on the code.
+
+**Covers**
+- FR-1, FR-4, SR-3, SR-5, VR-2, NFR-3, DR-2, MR-6, M3, M8, M9, D1
+
+**[OPEN] data still needed**
+- [OPEN] Line-by-line comparison V1.3 vs V1.4 from the Drive copies (to confirm or complete the list) — owner: Lartey — by: 5 Dec
+
+**Writing notes**
+- 1.5 pages. Keep spec changes and team interpretations in separate table blocks. This answers the "[Check: V1.4 signed?]" note of chapter 2.
+
+### 12.5 Team Organisation and Knowledge Transfer
+**Purpose**
+- Evaluates how the team organised itself and how knowledge was passed within the team and to the next team.
+
+**Must contain**
+- Ownership model: each member owns one technical area and a set of requirements; two members share PM (Gielen, Rico) and two share the coordination software and the Digital Twin (Lartey, Hof) (V1.4 §1).
+- Knowledge in the repository: `CLAUDE.md` (compact project context, updated with every decision), ADRs, decision log of 19 Nov, dated records with commands actually run, package READMEs.
+- Review practice: interface changes reviewed by all owners; per-owner review checklists in the D5/D6 PR; only reviewed PRs reach `main`.
+- Knowledge from the previous team: handover documents (with errors, chapter 5) and answers from Nathan Zandman (Saxion).
+- Use of AI assistants (Claude subscriptions in the cost estimate) for code and documents, and the rules the repository sets for them (no invented ROS names, never move hardware) [CHECK wording with the team].
+- Internal knowledge transfer: who can deploy to the robot, who can run the Digital Twin (e.g. Melanie's account on the VM, `clearpath_setup --generate`) [OPEN].
+- What worked and what did not (team reflection) [OPEN].
+
+**Key facts with source**
+- Ownership — src: docs/specification/Specification_V1.4.md §1@2f89cf1 [D]
+- Review checklists per owner — src: docs/goals/2026-11-19_pr_work_branch_to_main.md@2f89cf1 [D]
+- AI subscriptions in the cost estimate — src: docs/specification/Specification_V1.4.md §7.4@2f89cf1 [D]
+- Rebuild of the sim setup for a second user — src: packages/centaurus_bringup/README.md@2f89cf1 [D]
+- Team reflection — src: [OPEN]
+
+**Figures and tables**
+- Table: knowledge item, where it is recorded, who knows it, backup person.
+
+**Covers**
+- O-6, DR-2, NFR-1, D1, D8
+
+**[OPEN] data still needed**
+- [OPEN] Team reflection on organisation and knowledge transfer (one paragraph per member) — owner: Gielen — by: 8 Dec
+
+**Writing notes**
+- 1 page. Factual, no praise.
+
+# 13. Discussion
+
+### 13.1 Technical Achievements and Limitations
+**Purpose**
+- Weighs what the technical work achieved against its limits, honestly and with evidence.
+
+**Must contain**
+- Achievements: Ridgeback on ROS 2 Jazzy without the bridge; router network with measured latencies; Kinova driver on the onboard computer (Route B); coordination software with refusal-based safety, latching watchdog, SR-6 interlock and FR-6 path check; Digital Twin from one launch file, headless; 412 automated tests; VR-2 10/10 and 30-min soak in the Digital Twin.
+- Safety improvements over the inherited state: removal of the script that disabled the firewall, of the launch file that started the real arm, of the mirror that commanded sim and real arm at once, and of the relay that bypassed `twist_mux` (ADR-014).
+- Limitations: no physical VR-2 result at the time of the outline; sim geometry differs from the real mount; odometry-based base positioning (no external reference behind `PoseSource`); collision model without the plate; MoveIt not yet on the robot; no RT priority for the arm controller manager; L3 not automated.
+- Design choices and their price: sequential control (FR-7) instead of whole-body control — simple and safe but slow; refusal instead of clipping — safer, but more refused tasks; one-point trajectories with own 8 s timing.
+- Sim-to-real gap: sysid in the sim only; real values open (P2).
+
+**Key facts with source**
+- Results — src: results/2026-11-19/README.md@2f89cf1 [V]
+- Retired hazards — src: ADR-014 §3; docs/2026-09-12_handover-recovery-log.md §3@2f89cf1 [V]
+- Overruns without RT priority — src: docs/2026-11-19_kinova_on_ridgeback_network.md finding 1@2f89cf1 [V]
+- Physical results — src: [OPEN]
+
+**Figures and tables**
+- Table: achievement / limitation, evidence, consequence for the next team.
+
+**Covers**
+- O-2 … O-5, FR-1 … FR-8, SR-3 … SR-6, VR-2, NFR-2
+
+**[OPEN] data still needed**
+- [OPEN] Physical results and their comparison with the Digital Twin (sim-to-real gap) — owner: Lartey — by: 9 Dec
+
+**Writing notes**
+- 1.5–2 pages. Each claim cites a section of chapters 6–9; no new facts here.
+
+### 13.2 Lessons Learned
+**Purpose**
+- Records what the team would do again and what differently, for the next team.
+
+**Must contain**
+- Verify inherited material before using it: the handover described a real-arm launch as simulation, and printed commands that fail when copied (5.1).
+- Record names on the system before coding (`ros2 topic list`, sim checks of 12 Nov); empty names refuse the start instead of guessing.
+- Small hardware details decide behaviour: the 0.1 s wheel-controller timeout (→ ≥ 20 Hz), Wi-Fi power save (→ jerky motion), a 90 s service start timeout with the arm.
+- Long runs find bugs that short tests miss: the first 30-min soak failed after 7.4 min (half-turn IK solution, late ArmStatus).
+- Simulation geometry must follow the real mount; mechanical values (Assem39) are on the critical path of the software.
+- A versioned repository with CI and decision records made it possible to continue across sessions and people; the VM image did not show what changed.
+- Process lessons (meetings, planning, communication with the workshop and the lab) [OPEN].
+
+**Key facts with source**
+- Inherited documentation errors — src: Draft §5.1 [D]
+- 0.1 s reference timeout, power save — src: docs/tests/2026-11-17_test4_ridgeback_ros2_summary.md@2f89cf1 [V]
+- Soak failure and fixes — src: docs/DECISIONS_2026-11-19.md D-30, D-31@2f89cf1 [V]
+- Process lessons — src: [OPEN]
+
+**Figures and tables**
+- Table: lesson, what happened, what we would do next time.
+
+**Covers**
+- O-6, DR-3, VR-1, NFR-2
+
+**[OPEN] data still needed**
+- [OPEN] Process and teamwork lessons from each member — owner: Rico — by: 8 Dec
+
+**Writing notes**
+- 1 page. Concrete lessons with the event that caused them; no generic statements.
+
+# 14. Conclusion and Future Work
+
+### 14.1 Conclusion
+**Purpose**
+- Answers the problem statement of 2.1 in a few paragraphs.
+
+**Must contain**
+- Restate the problem (two separate robots → one coordinated mobile manipulator, safely, first in the Digital Twin, then mounted).
+- What was achieved per objective, with the plan level reached (from 11.2).
+- The key numbers: VR-2 10/10 in the Digital Twin (max 1.5 cm), cancel ≤ 0.24 s, 30.3-min soak; physical results [OPEN].
+- What the next team receives (repository, guides, Docker image, register of open items).
+- One sentence on the main remaining gap (physical validation / SR-2 / geometry, depending on the final state).
+
+**Key facts with source**
+- Problem statement — src: Draft §2.1 [D]
+- Digital Twin numbers — src: results/2026-11-19/README.md@2f89cf1 [V]
+- Plan level and physical numbers — src: [OPEN]
+
+**Figures and tables**
+- None (text only).
+
+**Covers**
+- O-1 … O-6, N1 … N7, Plans A/B/C
+
+**[OPEN] data still needed**
+- [OPEN] Final statement once the physical results exist — owner: Lartey — by: 9 Dec
+
+**Writing notes**
+- 0.5–1 page. No new facts; same numbers as the Executive Summary.
+
+### 14.2 Recommendations for the Next Team
+**Purpose**
+- Gives concrete, prioritised next steps from the register of open items and the backlog.
+
+**Must contain**
+- Finish what blocks Plan A if not done: SR-2 approval, Assem39 geometry, MoveIt on the onboard computer (or numeric IK), ADR-012 on R100-0135, physical VR-2 with external measurement.
+- Position accuracy: add an external reference or localisation behind the `PoseSource` seam if the physical VR-2 error is too large (sim-to-real gap, CLAUDE.md §6).
+- Navigation: replace `CmdVelBackend` by a Nav2 action client through the `MotionBackend` seam (`Nav2Backend` placeholder) — only after re-scoping, Nav2 was excluded in V1.4.
+- Safety extension: decide and possibly merge the LiDAR proximity guard (branch `sd5.3-lidar-proximity-guard`, ADR-010) under SR-2.
+- Real-time: give the arm controller manager real-time priority and re-measure overruns (OI-22); consider a dedicated computer only if the onboard computer is insufficient (purchase was excluded in V1.4).
+- Collision model: add plate and missing link geometry (D-19, CLAUDE.md §8).
+- Tooling: self-hosted L3 nightly runner, CD image on version tags; report the `{-2*pi}` URDF issue upstream.
+- Hardware: gripper pin (OI-14), R100-0136 boot fault (OI-15), fixed Wi-Fi channel 36–48.
+- Research extension F2 (sample candidate base poses on a ring, minimise a cost) and later whole-body control (3.5).
+
+**Key facts with source**
+- Register of open items — src: Draft §5.5 [D]
+- Backlog and open inputs — src: docs/DECISIONS_2026-11-19.md "Open: needs input"@2f89cf1; CLAUDE.md §8@2f89cf1 [D]
+- Seams PoseSource / MotionBackend — src: packages/centaurus_base/centaurus_base/pose_source.py, motion_backend.py@2f89cf1 [C]
+- Extension F2 not committed scope — src: CLAUDE.md §5@2f89cf1 [D]
+- Priorities agreed by the team — src: [OPEN]
+
+**Figures and tables**
+- Table: recommendation, why (evidence), effort estimate, priority.
+
+**Covers**
+- DR-3, O-6, OI-07, OI-14, OI-15, OI-18, OI-19, OI-22, FR-6
+
+**[OPEN] data still needed**
+- [OPEN] Team agreement on the priority order of the recommendations — owner: Rico — by: 8 Dec
+
+**Writing notes**
+- 1.5 pages. Every recommendation names its evidence; nothing that contradicts V1.4 exclusions without saying so.
+
+### 14.3 Project Vision
+**Purpose**
+- Places the result in the longer ECOSYSPRO / Industry 5.0 perspective for the supervisors and future teams.
+
+**Must contain**
+- The long-term goal: a mobile manipulator that brings manipulation to where it is needed on the shop floor, working safely next to people (draft 1.1).
+- Where this semester leaves the project on that path (plan level, what is reusable).
+- Next stages beyond the next team: navigation, perception (object detection, proximity-based speed reduction — side development of this team, V1.4 additional notes), grasping with a working gripper, collaborative modes of ISO/TS 15066.
+- Conditions: certification is not a project goal; every new capability needs its own safety extension (SR-2 pattern).
+- Supervisors' view of the vision [OPEN].
+
+**Key facts with source**
+- Industry 5.0 / ECOSYSPRO context — src: Draft §1.1 [D]
+- Side developments odometry and object detection — src: docs/specification/Specification_V1.4.md "Additional notes"@2f89cf1 [D]
+- Collaborative modes — src: Draft §3.8 [D]
+- Supervisors' vision — src: [OPEN]
+
+**Figures and tables**
+- Figure: roadmap from BOB (2025) → CENTAURUS Spring 2026 → this team → next stages.
+
+**Covers**
+- N7, O-6, ECOSYSPRO
+
+**[OPEN] data still needed**
+- [OPEN] Short input from the supervisors on the intended next stage — owner: Lartey — by: 5 Dec
+
+**Writing notes**
+- 0.5–1 page. Keep it short; no promises beyond the evidence.
+
+# Appendices
+
+### Appendix A – Signed Specification Document V1.3 (front page and signatures)
+**Purpose**
+- Proves the signed baseline (M1) and documents the status of V1.4.
+
+**Must contain**
+- Front page and signature page of V1.3 (signed 23 Sep 2026) as scans.
+- A note that V1.4 (16 Nov 2026) is binding since 18 Nov 2026 by oral agreement of the supervisors, not re-signed, and where the full V1.4 is (repository `docs/specification/Specification_V1.4.md`).
+- Consider adding the V1.4 title page with that note, or renaming the appendix to "Specification Documents V1.3 and V1.4" [CHECK with Rico].
+
+**Key facts with source**
+- V1.3 signed 23 Sep 2026 — src: docs/specification/README.md@2f89cf1 [D]
+- V1.4 binding since 18 Nov, not re-signed — src: docs/specification/README.md@2f89cf1 [D]
+- V1.3 scan — src: [OPEN] (Drive)
+
+### Appendix B – Detailed SMART Objectives
+**Purpose**
+- Gives the full SMART description of O-1 … O-6 referenced in 2.2.
+
+**Must contain**
+- One table per objective: specific, measurable, achievable, relevant, time-bound — from the intermediate report §2.1 Table 5.
+- The measures as in V1.4 §4 (identical wording to 2.2).
+
+**Key facts with source**
+- SMART table location — src: docs/specification/Specification_V1.4.md §4 (refers to intermediate report §2.1, Table 5)@2f89cf1 [D]
+- Measures and targets — src: docs/specification/Specification_V1.4.md §4@2f89cf1 [D]
+
+### Appendix C – Complete Requirements Tables
+**Purpose**
+- Lists all 28 requirements with priority, owner, verification method and objective.
+
+**Must contain**
+- Tables of V1.4 §5.1–§5.4 (FR, MR, SR, NFR/VR/DR) copied without changes.
+- The footnote of SR-3 (limits may be adjusted by the extended guidelines, SR-2) and the task-frame definition of §5.
+
+**Key facts with source**
+- Requirement tables — src: docs/specification/Specification_V1.4.md §5@2f89cf1 [D]
+- 28 requirements, 26 Must — src: Draft §2.7 checked against V1.4 §5 [D]
+
+### Appendix D – Work Breakdown Structure
+**Purpose**
+- Shows the full WBS down to task level.
+
+**Must contain**
+- WBS diagram and table from the intermediate report (Table 7), updated with the changes listed in 4.1.
+- SD5.1 … SD5.6 and the sub-tasks named in records (SD4.2, D4.4, T4.2.e, T8.4.d).
+
+**Key facts with source**
+- WBS reference — src: docs/specification/Specification_V1.4.md §11.1 (intermediate report Table 7)@2f89cf1 [D]
+- D5 sub-deliverables — src: CLAUDE.md §1@2f89cf1 [D]
+- Updated WBS file — src: [OPEN] (Drive)
+
+### Appendix E – Tasks, Resources and Workload Table
+**Purpose**
+- Gives tasks with owner, resources and planned / actual hours.
+
+**Must contain**
+- Task list with owner, resources (robot, lab, workshop, cloud VM), planned hours, actual hours.
+- Totals per member against the 924 h plan.
+
+**Key facts with source**
+- 924 h plan — src: docs/specification/Specification_V1.4.md §7.3@2f89cf1 [D]
+- Task and hours table — src: [OPEN] (planning sheet, Drive)
+
+### Appendix F – Gantt Chart (baseline and actual)
+**Purpose**
+- Shows the baseline and the actual schedule side by side.
+
+**Must contain**
+- Baseline Gantt from the intermediate report and the actual Gantt at 10 Dec.
+- Milestones M1 … M9 and the critical path marked.
+
+**Key facts with source**
+- Milestone dates — src: docs/specification/Specification_V1.4.md §11.2@2f89cf1 [D]
+- Gantt exports — src: [OPEN] (Drive)
+
+### Appendix G – Risk Analysis Tables
+**Purpose**
+- Gives the full 5M risk table with measures.
+
+**Must contain**
+- R-01 … R-19 with S, P, D, score, level, owner (V1.4 §9) and the preventive and corrective actions, early-warning indicators and expected rating after the measures (risk and impact management table).
+- The reviews held (dates) and the final ratings.
+
+**Key facts with source**
+- Ratings of 16 Nov — src: docs/specification/Specification_V1.4.md §9@2f89cf1 [D]
+- Measures table — src: [OPEN] (Drive)
+
+### Appendix H – Budget Estimate
+**Purpose**
+- Gives the cost estimate and its basis.
+
+**Must contain**
+- The V1.4 §7.4 table (total €33,835) with the basis of the hourly costs (€71 per productive hour, intermediate report Tables 15–16).
+- Actual costs next to the estimate where known (router, plate, cloud server, subscriptions).
+
+**Key facts with source**
+- Cost table — src: docs/specification/Specification_V1.4.md §7.4@2f89cf1 [D]
+- Actual costs — src: [OPEN]
+
+### Appendix I – Weekly Monitoring Sheets (RAG)
+**Purpose**
+- Documents the weekly monitoring.
+
+**Must contain**
+- One sheet per week (status red / amber / green per deliverable, issues, actions).
+- Short legend of the RAG criteria.
+
+**Key facts with source**
+- Monitoring documents are part of D1 — src: docs/specification/Specification_V1.4.md §9, §11.1@2f89cf1 [D]
+- Sheets — src: [OPEN] (Drive)
+
+### Appendix J – Operation & Safety Guidelines (extended)
+**Purpose**
+- Contains the full extended safety guidelines (SR-2) with their approval page.
+
+**Must contain**
+- `docs/SAFETY.md` in its approved version (currently 0.2-draft of 13 Nov, not approved) with section 0 signed.
+- Reference to V0.1 of the Spring 2026 team, which stays binding, and to the Drive procedures (Ridgeback Drive Test Procedure, Kinova setup & test v5).
+- The ADR-008 safety review checklist and its answers.
+
+**Key facts with source**
+- Guidelines text — src: docs/SAFETY.md@2f89cf1 [D]
+- Safety review checklist — src: ADR-008 [D]
+- Approved version — src: [OPEN]
+
+### Appendix K – Setup Guide
+**Purpose**
+- Contains the updated setup guide (DR-1, NFR-1).
+
+**Must contain**
+- Rebuild of the development environment from the repository (`centaurus.repos`, `setup.sh`, colcon build), the Digital Twin start, and the onboard-computer deployment.
+- The list of corrected errors of the inherited VM setup guide (draft 5.1).
+
+**Key facts with source**
+- Rebuild steps — src: README.md "Rebuilding the environment"@2f89cf1 [D]
+- Deployment steps — src: docs/2026-11-24_lab_software_on_robot.md@2f89cf1 [D]
+- Final guide — src: [OPEN]
+
+### Appendix L – Operator Guide
+**Purpose**
+- Contains the operator guide: start-up, running a task, shutdown, recovery (DR-1).
+
+**Must contain**
+- Start-up and shutdown of both robots and of the software, sending a target, reading TaskStatus, cancel and reset.
+- Recovery after a stop or failure, linked to the session procedure of `docs/SAFETY.md` §6.
+
+**Key facts with source**
+- Session procedure — src: docs/SAFETY.md §6@2f89cf1 [D]
+- Launch commands — src: packages/centaurus_bringup/README.md@2f89cf1 [D]
+- Final guide — src: [OPEN]
+
+### Appendix M – Test & Verification Report
+**Purpose**
+- Contains the updated Test & Verification Report (10.3).
+
+**Must contain**
+- Test #4 report V1.1 (PDF) and summary; Kinova tests; Digital Twin scenario summaries (`results/2026-11-19/*/*.md`); hardware phase records P0–P4.
+- The verification matrix of 11.1 as its index.
+
+**Key facts with source**
+- Test #4 report — src: docs/tests/2026-11-17_test4_ridgeback_ros2_verification.pdf@2f89cf1 [V]
+- Scenario summaries — src: results/2026-11-19/@2f89cf1 [V]
+- Hardware records — src: [OPEN]
+
+### Appendix N – Software Interface Specification
+**Purpose**
+- Gives the complete interface specification of the coordination software.
+
+**Must contain**
+- `docs/SD5.1_architecture.md` (nodes, topics, actions, services, QoS, interface fields, state machine, parameters, test doubles), updated to the final code.
+- The `centaurus_interfaces` definitions (.action, .msg, .srv) and the verified robot-side names for sim and real (`sim.yaml`, `real.yaml`, `docs/Ridgeback_R100-0135_ROS2_Interface.md`).
+
+**Key facts with source**
+- Architecture document — src: docs/SD5.1_architecture.md@2f89cf1 [D]
+- Interface definitions — src: packages/centaurus_interfaces/@2f89cf1 [C]
+- Robot interfaces — src: docs/Ridgeback_R100-0135_ROS2_Interface.md@2f89cf1 [V]
+
+### Appendix O – Mounting Plate Drawings and Calculations
+**Purpose**
+- Contains the plate drawings, the 3D model reference and all calculations (MR-1 … MR-5).
+
+**Must contain**
+- Manufacturing drawing (A2, 1:1, mm) and the STEP reference; the assembly view with the arm position.
+- Strength, tipping and modal calculations with load cases and safety factors.
+
+**Key facts with source**
+- Drawing and STEP — src: docs/hardware/2026-11-05_mounting_plate.pdf, docs/hardware/2026-11-05_mounting_plate.step@2f89cf1 [D]
+- Assembly Assem39 — src: Drive `03_CAD` (not in Git) [D]
+- Calculations — src: [OPEN]
+
+### Appendix P – Handover Package and Backlog
+**Purpose**
+- Lists everything handed over to the LGP and the backlog (DR-3).
+
+**Must contain**
+- Handover list: repository (with ADRs, records, results), guides, Docker image, CAD and calculations, electrical and computing concept, access inventory location (no credentials), changes made on R100-0135 with undo steps.
+- Backlog table from 10.4 and the register of open items OI-01 … OI-22 (+ new items).
+- The handover recovery log (12 Sep) and the environment inventory (5 Nov) as the inherited-state records (moved here from the "Appendix G" reference in 5.1).
+
+**Key facts with source**
+- DR-3 content — src: docs/specification/Specification_V1.4.md §5.4@2f89cf1 [D]
+- Robot changes and undo steps — src: docs/2026-11-19_kinova_on_ridgeback_network.md "Changes on R100-0135"@2f89cf1 [V]
+- Inherited-state records — src: docs/2026-09-12_handover-recovery-log.md, docs/2026-11-05_inventory.md@2f89cf1 [D]
+- Final handover list — src: [OPEN]
+
+## Open items by owner
+
+Every [OPEN] item of the outline, grouped by owner (section in brackets). Dates are proposals against the
+milestones (M7 27 Nov, M8 8 Dec, report 10 Dec).
+
+### Lartey
+22 items.
+- [OPEN] (Executive Summary) Status of the NFR-1 rebuild by a non-author on two computers — owner: Lartey — by: 10 Dec
+- [OPEN] (Review 5) Test #3 cloud baseline: RTF per run and criteria into `results/test3/` — owner: Lartey — by: 1 Dec
+- [OPEN] (6.4) Handover Docker image of the development environment built and tested — owner: Lartey — by: 8 Dec
+- [OPEN] (6.4) `Dockerfile.kinova` rebuilt once after the 19 Nov change (D-21) — owner: Lartey — by: 5 Dec
+- [OPEN] (7.1) CI run status and link for the commit that is handed over (release tag) — owner: Lartey — by: 8 Dec
+- [OPEN] (7.2) Lab-floor targets for test_task on the real robot (the sim targets fit the warehouse world) — owner: Lartey — by: 1 Dec
+- [OPEN] (7.3) `base.cmd_frame_id` verified on the robot and filled in `real.yaml` — owner: Lartey — by: 27 Nov
+- [OPEN] (7.3) Sysid S1/S2/S4 on the lifted R100-0135 and the SD5.3 odometry decision record — owner: Lartey — by: 1 Dec
+- [OPEN] (7.4) Decision MoveIt on the onboard computer (enable, measure CPU) or numeric IK on the real robot; fill the MoveIt names in `real.yaml` — owner: Lartey — by: 27 Nov
+- [OPEN] (8.1) Digital Twin rerun with the real mount offset once known (VR-1: same settings as on the hardware) — owner: Lartey — by: 1 Dec
+- [OPEN] (8.3) L3 rerun of test_task, test_cancel, test_soak on the release commit (the 19 Nov runs predate PR #49 and #50) — owner: Lartey — by: 5 Dec
+- [OPEN] (9.5) P1 results (arm through arm_interface, 10 trials) — owner: Lartey — by: 27 Nov
+- [OPEN] (9.5) P2 results (base on blocks, sysid and goals) — owner: Lartey — by: 1 Dec
+- [OPEN] (10.2) NFR-1 rebuild by a non-author on two different computers, with record — owner: Lartey — by: 8 Dec
+- [OPEN] (10.2) Repository transfer / access for the LGP and the next team decided — owner: Lartey — by: 10 Dec
+- [OPEN] (10.2) Fix README "Known limitations" (ESP32) and remove or document `centaurus_tests/mocks/` — owner: Lartey — by: 5 Dec
+- [OPEN] (10.4) Effort estimate per backlog item — owner: Lartey — by: 8 Dec
+- [OPEN] (12.4) Line-by-line comparison V1.3 vs V1.4 from the Drive copies (to confirm or complete the list) — owner: Lartey — by: 5 Dec
+- [OPEN] (13.1) Physical results and their comparison with the Digital Twin (sim-to-real gap) — owner: Lartey — by: 9 Dec
+- [OPEN] (14.1) Final statement once the physical results exist — owner: Lartey — by: 9 Dec
+- [OPEN] (14.3) Short input from the supervisors on the intended next stage — owner: Lartey — by: 5 Dec
+- [OPEN] (Appendix P) Final handover list (repository, guides, image, CAD, concept, robot changes) — owner: Lartey — by: 10 Dec
+
+### Hof
+20 items.
+- [OPEN] (Review 5) T4.2.e rerun with the laptop on a cable (lab session of 24 Nov) — owner: Hof — by: 27 Nov
+- [OPEN] (6.1) Date, participants and written approval of the migration decision and of the migration plan with full backup (O-2 measure) — owner: Hof — by: 1 Dec
+- [OPEN] (6.1) Decision record (ADR) for bridge vs migration — owner: Hof — by: 5 Dec
+- [OPEN] (6.2) Migration procedure actually run on 9 Nov (steps, packages, time taken, problems) — owner: Hof — by: 1 Dec
+- [OPEN] (6.2) Whether a backup of the ROS 1 disk exists and where (OI-19) — owner: Hof — by: 1 Dec
+- [OPEN] (6.2) Disable the release-upgrade prompt on R100-0135 and record it — owner: Hof — by: 1 Dec
+- [OPEN] (6.3) T4.2.e record into the repository and the rerun result with the laptop on a cable; final operator-heartbeat timeout — owner: Hof — by: 27 Nov
+- [OPEN] (6.3) SD4.2 network design document into the repository or appendix; confirm its date (6 Nov in SAFETY.md, 17 Nov in ADR-008) — owner: Hof — by: 1 Dec
+- [OPEN] (6.3) Fixed Wi-Fi channel, WAN confirmation with the tutors, router admin password changed — owner: Hof — by: 1 Dec
+- [OPEN] (6.5) FR-1 on the physical robots: test_parallel --target real, 5 trials, record with commit hash — owner: Hof — by: 1 Dec
+- [OPEN] (6.5) RViz screenshot showing both robots from the workstation — owner: Hof — by: 1 Dec
+- [OPEN] (7.3) ADR-012 applied on R100-0135 (own twist_mux input, hard limit) with a record — owner: Hof — by: 27 Nov
+- [OPEN] (7.4) Kortex Web App speed limit set and recorded (S2, OPEN-5) — owner: Hof — by: 27 Nov
+- [OPEN] (7.5) test_cancel --target real, 10 trials with the platform lifted — owner: Hof — by: 1 Dec
+- [OPEN] (7.6) S8b connection-loss cases on the lifted platform, ≥ 10 trials each, time to zero wheel speed — owner: Hof — by: 1 Dec
+- [OPEN] (7.6) Lowered ω_max (S9) once the arm position is known, in `common.yaml` and the hard limit — owner: Hof — by: 1 Dec
+- [OPEN] (7.7) P0 record: nodes running on R100-0135 with `target:=real`, statuses seen from the laptop, commit hash — owner: Hof — by: 27 Nov
+- [OPEN] (9.3) Onboard computer load with our nodes and with MoveIt running — owner: Hof — by: 27 Nov
+- [OPEN] (9.3) Decision on the router location (on the robot or in the lab) — owner: Hof — by: 1 Dec
+- [OPEN] (9.5) Go / no-go decision of 27 Nov recorded in ADR-008 — owner: Hof — by: 27 Nov
+
+### Gielen
+26 items.
+- [OPEN] (Review 1) Names of the French teacher and of the PhD candidates / lab researchers for the Acknowledgements — owner: Gielen — by: 5 Dec
+- [OPEN] (4.1) Final WBS with hours per package (export of the planning sheet) — owner: Gielen — by: 5 Dec
+- [OPEN] (4.2) RACI matrix per deliverable — owner: Gielen — by: 5 Dec
+- [OPEN] (4.2) Planned hours per member and per deliverable (planning sheet) — owner: Gielen — by: 5 Dec
+- [OPEN] (4.3) Baseline Gantt export and the tool used (MS Project / GanttProject / sheet) — owner: Gielen — by: 5 Dec
+- [OPEN] (4.4) Preventive and corrective actions and expected rating after measures for R-01 … R-19 — owner: Gielen — by: 5 Dec
+- [OPEN] (4.4) Updated rating of R-05, R-09, R-11 after the router, the migration and the compute decision — owner: Gielen — by: 5 Dec
+- [OPEN] (4.5) Actual costs (router invoice, plate internal cost, cloud server months, subscriptions) — owner: Gielen — by: 5 Dec
+- [OPEN] (7.2) Arm base x, y on the plate and the Ridgeback top height from Assem39 into `real.yaml` — owner: Gielen — by: 27 Nov
+- [OPEN] (7.4) Collision shapes of the plate and the parts on it from the plate values — owner: Gielen — by: 1 Dec
+- [OPEN] (8.1) Assem39 STEP export into `docs/hardware/` and the confirmed mount x, y, yaw and top height — owner: Gielen — by: 27 Nov
+- [OPEN] (9.1) Plate concepts considered and selection rationale — owner: Gielen — by: 1 Dec
+- [OPEN] (9.1) MR-2 strength calculation with safety factor ≥ 2 for every part and bolt — owner: Gielen — by: 1 Dec
+- [OPEN] (9.1) MR-3 tipping analysis (arm extended, platform braking) and approval (ADR-008 S10) — owner: Gielen — by: 1 Dec
+- [OPEN] (9.1) MR-5 modal analysis redone with fixed supports and 8.2 kg (OI-18) — owner: Gielen — by: 1 Dec
+- [OPEN] (9.1) Plate material and bolt torque values (MR-4) — owner: Gielen — by: 27 Nov
+- [OPEN] (9.2) Written workshop capacity confirmation and M5 release date — owner: Gielen — by: 27 Nov
+- [OPEN] (9.2) Fitting record with photos, torques and measured mount position — owner: Gielen — by: 1 Dec
+- [OPEN] (9.3) Measurement of the platform battery supply for the arm and the power wiring design — owner: Gielen — by: 1 Dec
+- [OPEN] (9.3) Cable routing design on the plate (MR-6) — owner: Gielen — by: 1 Dec
+- [OPEN] (11.1) Mechanical rows MR-1 … MR-6 with analysis / inspection records — owner: Gielen — by: 8 Dec
+- [OPEN] (12.1) Actual dates of M7, M8, M9 and the cause of every slip from the monitoring sheets — owner: Gielen — by: 9 Dec
+- [OPEN] (12.2) Actual hours per member and per deliverable — owner: Gielen — by: 9 Dec
+- [OPEN] (12.3) Final rating of R-12 (time) and R-15 (plate) and the response — owner: Gielen — by: 9 Dec
+- [OPEN] (12.5) Team reflection on organisation and knowledge transfer (one paragraph per member) — owner: Gielen — by: 8 Dec
+- [OPEN] (Appendix I) Weekly monitoring sheets (RAG) exported for the appendix — owner: Gielen — by: 8 Dec
+
+### Rico
+24 items.
+- [OPEN] (Executive Summary) Final plan level reached (B, A.1, A.2 or A.3) and the physical VR-2 numbers — owner: Rico — by: 8 Dec (M8)
+- [OPEN] (Glossary) Final pass over chapters 6–14 once written to add new terms — owner: Rico — by: 9 Dec
+- [OPEN] (Review 3) Bibliography entries for Kinova Gen3 User Guide, Clearpath Ridgeback manual, ISO 10218-1/-2, ISO/TS 15066, Kritzinger et al., ROS 2 / MoveIt documentation — owner: Rico — by: 8 Dec
+- [OPEN] (4.6) List of supervisor meetings with dates and decisions (from the minutes) — owner: Rico — by: 5 Dec
+- [OPEN] (Review 5) Kinova Test #1 re-test, 10 trials logged (VM or onboard computer) — owner: Rico — by: 27 Nov (ADR-008 step 7)
+- [OPEN] (Review 5) Final M3 status and date — owner: Rico — by: 1 Dec
+- [OPEN] (7.6) Evidence for "commands above the safety limits refused in 10 of 10 trials" (O-3 / M6 measure) as a test record — owner: Rico — by: 1 Dec
+- [OPEN] (8.2) Written test procedures for test_task, test_cancel, test_soak, test_parallel (one page each, same as for the hardware runs) — owner: Rico — by: 1 Dec
+- [OPEN] (8.3) M7 accepted by the supervisors (date, minutes) — owner: Rico — by: 27 Nov
+- [OPEN] (9.4) Close OPEN-1 (Z3 and first mounted motion), OPEN-3 (stop concept), OPEN-4 (Kinova e-stop test), OPEN-6 (session record form) — owner: Rico — by: 27 Nov
+- [OPEN] (9.4) Close OPEN-2 (rotation limit for M3/M4) — owner: Rico — by: 27 Nov
+- [OPEN] (9.4) Section 0 signed by both technical supervisors and the safety owner (SR-2) before the first M3 session — owner: Rico — by: 27 Nov
+- [OPEN] (9.4) Review and accept the draft Kinova start-up §6.4 — owner: Rico — by: 27 Nov
+- [OPEN] (9.5) P4 results (mounted task 10 trials, external measurement, 30-min soak) — owner: Rico — by: 8 Dec
+- [OPEN] (9.5) Floor-mark method and measurement uncertainty compared with the 10 cm sphere — owner: Rico — by: 1 Dec
+- [OPEN] (10.1) Updated setup guide and operator guide written — owner: Rico — by: 5 Dec
+- [OPEN] (10.1) Both guides checked by a non-author, findings recorded — owner: Rico — by: 8 Dec
+- [OPEN] (10.3) Updated Test & Verification Report covering Tests #1–#4, scenarios and P0–P4 — owner: Rico — by: 8 Dec
+- [OPEN] (10.4) Decision on the LiDAR proximity guard branch (safety extension under SR-2 or recommendation) — owner: Rico — by: 5 Dec
+- [OPEN] (11.1) Update every row after the lab sessions P0–P4 with record links — owner: Rico — by: 9 Dec
+- [OPEN] (11.2) Final plan level and objective status after the last lab session — owner: Rico — by: 9 Dec
+- [OPEN] (13.2) Process and teamwork lessons from each member — owner: Rico — by: 8 Dec
+- [OPEN] (14.2) Team agreement on the priority order of the recommendations — owner: Rico — by: 8 Dec
+- [OPEN] (Appendix A) Scan of the V1.3 front page and signature page; decide whether the appendix also carries the V1.4 title page — owner: Rico — by: 5 Dec
+
+## Proposed Decision Log entries
+
+Decisions found in commits, records and the specification that have no ADR in `docs/adr/` (ADR-001 … ADR-005,
+ADR-009 and ADR-010 are not on `main`). Each could become a short ADR or a row in the report's decision log.
+
+- Migrate R100-0135 to Ubuntu 24.04 / ROS 2 Jazzy instead of keeping the ROS 1–ROS 2 bridge (done 9 Nov) — evidence: Specification V1.4 §6.1, docs/Ridgeback_R100-0135_ROS2_Interface.md §1; decision date and approval of the migration plan not recorded — owner: Hof.
+- Router-based lab network (MikroTik hAP, 192.168.4.0/24, SSID `CENTAURUS-LAB` 5 GHz, robot static lease 192.168.4.2) replacing the ESP32 — evidence: interface doc §1.1, SD4.2 (Drive only) — owner: Hof.
+- Wi-Fi power save switched off at every boot by a systemd unit on the robot (17 Nov) — evidence: Test #4 finding 1, `config/r100-0135_wifi-powersave-off.service` — owner: Hof.
+- Kinova address changed from 192.168.1.10 to 192.168.131.40 on the Ridgeback Netgear switch (19 Nov); supervisor approval of the IP change still to record — evidence: docs/2026-11-19_kinova_on_ridgeback_network.md step 3 — owner: Hof.
+- Kortex driver built from source in `~/kortex_ws` on the robot (ros2_kortex `cafe348`; no Jazzy apt release) and `TimeoutStartSec=300` drop-in for `clearpath-robot` — evidence: 19 Nov record steps 2b and 5 — owner: Hof.
+- Cloud VM (Hetzner CX33, native Ubuntu 24.04) as the simulation and development host instead of the VirtualBox image; Docker container for the real Kinova on Apple Silicon — evidence: docs/2026-09-12_handover-recovery-log.md §4, README.md — owner: Lartey.
+- Test #4 on the migrated robot replaces the re-test of Test #2 (ROS 1) for O-1; Kinova regression 4.8 moved to a separate test (18 Nov) — evidence: docs/tests/README.md, Draft §5.3 — owner: Rico.
+- SR-3 translation and rotation limits apply separately (18 Nov team decision) — evidence: docs/specification/README.md item 3 — owner: Hof.
+- VR-2 orientation procedure: tilt from forward kinematics, heading from the phone-app base heading plus FK, no two-plane computation in software (18 Nov) — evidence: docs/specification/README.md item 4, CLAUDE.md §6 — owner: Rico.
+- Software joint limits J2 ±120°, J4 ±145°, J6 ±120° and `transport` = Retract with J4 = −144° (19 Nov) — evidence: docs/DECISIONS_2026-11-19.md D-01, D-12 (decision log, no ADR) — owner: Lartey.
+- Base commands at ≥ 20 Hz (25 Hz) because of the 0.1 s wheel-controller timeout — evidence: Test #4 finding 2, D-02 — owner: Lartey.
+- Status updates needed on existing ADRs: ADR-008 is still "proposed" (safety review by Rico pending, go / no-go 27 Nov); ADR-014 says "Proposed … accepted with the PR into main" and PR #48 was merged on 23 Nov → mark accepted; ADR-013 "to be confirmed by all owners" → record the confirmation — owner: Lartey.
+- LiDAR proximity guard (branch `sd5.3-lidar-proximity-guard`, ADR-010 not on main): safety extension under SR-2 or recommendation only — evidence: docs/specification/README.md item 9 — owner: Rico.
