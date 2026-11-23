@@ -12,12 +12,22 @@
       base_frame: arm_0_base_link                            # arm base link frame for IK requests; verified 12 Nov (tf_static, child of default_mount)
       ik_service: /r100_0000/compute_ik                      # MoveIt GetPositionIK; verified 17 Nov with move_group from clearpath_manipulators/moveit.launch.py (docs/2026-11-17_moveit_gate.md)
       fk_service: /r100_0000/compute_fk                      # MoveIt GetPositionFK (end-effector pose in the MoveArm result); verified 17 Nov with move_group (docs/2026-11-17_moveit_gate.md)
+      state_validity_service: /r100_0000/check_state_validity  # MoveIt GetStateValidity (FR-6 path check); verified 19 Nov (ros2 service type, move_group of centaurus_sim.launch.py)
       robot_description_topic: /r100_0000/robot_description  # URDF the arm runs with (joint limits); RELIABLE + TRANSIENT_LOCAL from robot_state_publisher; verified 18 Nov
       moveit_group: arm_0                                    # MoveIt planning group (joints arm_0_joint_1..7); verified 12 Nov (~/clearpath/robot.srdf)
       tip_link: arm_0_end_effector_link                      # end-effector link for IK (no gripper, no tool_frame); verified 12 Nov (tf_static)
+      named_poses_verified: true                               # named poses checked in the sim 19 Nov: collision-free (check_state_validity) and driven by the sim arm, >= 8 s each (VR-1; docs/DECISIONS_2026-11-19.md D-12)
     base:
       cmd_vel_topic: /r100_0000/centaurus/cmd_vel            # OWN twist_mux input (ADR-006, priority 5); created and verified in the sim 18 Nov (ADR-012)
       cmd_frame_id: base_link                                # header.frame_id of TwistStamped commands; derived 12 Nov from odom child_frame_id (not checked in twist_mux / controller code)
       odom_topic: /r100_0000/platform/odom/filtered          # EKF odometry, frame odom -> base_link, ~30 Hz; verified 5 + 12 Nov
       estop_topic: /r100_0000/platform/emergency_stop        # e-stop Bool; verified 12 Nov (exists in sim, 0 publishers: silence is not a stop)
       wifi_topic: ''                                         # Wi-Fi state Bool; not available in sim (empty = not used)
+    splitter:
+      arm_base_x_m: 0.0                                        # arm base x from base_link [m]; sim TF 19 Nov: base_link -> arm_0_base_link = (0, 0, 0.295)
+      arm_base_y_m: 0.0                                        # arm base y from base_link [m]; sim TF 19 Nov
+      ridgeback_top_height_m: 0.296                            # sim: arm base height above the floor minus t_mount = 0.0259 (Gazebo model z of base_link) + 0.295 (TF) - 0.025 = 0.296 m; verified 19 Nov
+    tests:
+      ground_truth_topic: /centaurus/sim/ground_truth          # sim only, read by centaurus_tests: Gazebo poses (model in the world + links in the model) bridged by centaurus_sim.launch.py as tf2_msgs/TFMessage (O-4, VR-2 in the sim)
+      ground_truth_model: r100_0000/robot                      # Gazebo model of the robot (name = <namespace>/robot, gz topic /model/<name>/pose); verified 19 Nov
+      raw_odom_topic: /r100_0000/platform/odom                 # raw wheel odometry for the sysid comparison (CLAUDE.md §6); verified 12 Nov (~16 Hz)

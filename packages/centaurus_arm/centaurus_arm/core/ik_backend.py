@@ -37,8 +37,20 @@ Deliberately NOT done here: no frame transformation from the task frame (the cal
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
+import math
 
-from centaurus_arm.core.result import Result
+from centaurus_arm.core.joint_path import continuous_mask, half_turn_problem
+from centaurus_arm.core.kinematics import GEN3_CHAIN, KinematicChain, quaternion_from_matrix
+from centaurus_arm.core.limits import check_joint_limits
+from centaurus_arm.core.result import Ok, Refused, Result
+import numpy as np
+
+OUTSIDE_LIMITS = 'solution outside the software joint limits'
+HALF_TURN = 'solution needs a near half turn of a continuous joint (ADR-011)'
+AXIS_TOLERANCE_RAD = 1e-3  # tool-axis convergence tolerance of the numeric IK [rad]
+ROTATION_WEIGHT_M = 0.2    # weight of the axis error against the position error [m/rad]
+DAMPING = 0.05             # damping of the least-squares step
+MAX_STEP_RAD = 0.2         # largest joint change per iteration [rad]
 
 
 @dataclass(frozen=True)
@@ -93,7 +105,7 @@ class IkBackend(ABC):
 
     def set_joint_limits(self, lower: Sequence[float], upper: Sequence[float]) -> None:
         """
-        Set the software joint limits (description limits minus margin, core.limits.soft_limits).
+        Set the software joint limits (arm.soft_joint_*_deg, core.limits.soft_limits_from_deg).
 
         arm_interface calls this once the robot description has arrived. A backend then refuses
         or skips solutions outside them instead of returning a goal arm_interface would refuse.
@@ -114,6 +126,57 @@ class IkBackend(ABC):
         if len(lower) != len(upper):
             raise ValueError(f'{len(lower)} lower but {len(upper)} upper limits')
         self._joint_limits = (tuple(float(v) for v in lower), tuple(float(v) for v in upper))
+
+    def set_half_turn_margin(self, margin_rad: float) -> None:
+        """
+        Make the backend skip solutions a continuous joint would reach by about half a turn.
+
+        arm_interface refuses such a move (ADR-011, arm.half_turn_margin_rad); a backend that
+        knows the margin tries the next candidate instead of returning a goal that is refused
+        (soak test 19 Nov: J5 flipped by pi for a reachable target).
+
+        Parameters
+        ----------
+        margin_rad
+            arm.half_turn_margin_rad, in (0, pi).
+
+        Raises
+        ------
+        ValueError
+            If the margin is outside (0, pi).
+
+        """
+        if not 0.0 < margin_rad < math.pi:
+            raise ValueError(f'half-turn margin must be in (0, pi), got {margin_rad}')
+        self._half_turn_margin = float(margin_rad)
+
+    def solution_problem(self, solution: Sequence[float],
+                         seed: Sequence[float] | None) -> str | None:
+        """
+        Return why a solution must be skipped (software limits, half turn from the seed), or None.
+
+        Parameters
+        ----------
+        solution
+            7 joint angles [rad].
+        seed
+            Current joints [rad] the move starts from, or None.
+
+        Returns
+        -------
+        str | None
+            Reason, or None if the solution is usable.
+
+        """
+        limits = self.joint_limits
+        if limits is not None and not check_joint_limits(solution, *limits).ok:
+            return OUTSIDE_LIMITS
+        margin = getattr(self, '_half_turn_margin', None)
+        if margin is not None and seed is not None and limits is not None:
+            mask = continuous_mask(*limits)
+            if half_turn_problem(seed, solution, mask, margin):
+                return HALF_TURN
+        return None
 
     @abstractmethod
     def solve(self, request: IkRequest) -> Result:
@@ -153,12 +216,43 @@ class IkBackend(ABC):
         """
 
 
+def _near_seed(q: np.ndarray, seed, lower: np.ndarray, upper: np.ndarray) -> tuple[float, ...]:
+    """
+    Move each continuous joint by whole turns to the equivalent angle nearest the seed (ADR-011).
+
+    Parameters
+    ----------
+    q
+        Solution [rad].
+    seed
+        Seed joints [rad] or None (then continuous joints are wrapped to (-pi, pi]).
+    lower
+        Lower limits [rad] (-inf = continuous).
+    upper
+        Upper limits [rad] (+inf = continuous).
+
+    Returns
+    -------
+    tuple[float, ...]
+        Equivalent solution.
+
+    """
+    out = []
+    for i, angle in enumerate(q):
+        if math.isinf(lower[i]) and math.isinf(upper[i]):
+            reference = float(seed[i]) if seed is not None and len(seed) == 7 else 0.0
+            angle = reference + math.remainder(float(angle) - reference, 2.0 * math.pi)
+        out.append(float(angle))
+    return tuple(out)
+
+
 class NumericIkBackend(IkBackend):
     """Numeric IK fallback for the Kinova Gen3 7-DOF (no collision model, FR-6 not covered)."""
 
     def __init__(self, reach_m: float, joint_lower: Sequence[float],
                  joint_upper: Sequence[float], max_iterations: int = 200,
-                 tolerance_m: float = 0.001) -> None:
+                 tolerance_m: float = 0.001, chain: KinematicChain | None = None,
+                 restarts: int = 12) -> None:
         """
         Store the solver settings.
 
@@ -174,13 +268,51 @@ class NumericIkBackend(IkBackend):
             Iteration limit of the damped least-squares solver.
         tolerance_m
             Position convergence tolerance [m].
+        chain
+            Kinematic chain arm base -> tip; None = GEN3_CHAIN (kortex_description values).
+            arm_interface replaces it with the chain of the robot description (set_chain).
+        restarts
+            Additional start points (deterministic) tried when the seed does not converge.
 
         """
+        self.chain = chain if chain is not None else GEN3_CHAIN
+        self.restarts = restarts
         self.reach_m = reach_m
         self.joint_lower = tuple(joint_lower)
         self.joint_upper = tuple(joint_upper)
         self.max_iterations = max_iterations
         self.tolerance_m = tolerance_m
+
+    def set_chain(self, chain: KinematicChain) -> None:
+        """
+        Use the chain of the robot description the arm runs with.
+
+        Parameters
+        ----------
+        chain
+            Chain arm base -> tip with 7 moving joints.
+
+        Raises
+        ------
+        ValueError
+            If the chain does not have 7 moving joints.
+
+        """
+        if len(chain.joint_names) != 7:
+            raise ValueError(f'expected a 7-joint chain, got {len(chain.joint_names)} joints')
+        self.chain = chain
+
+    def _limits(self) -> tuple[tuple[float, ...], tuple[float, ...]]:
+        """
+        Return the software limits if set, else the constructor limits.
+
+        Returns
+        -------
+        tuple[tuple[float, ...], tuple[float, ...]]
+            (lower, upper) [rad].
+
+        """
+        return self.joint_limits or (self.joint_lower, self.joint_upper)
 
     @property
     def name(self) -> str:
@@ -209,15 +341,113 @@ class NumericIkBackend(IkBackend):
             Ok(7 joint angles [rad]) or Refused(reason).
 
         """
-        # TODO(SD5.2): 1. refuse if |position_m| > reach_m with both numbers in the reason (FR-3)
-        # TODO(SD5.2): 2. refuse if tool_axis is not a unit vector (|norm - 1| > 1e-6)
-        # TODO(SD5.2): 3. start at request.seed or the joint-range centre
-        # TODO(SD5.2): 4. iterate: error = [target - fk position, axis cross product]; dq = J^T
-        #              (J J^T + lambda^2 I)^-1 error (5 constraints, joint 7 free)
-        # TODO(SD5.2): 5. stop at |position error| <= tolerance_m and axis error <= 1e-3 rad,
-        #              refuse after max_iterations ('IK did not converge')
-        # TODO(SD5.2): 6. check limits.check_joint_limits and return its result
-        raise NotImplementedError('SD5.2: NumericIkBackend.solve')
+        target = np.array(request.position_m, dtype=float)
+        distance = float(np.linalg.norm(target))
+        if not math.isfinite(distance):
+            return Refused('target position is not finite (FR-3)')
+        if distance > self.reach_m:
+            return Refused(f'target {distance:.2f} m from arm base > reach {self.reach_m:.2f} m '
+                           '(FR-3)')
+        axis = np.array(request.tool_axis, dtype=float)
+        if not abs(float(np.linalg.norm(axis)) - 1.0) <= 1e-6:
+            return Refused(f'tool axis {tuple(request.tool_axis)} is not a unit vector (FR-3)')
+        lower, upper = (np.array(v, dtype=float) for v in self._limits())
+        best = None
+        skipped = ''
+        for start in self._start_points(request.seed, lower, upper):
+            q, pos_err, axis_err = self._iterate(start, target, axis, lower, upper)
+            if pos_err <= self.tolerance_m and axis_err <= AXIS_TOLERANCE_RAD:
+                q = _near_seed(q, request.seed, lower, upper)
+                problem = (None if check_joint_limits(q, lower, upper).ok else OUTSIDE_LIMITS)
+                problem = problem or self.solution_problem(q, request.seed)
+                if problem is None:
+                    return Ok(q)
+                skipped = problem  # try the next start point
+                continue
+            if best is None or pos_err < best:
+                best = pos_err
+        if skipped:
+            return Refused(f'IK: every converged solution skipped: {skipped} (FR-3)')
+        return Refused(f'IK did not converge (best position error {best:.3f} m) (FR-3)')
+
+    def _start_points(self, seed, lower: np.ndarray, upper: np.ndarray):
+        """
+        Yield the seed (if any), the range centre, then deterministic random starts.
+
+        Parameters
+        ----------
+        seed
+            Seed joints [rad] or None.
+        lower
+            Lower limits [rad].
+        upper
+            Upper limits [rad].
+
+        Yields
+        ------
+        np.ndarray
+            Start joint vector inside the limits.
+
+        """
+        finite = np.isfinite(lower) & np.isfinite(upper)
+        centre = np.zeros(len(lower))
+        centre[finite] = (lower[finite] + upper[finite]) / 2.0
+        if seed is not None and len(seed) == 7:
+            yield np.clip(np.array(seed, dtype=float), lower, upper)
+        yield centre
+        rng = np.random.default_rng(0)
+        span_lo = np.where(np.isfinite(lower), lower, -math.pi)
+        span_hi = np.where(np.isfinite(upper), upper, math.pi)
+        for _ in range(self.restarts):
+            yield rng.uniform(span_lo, span_hi)
+
+    def _iterate(self, q: np.ndarray, target: np.ndarray, axis: np.ndarray,
+                 lower: np.ndarray, upper: np.ndarray) -> tuple[np.ndarray, float, float]:
+        """
+        Run damped least squares from q; return (q, position error [m], axis error [rad]).
+
+        Error vector: position difference and z_tip x z_target (5 constraints, joint 7 free).
+        Limited joints are projected back into their range after every step.
+
+        Parameters
+        ----------
+        q
+            Start joints [rad].
+        target
+            Target position [m] in the arm base frame.
+        axis
+            Target tool axis (unit vector).
+        lower
+            Lower limits [rad].
+        upper
+            Upper limits [rad].
+
+        Returns
+        -------
+        tuple[np.ndarray, float, float]
+            Final joints, position error [m], axis error [rad].
+
+        """
+        q = q.copy()
+        pos_err = axis_err = math.inf
+        for _ in range(self.max_iterations):
+            pose, jac = self.chain.jacobian(q)
+            dp = target - pose[:3, 3]
+            z = pose[:3, 2]
+            dw = np.cross(z, axis)
+            pos_err = float(np.linalg.norm(dp))
+            axis_err = math.atan2(float(np.linalg.norm(dw)), float(np.dot(z, axis)))
+            if pos_err <= self.tolerance_m and axis_err <= AXIS_TOLERANCE_RAD:
+                break
+            error = np.concatenate((dp, ROTATION_WEIGHT_M * dw))
+            j = jac.copy()
+            j[3:, :] *= ROTATION_WEIGHT_M
+            dq = j.T @ np.linalg.solve(j @ j.T + DAMPING ** 2 * np.eye(6), error)
+            step = float(np.max(np.abs(dq)))
+            if step > MAX_STEP_RAD:
+                dq *= MAX_STEP_RAD / step
+            q = np.clip(q + dq, lower, upper)
+        return q, pos_err, axis_err
 
     def end_effector_pose(self, joints: Sequence[float]) -> Result:
         """
@@ -233,10 +463,10 @@ class NumericIkBackend(IkBackend):
             Ok((position_m, quaternion_xyzw)) in the arm base frame, or Refused(reason).
 
         """
-        # TODO(SD5.2): 1. Refused naming the count if len(joints) != 7
-        # TODO(SD5.2): 2. same chain as forward_kinematics; convert the final rotation matrix to a
-        #              unit quaternion (x, y, z, w); return Ok((translation, quaternion))
-        raise NotImplementedError('SD5.2: NumericIkBackend.end_effector_pose')
+        if len(joints) != 7:
+            return Refused(f'expected 7 joint angles, got {len(joints)}')
+        pose = self.chain.tip_pose(joints)
+        return Ok((tuple(float(v) for v in pose[:3, 3]), quaternion_from_matrix(pose[:3, :3])))
 
     def forward_kinematics(self, joints: Sequence[float]) -> tuple[tuple[float, float, float],
                                                                    tuple[float, float, float]]:
@@ -260,7 +490,7 @@ class NumericIkBackend(IkBackend):
             If len(joints) != 7.
 
         """
-        # TODO(SD5.2): 1. Gen3 7-DOF DH parameters from the Kinova user guide (cite the table)
-        # TODO(SD5.2): 2. chain the 7 homogeneous transforms + tool offset (gripper unused)
-        # TODO(SD5.2): 3. return translation and the z column of the final rotation
-        raise NotImplementedError('SD5.2: NumericIkBackend.forward_kinematics')
+        if len(joints) != 7:
+            raise ValueError(f'expected 7 joint angles, got {len(joints)}')
+        pose = self.chain.tip_pose(joints)
+        return (tuple(float(v) for v in pose[:3, 3]), tuple(float(v) for v in pose[:3, 2]))

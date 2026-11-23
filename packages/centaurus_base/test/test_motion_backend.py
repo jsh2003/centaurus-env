@@ -15,10 +15,7 @@
 """
 L1 TDD tests for centaurus_base.motion_backend.CmdVelBackend (SD5.3, FR-4, SR-3, FR-8).
 
-TDD: written before the implementation. xfail(raises=NotImplementedError, strict=True) keeps CI
-green while the stub raises; a wrong implementation fails (AssertionError); a correct one XPASSes
-and strict=True fails until the owner removes the marker (red -> green -> refactor). Uses the
-RecordingPublisher double instead of a ROS publisher (constructor injection).
+TDD: written before the implementation; the xfail markers were removed when it was done (19 Nov).
 
 Called by: pytest (colcon test). Calls: centaurus_base.motion_backend (CmdVelBackend).
 Units and frames: m, rad, m/s, rad/s.
@@ -34,11 +31,7 @@ from centaurus_base.core.geometry import Pose2D
 from centaurus_base.motion_backend import BackendStatus, CmdVelBackend
 import pytest
 
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.3: CmdVelBackend not implemented')
 
-
-@tdd_red
 def test_running_publishes_limited_command(recording_publisher, gains, limits, tolerance,
                                            fake_pose_source):
     """
@@ -55,7 +48,6 @@ def test_running_publishes_limited_command(recording_publisher, gains, limits, t
     assert math.hypot(sent.vx, sent.vy) <= 0.1 + 1e-12
 
 
-@tdd_red
 def test_arrival_publishes_zero(recording_publisher, gains, limits, tolerance, fake_pose_source):
     """Report ARRIVED and publish zero once within 10 cm / 5 deg (FR-4)."""
     backend = CmdVelBackend(recording_publisher, gains, limits, tolerance)
@@ -65,7 +57,6 @@ def test_arrival_publishes_zero(recording_publisher, gains, limits, tolerance, f
     assert recording_publisher.sent[-1].is_zero()
 
 
-@tdd_red
 @pytest.mark.parametrize('goal', [Pose2D(3.0, 3.0, 2.5), Pose2D(-2.0, 0.5, -3.0),
                                   Pose2D(0.0, -4.0, 0.0)])
 def test_published_commands_never_exceed_limits(recording_publisher, gains, limits, tolerance,
@@ -80,7 +71,6 @@ def test_published_commands_never_exceed_limits(recording_publisher, gains, limi
         assert abs(sent.wz) <= 0.1 + 1e-12
 
 
-@tdd_red
 def test_stop_publishes_zero_immediately(recording_publisher, gains, limits, tolerance,
                                          fake_pose_source):
     """Publish zero in stop() itself and drop the goal (FR-8)."""

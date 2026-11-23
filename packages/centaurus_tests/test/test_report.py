@@ -32,11 +32,7 @@ import csv
 from centaurus_tests.report import ScenarioReport
 import pytest
 
-tdd_red = pytest.mark.xfail(raises=NotImplementedError, strict=True,
-                            reason='TDD red - SD5.6: report writer not implemented')
 
-
-@tdd_red
 def test_pass_rate_counts_passed_trials(tmp_path):
     """Compute the pass rate as passed / total (VR-2)."""
     report = ScenarioReport('test_task', tmp_path, {'target': 'sim'})
@@ -45,7 +41,6 @@ def test_pass_rate_counts_passed_trials(tmp_path):
     assert report.pass_rate() == pytest.approx(0.75)
 
 
-@tdd_red
 def test_vr2_requires_ten_trials_and_80_percent(tmp_path):
     """Meet VR-2 only with >= 10 trials and >= 80 % pass rate; 8 of 10 is exactly enough."""
     report = ScenarioReport('test_task', tmp_path, {})
@@ -58,7 +53,6 @@ def test_vr2_requires_ten_trials_and_80_percent(tmp_path):
     assert not short.meets_vr2()
 
 
-@tdd_red
 def test_pass_rate_without_trials_raises(tmp_path):
     """
     Refuse to compute a pass rate without trials.
@@ -70,7 +64,6 @@ def test_pass_rate_without_trials_raises(tmp_path):
         report.pass_rate()
 
 
-@tdd_red
 def test_csv_contains_union_of_columns(tmp_path):
     """
     Write one CSV row per trial with the union of all value columns.
@@ -89,7 +82,6 @@ def test_csv_contains_union_of_columns(tmp_path):
     assert set(rows[0]) == {'index', 'passed', 'stop_time_s', 'reason'}
 
 
-@tdd_red
 def test_markdown_reports_verdict(tmp_path):
     """Write a Markdown summary that states the pass rate and the VR-2 verdict."""
     report = ScenarioReport('test_task', tmp_path, {'target': 'sim'})
@@ -99,3 +91,13 @@ def test_markdown_reports_verdict(tmp_path):
     assert '# test_task' in text
     assert '9/10' in text
     assert 'VR-2 met: yes' in text
+
+
+def test_markdown_names_the_scenario_criterion(tmp_path):
+    """Write the scenario's own verdict (FR-1: 5 of 5) instead of VR-2 when it is configured."""
+    report = ScenarioReport('test_parallel', tmp_path, {'target': 'sim'}, required_pass_rate=1.0,
+                            required_trials=5, verdict_name='FR-1')
+    for _ in range(5):
+        report.add_trial(True)
+    text = report.write_markdown().read_text()
+    assert 'FR-1 met: yes' in text and report.meets_criterion() and not report.meets_vr2()

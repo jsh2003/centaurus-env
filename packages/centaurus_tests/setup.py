@@ -53,6 +53,7 @@ setup(
             'test_cancel = centaurus_tests.scenarios.test_cancel:main',
             'test_parallel = centaurus_tests.scenarios.test_parallel:main',
             'test_soak = centaurus_tests.scenarios.test_soak:main',
+            'moveit_gate = centaurus_tests.scenarios.moveit_gate:main',
             'record_profiles = centaurus_tests.sysid.record_profiles:main',
             'analyse_steps = centaurus_tests.sysid.analyse_steps:main',
             'gap_report = centaurus_tests.sysid.gap_report:main',

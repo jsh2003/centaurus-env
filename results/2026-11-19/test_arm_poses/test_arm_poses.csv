@@ -1,0 +1,11 @@
+index,passed,short_request_refused,transport_s,transport_ok,transport_path_checked,in_transport,home_s,home_ok,home_path_checked
+1,True,True,8.77,True,True,True,8.68,True,True
+2,True,True,9.36,True,True,True,9.09,True,True
+3,True,True,9.36,True,True,True,9.54,True,True
+4,True,True,8.88,True,True,True,8.68,True,True
+5,True,True,9.38,True,True,True,9.48,True,True
+6,True,True,8.75,True,True,True,8.93,True,True
+7,True,True,8.8,True,True,True,8.85,True,True
+8,True,True,8.77,True,True,True,8.88,True,True
+9,True,True,9.4,True,True,True,8.74,True,True
+10,True,True,8.61,True,True,True,9.03,True,True

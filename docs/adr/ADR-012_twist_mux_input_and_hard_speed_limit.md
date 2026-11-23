@@ -140,3 +140,9 @@ After the last command the sim base keeps moving (Gazebo pose, wheel velocities 
   confirm on the robot that `platform.extras.ros_parameters` reaches `twist_mux` and
   `platform_velocity_controller`, and that the controller on the robot is the same mecanum controller
   version (`ros2 param get` after regeneration).
+
+## Update 19 Nov 2026
+
+The sim blocks now live in `packages/centaurus_bringup/clearpath/sim/robot.yaml` (versioned with the package and
+generated into `~/.ros/centaurus/clearpath_sim/` at every start, DECISIONS 2026-11-19 D-11); the repository-root
+`config/robot.yaml` and the use of `~/clearpath/` by CENTAURUS were removed (D-18). The R100-0135 part is unchanged.

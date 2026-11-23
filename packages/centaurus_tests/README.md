@@ -16,6 +16,7 @@ human, against the Digital Twin first (VR-1), and are never run from CI. `colcon
 | `centaurus_tests/doubles/fake_trajectory_server.py` | L2 double (implemented) | Replaces the arm trajectory controller (FollowJointTrajectory); delay, success/failure, cancel; publishes JointState |
 | `centaurus_tests/doubles/fake_odometry.py` | L2 double (implemented) | Replaces the Ridgeback: integrates TwistStamped from cmd_vel, publishes Odometry; `go_stale()`, `set_pose()`, command log |
 | `centaurus_tests/doubles/fake_estop.py` | L2 double (implemented) | Publishes the e-stop Bool with best-effort QoS; `press()`, `release()` |
+| `centaurus_tests/doubles/fake_robot_description.py` | L2 double (19 Nov) | Latched Gen3 URDF (kortex joint origins, Clearpath limits or any limits) for `arm_interface` tests; `gen3_urdf()` |
 | `centaurus_tests/doubles/mock_arm_server.py` | L2 double (implemented) | Replaces `arm_interface`: MoveArm, ComputeArmGoal, ArmStatus; scripted outcomes, records cancels |
 | `centaurus_tests/doubles/mock_base_server.py` | L2 double (implemented) | Replaces `base_interface`: MoveBase in its odometry frame (`frame_id`, default `odom`; other frames refused, ADR-007), BaseStatus, records heartbeats; scripted stop offset |
 | `centaurus_tests/mocks/mock_arm_server.py` | alias | Re-exports `doubles/mock_arm_server.py` (the spec lists both folders; one implementation only) |
@@ -23,19 +24,21 @@ human, against the Digital Twin first (VR-1), and are never run from CI. `colcon
 | `centaurus_tests/mocks/fake_odometry.py` | alias | Re-exports `doubles/fake_odometry.py` |
 | `centaurus_tests/mocks/fake_trajectory_server.py` | alias | Re-exports `doubles/fake_trajectory_server.py` |
 | `centaurus_tests/scenarios/common.py` | scenario infra | `ScenarioConfig` + common command-line options |
-| `centaurus_tests/scenarios/test_arm_poses.py` | L3/L4 scenario (stub) | Named poses repeatedly; one 5 s request must be refused (FR-5, SR-3, VR-2) |
-| `centaurus_tests/scenarios/test_base_goals.py` | L3/L4 scenario (stub) | Base goals, 10 cm / 5° (FR-4, VR-2) |
-| `centaurus_tests/scenarios/test_task.py` | L3/L4 scenario (stub) | Full coordinated task, 8 of 10 within tolerance (FR-7, VR-2) |
-| `centaurus_tests/scenarios/test_cancel.py` | L3/L4 scenario (stub) | Cancel → both robots stopped ≤ 1 s, reset required (FR-8, SR-4) |
-| `centaurus_tests/scenarios/test_parallel.py` | L3/L4 scenario (stub) | Arm and base commands at the same time, 5× (FR-1) |
-| `centaurus_tests/scenarios/test_soak.py` | L3 scenario (stub) | 30 min repeated tasks without crash (NFR-2) |
-| `centaurus_tests/sysid/record_profiles.py` | sysid (stub) | S1–S5 command profiles on the twist_mux input, ≤ 0.1 m/s |
-| `centaurus_tests/sysid/analyse_steps.py` | sysid (stub) | Fit gain / time constant / dead time per axis |
-| `centaurus_tests/sysid/gap_report.py` | sysid (stub) | Sim-vs-real comparison and drift per metre → SD5.3 decision record |
-| `centaurus_tests/report.py` | tooling (stub) | `ScenarioReport`: CSV + Markdown in `results/<scenario>/`, VR-2 verdict |
+| `centaurus_tests/scenarios/client.py` | scenario infra (19 Nov) | `ScenarioClient`: names from the installed bringup YAML, operator heartbeat, action/service clients, status recorder, Gazebo ground truth (`truth()`: model, `base_link`, end-effector point), `move_arm_two_steps`, `return_to`; VR-2 geometry helpers |
+| `centaurus_tests/scenarios/test_arm_poses.py` | L3/L4 scenario | Named poses repeatedly (incl. the transport flag); one 5 s request must be refused (FR-5, SR-3, SR-6) |
+| `centaurus_tests/scenarios/test_base_goals.py` | L3/L4 scenario | Base goals relative to the start, measured stop pose 10 cm / 5°, Gazebo stop error in the sim (FR-4) |
+| `centaurus_tests/scenarios/test_task.py` | L3/L4 scenario | Full coordinated task, 10 targets, ≥ 8 of 10 inside the 10 cm sphere and 5° (Gazebo pose in the sim, operator input on the robot) (FR-7, VR-2) |
+| `centaurus_tests/scenarios/test_cancel.py` | L3/L4 scenario | Cancel in BASE_MOVE / ARM_REACH → statuses not moving ≤ 1 s, robot still (Gazebo), STOP + reset required, new goal refused until reset (FR-8, SR-4) |
+| `centaurus_tests/scenarios/test_parallel.py` | L3/L4 scenario | Arm and base commands at the same time, 5×: (a) arm stays in transport → both succeed; (b) arm leaves transport → base refused/stopped with SR-6 reason; nodes alive (FR-1, SR-6) |
+| `centaurus_tests/scenarios/test_soak.py` | L3 scenario | `--minutes 30`: repeated tasks; verdict = no crash (same PIDs), no stuck task; memory of the three nodes logged (NFR-2) |
+| `centaurus_tests/sysid/record_profiles.py` | sysid | S1/S2/S4 profiles at 50 Hz on the twist_mux input (≤ 0.1 m/s, refused above), only with the arm in transport (SR-6); writes a CSV (command, raw and EKF odometry, Gazebo pose); ends with explicit zeros |
+| `centaurus_tests/sysid/analyse_steps.py` | sysid | Fit gain / time constant / dead time per step from the 5 % and 63 % crossings (first-order model, no 5 %-bias) |
+| `centaurus_tests/sysid/gap_report.py` | sysid | Sim-vs-real comparison and drift per metre → Markdown for the SD5.3 decision record |
+| `centaurus_tests/report.py` | tooling | `ScenarioReport`: CSV + Markdown in `results/<scenario>/`, VR-2 verdict |
 | `test/test_doubles.py` | L2 self-tests (active) | Proves every double and the harness work (must stay green) |
 | `test/conftest.py` | pytest config | Sets multiprocessing start method `spawn` (flake8 must not fork a process with DDS threads) |
-| `test/test_report.py` | L1 TDD tests (xfail) | Report writer behaviour, written before the implementation |
+| `test/test_report.py` | L1 (green) | Report writer behaviour |
+| `test/test_sysid.py` | L1 (green) | Profiles inside the limits, refusals, step fit on a synthetic first-order step, gap comparison |
 | `test/test_flake8.py`, `test/test_pep257.py`, `test/test_copyright.py` | linters (active) | ament flake8 / pep257 / copyright |
 | `setup.py`, `setup.cfg`, `package.xml`, `resource/centaurus_tests` | packaging | Console scripts for every double, scenario and sysid tool; pytest limited to `test/` |
 | `README.md` | docs | This file |
@@ -59,6 +62,22 @@ Always pass `context=ros.context` and use `unique_prefix()` names: the VM is sha
 ## Running scenarios (humans only)
 
 ```bash
-ros2 launch centaurus_bringup centaurus.launch.py target:=sim   # Digital Twin first (VR-1)
-ros2 run centaurus_tests test_task --target sim --trials 10
+ros2 launch centaurus_bringup centaurus_sim.launch.py                 # Digital Twin first (VR-1)
+ros2 run centaurus_tests test_arm_poses  --target sim --trials 10 --results-dir results/<date>
+ros2 run centaurus_tests test_base_goals --target sim --trials 10 --results-dir results/<date>
+ros2 run centaurus_tests test_task       --target sim --trials 10 --results-dir results/<date>
+ros2 run centaurus_tests test_cancel     --target sim --trials 10 --results-dir results/<date>
+ros2 run centaurus_tests test_parallel   --target sim --trials 5  --results-dir results/<date>
+ros2 run centaurus_tests test_soak       --target sim --minutes 30 --results-dir results/<date>
+ros2 run centaurus_tests record_profiles --target sim --profile S1 --output results/<date>/sysid/sim_S1.csv
+ros2 run centaurus_tests analyse_steps results/<date>/sysid/sim_S1.csv
 ```
+
+The scripts are the operator: they publish the operator heartbeat (`task_server` stops without it,
+SR-5), read every name from the installed `centaurus_bringup` configuration of the target, and bring the
+robot back to the start pose between trials (arm to transport, base to the start; not part of a trial).
+The first arm move of a sim session goes through an intermediate pose: the sim arm starts at J3 = 0 and the
+named poses use J3 = π (ADR-011, DECISIONS D-12). In the sim, VR-2 is measured against the Gazebo pose
+(`tests.ground_truth_topic`), never against odometry; on the robot the scripts ask for the external
+measurement. Exit code 0 = criterion met (VR-2: ≥ 10 trials, ≥ 80 %; test_parallel: 5 of 5; test_soak:
+no crash).

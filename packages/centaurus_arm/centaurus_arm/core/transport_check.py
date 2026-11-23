@@ -35,6 +35,7 @@ Deliberately NOT done here: no forward kinematics, no clearance computation to t
 """
 
 from collections.abc import Sequence
+import math
 
 
 def joint_deviation(current: Sequence[float], reference: Sequence[float]) -> list[float]:
@@ -58,9 +59,9 @@ def joint_deviation(current: Sequence[float], reference: Sequence[float]) -> lis
         If the lengths differ.
 
     """
-    # TODO(SD5.2): 1. raise ValueError on length mismatch
-    # TODO(SD5.2): 2. d = current_i - reference_i; wrap with atan2(sin d, cos d); take abs
-    raise NotImplementedError('SD5.2: joint_deviation')
+    if len(current) != len(reference):
+        raise ValueError(f'{len(current)} measured but {len(reference)} reference joints')
+    return [abs(math.atan2(math.sin(c - r), math.cos(c - r))) for c, r in zip(current, reference)]
 
 
 def is_in_transport_posture(current: Sequence[float], transport: Sequence[float],
@@ -87,6 +88,6 @@ def is_in_transport_posture(current: Sequence[float], transport: Sequence[float]
         If the lengths differ or tolerance_rad < 0.
 
     """
-    # TODO(SD5.2): 1. raise ValueError if tolerance_rad < 0
-    # TODO(SD5.2): 2. return max(joint_deviation(current, transport)) <= tolerance_rad
-    raise NotImplementedError('SD5.2: is_in_transport_posture')
+    if not tolerance_rad >= 0.0:
+        raise ValueError(f'tolerance must be >= 0, got {tolerance_rad}')
+    return max(joint_deviation(current, transport)) <= tolerance_rad

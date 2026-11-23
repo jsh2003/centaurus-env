@@ -58,3 +58,9 @@ exists, no node subscribes to `centaurus/cmd_vel` and the base does not move —
   over the sim start.
 - The bringup test `test_cmd_vel_is_twist_mux_input` and the TDD test
   `test_refuses_shared_external_cmd_vel` guard the decision.
+
+## Update 19 Nov 2026
+
+`eps_bringup` with `eps_sim.launch.py` and its `/cmd_vel_relay` was removed from the repository
+(DECISIONS 2026-11-19 D-18). The sim is started with `centaurus_bringup/launch/centaurus_sim.launch.py`, which
+starts neither Nav2 nor the relay, so `<ns>/centaurus/cmd_vel` is the only CENTAURUS path into `twist_mux` in the sim.
