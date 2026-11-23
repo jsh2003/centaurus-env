@@ -33,8 +33,9 @@ Deliberately NOT done here: no "settled for N cycles" logic (decide in the backe
 """
 
 from dataclasses import dataclass
+import math
 
-from centaurus_base.core.geometry import Pose2D
+from centaurus_base.core.geometry import Pose2D, wrap_angle
 
 NUMERIC_SLACK = 1e-9  # inclusive boundary tolerance [m] / [deg]
 
@@ -74,9 +75,9 @@ def goal_error(pose: Pose2D, goal: Pose2D) -> tuple[float, float]:
         (distance [m], absolute wrapped heading error [deg]).
 
     """
-    # TODO(SD5.3): 1. distance = hypot(goal.x - pose.x, goal.y - pose.y)
-    # TODO(SD5.3): 2. heading = abs(degrees(geometry.wrap_angle(goal.yaw - pose.yaw)))
-    raise NotImplementedError('SD5.3: goal_error')
+    distance = math.hypot(goal.x - pose.x, goal.y - pose.y)
+    heading = abs(math.degrees(wrap_angle(goal.yaw - pose.yaw)))
+    return distance, heading
 
 
 def is_goal_reached(pose: Pose2D, goal: Pose2D, tolerance: GoalTolerance) -> bool:
@@ -97,6 +98,6 @@ def is_goal_reached(pose: Pose2D, goal: Pose2D, tolerance: GoalTolerance) -> boo
         True if arrived according to FR-4.
 
     """
-    # TODO(SD5.3): 1. d, h = goal_error(pose, goal)
-    # TODO(SD5.3): 2. return d <= position_m + NUMERIC_SLACK and h <= yaw_deg + NUMERIC_SLACK
-    raise NotImplementedError('SD5.3: is_goal_reached')
+    distance, heading = goal_error(pose, goal)
+    return (distance <= tolerance.position_m + NUMERIC_SLACK
+            and heading <= tolerance.yaw_deg + NUMERIC_SLACK)

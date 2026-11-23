@@ -31,7 +31,8 @@ Calls: xml.etree.ElementTree (standard library).
 
 Units: radians. Continuous joints -> (-inf, +inf).
 
-Deliberately NOT done here: no margin (core.limits.soft_limits), no velocity limits.
+Deliberately NOT done here: no software limits (core.limits.soft_limits_from_deg), no velocity
+    limits.
 """
 
 from collections.abc import Sequence

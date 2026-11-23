@@ -116,6 +116,7 @@ never converts.
 | result | `success` | bool | – | Only after the controller reported success (FR-5) |
 | result | `reason` | string | – | Refusal / controller error |
 | result | `end_effector_pose` | `geometry_msgs/PoseStamped` | m, `arm.base_frame` | Achieved tip pose from FK of the measured joints after success (tool axis = local +z); empty `frame_id` = not available, success unaffected. Feeds the `ExecuteTask` error estimate (added 18 Nov, all owners) |
+| result | `path_checked` | bool | – | The joint path the controller drives (one sample per 0.05 rad) was checked collision-free with MoveIt `check_state_validity` before the move (FR-6); false = not checked (no service). Added 19 Nov (DECISIONS D-06, all owners) |
 | feedback | `progress` | float64 | 0..1 | Elapsed / duration |
 
 ### MoveBase.action (task_server → base_interface)
@@ -179,8 +180,8 @@ every pair not listed is refused with a reason and the state stays unchanged.
 | Package / module | WBS | Owner role | Requirements | Done when |
 |---|---|---|---|---|
 | `centaurus_interfaces` | SD5.1 | architecture (Lartey) | DR-2 | builds; team confirmed and froze the fields |
-| `centaurus_arm` — `arm_interface` | SD5.2 | arm motion layer (Lartey) | FR-3, FR-5, FR-6, SR-3, SR-6 | all xfail removed and green; `test_arm_poses` ≥ 10 trials ≥ 80 % in sim; 5 s request refused on the real arm |
-| `centaurus_base` — `base_interface` | SD5.3 | base motion layer (Lartey; sysid with Hof) | FR-4, FR-7, FR-8, SR-3, SR-5, SR-6 | all xfail removed and green; `test_base_goals` passes in sim; lifted-platform stop ≤ 1 s on R100-0135; odometry decision record |
+| `centaurus_arm` — `arm_interface` | SD5.2 | arm motion layer (Lartey) | FR-3, FR-5, FR-6, SR-3, SR-6 | (done 19 Nov) all xfail removed and green; `test_arm_poses` ≥ 10 trials ≥ 80 % in sim; 5 s request refused on the real arm |
+| `centaurus_base` — `base_interface` | SD5.3 | base motion layer (Lartey; sysid with Hof) | FR-4, FR-7, FR-8, SR-3, SR-5, SR-6 | (done 19 Nov) all xfail removed and green; `test_base_goals` passes in sim; lifted-platform stop ≤ 1 s on R100-0135; odometry decision record |
 | `centaurus_coordinator` — `target_splitter`, `task_frame` | SD5.4 | target decomposition (Lartey / Hof) | FR-3, FR-7 | splitter tests green; arm goal from measured pose verified in sim |
 | `centaurus_coordinator` — `task_server`, `task_runner`, `state_machine`, `safety_supervisor`, `config_schema` | SD5.5 | coordinator / sequencer (Hof) | FR-1, FR-2, FR-7, FR-8, SR-4, SR-5, NFR-2 | `test_task` 8/10 within tolerance in sim; `test_cancel` ≤ 1 s; `test_soak` 30 min |
 | `centaurus_bringup` | D4 / SD5.6 | bringup (Hof, Lartey for sim) | FR-1, FR-2, VR-1 | `target:=sim` and `target:=real` start the same nodes; all TODO VERIFY names filled |
@@ -220,7 +221,7 @@ from the launch arguments. Status: given / proposal / to confirm / TODO VERIFY.
 | `base.heartbeat_timeout_s` / `base.odom_timeout_s` | 0.5 / 0.5 | s | proposal (SR-5) |
 | `base.arm_status_timeout_s` | 0.5 | s | proposal (SR-6 interlock; Kinova link loss, SR-5, ADR-008) |
 | `base.k_p_linear` / `base.k_theta` | 0.5 / 0.5 | 1/s | proposal (from sysid) |
-| `base.control_rate_hz` | 20.0 | Hz | proposal |
+| `base.control_rate_hz` | 25.0 | Hz | decided 19 Nov (D-02): ≥ 20 enforced by `base_interface` and `config_schema` (wheel controller `reference_timeout` 0.1 s) |
 | `base.time_limit_factor` / `base.time_limit_margin_s` | 2.0 / 10.0 | – / s | proposal; the base time limit, computed only in `base_interface` |
 | `task.arm_step_timeout_s` / `task.base_step_timeout_s` | 60.0 / 300.0 | s | proposal; constant fallbacks of `task_server` if a layer never answers |
 | `splitter.standoff_m` (d) | 0.5 | m | proposal (tune in sim) |
@@ -234,7 +235,7 @@ from the launch arguments. Status: given / proposal / to confirm / TODO VERIFY.
 | `arm.ik_roll_samples` | 8 | – | proposal (gate 17 Nov: 120 of 120 targets) |
 | `arm.ik_timeout_s` | 0.5 | s | proposal |
 | `arm.half_turn_margin_rad` | 0.1 | rad | proposal (ADR-011: refuse a near half turn of a continuous joint) |
-| `arm.joint_limit_margin_rad` | 0.05 | rad | decided 18 Nov: targets inside the description limits minus this; continuous joints unlimited |
+| `arm.soft_joint_lower_deg` / `arm.soft_joint_upper_deg` | J2 ±120, J4 ±145, J6 ±120, others ±inf | deg | decided 19 Nov (Kortex Web App, J4 145 instead of 148): targets inside; must lie inside the robot-description limits (start refused otherwise); start between software and description limit may move back inside |
 | `arm.robot_description_topic` | sim `/r100_0000/robot_description` | – | verified 18 Nov; source of the joint limits (real: TODO VERIFY) |
 | `arm.joint_state_timeout_s` | 0.3 | s | proposal (Kinova link loss: `ArmStatus` silent, SR-5, ADR-008); `config_schema` requires joint-state timeout + `base.arm_status_timeout_s` + 1 / `base.control_rate_hz` < 1 s |
 | `arm.named_poses_verified` | false | – | TODO (VR-1) |
@@ -282,6 +283,14 @@ same PR):
     `base_interface` and again in `task_server` (two copies of one formula, a race between two
     timers). Now only `base_interface` computes it; `task_server` keeps the constant fallback
     `task.base_step_timeout_s`.
+11. **Implementation decisions of 19 Nov** (`docs/DECISIONS_2026-11-19.md`): software joint limits from the
+    Kortex Web App (D-01); base commands at 25 Hz with explicit zero bursts on every stop and silence while
+    idle (D-02, D-03); a new goal waits ≤ 0.5 s (base) / ≤ 2 s (arm) for inputs that are not fresh yet
+    (D-04, D-10); FR-6 path check with `check_state_validity` and `MoveArm.Result.path_checked` (D-06, D-07);
+    numeric IK on the kinematic chain of the robot description (`centaurus_arm/core/kinematics.py`, D-08);
+    `in_transport_posture` only from verified poses (D-09); the Digital Twin is started by
+    `centaurus_bringup/launch/centaurus_sim.launch.py` from a Clearpath setup versioned in the package
+    (D-11, D-15, D-16).
 
 ## 9. Testing strategy
 
@@ -351,27 +360,26 @@ Exception: `arm.joint_prefix` may legitimately be `''` (standalone real arm: `jo
 while the flag is not `true`, whatever the prefix (`config_schema.VERIFIED_BY_FLAG`).
 
 - Sim (verified 12 Nov, see `docs/2026-11-12_sim_checks.md`; `arm.ik_service` verified 17 Nov,
-  `docs/2026-11-17_moveit_gate.md`): all names set. Who starts `move_group` is open. The own twist_mux input `centaurus/cmd_vel` (ADR-006) must still be created.
+  `docs/2026-11-17_moveit_gate.md`; `arm.state_validity_service` and the ground truth 19 Nov): all names set.
+  `centaurus_sim.launch.py` starts `move_group`; the own twist_mux input exists in the sim (ADR-012).
   `base.cmd_frame_id = base_link` is derived from the odometry, not checked in the twist_mux code.
 - Real: all Kinova names (`arm.*`, check with `ros2 action list` / `ros2 topic list` on the lab
   machine), `base.cmd_frame_id`, the twist_mux input on R100-0135; e-stop behaviour and `twist_mux`
   timeouts on R100-0135.
-- Geometry: `splitter.ridgeback_top_height_m` (URDF). Sim TF: arm
-  on `default_mount` 0.295 m above `chassis_link`, `robot.yaml` says `top_link` (0.015 m), 0.28 m
-  apart; height of `chassis_link` above the floor not measured. `splitter.arm_base_x_m` /
-  `arm_base_y_m` from Jean's assembly (Assem39).
-- Named poses `transport` / `home` (choose and check in sim, then set `named_poses_verified`).
-  The SRDF has group states `home` and `zero` that can serve as a starting point.
-- RViz: robot model display (fixed frame `odom` verified in sim).
-- Headless Gazebo on the VM for L3 is not yet verified.
+- Geometry: per target since 19 Nov. Sim (`sim.yaml`): arm base at (0, 0) and 0.321 m above the floor
+  (TF + Gazebo). Real (`real.yaml`): `splitter.arm_base_x_m` / `arm_base_y_m` / `ridgeback_top_height_m`
+  from Jean's assembly (Assem39) — placeholders, start refused.
+- Named poses `transport` / `home`: chosen and checked in the sim 19 Nov (D-12); `named_poses_verified`
+  per target (sim true, real false until the lab check).
+- RViz: robot model and TF displays (19 Nov).
+- Headless Gazebo on the VM works (19 Nov, default of `centaurus_sim.launch.py`).
 - **`ExecuteTask` error estimate** (decided 18 Nov, interface change for review by all owners):
   the `MoveArm` result carries `end_effector_pose` (FK of the measured joints, arm base frame);
   `task_runner` moves it into the task frame with the measured stop pose
   (`target_splitter.arm_base_to_task`) and logs position and tool-axis error; NaN without a pose.
   Not in `ArmStatus`: that message is the SR-6 / SR-5 safety signal of the base and must not depend
-  on a MoveIt FK call at 5 Hz; a live pose for RViz comes from TF. Open: FK in `arm_interface` once
-  the node exists (`IkBackend.end_effector_pose`; MoveIt via `arm.fk_service`, numeric fallback stub),
-  and the two plane angles of VR-2 if Specification V1.4 is signed.
+  on a MoveIt FK call at 5 Hz; a live pose for RViz comes from TF. FK in `arm_interface` implemented
+  19 Nov (MoveIt via `arm.fk_service`, numeric on the URDF chain); VR-2 tool-axis procedure per CLAUDE.md §6.
 
 ## 11. File tree
 

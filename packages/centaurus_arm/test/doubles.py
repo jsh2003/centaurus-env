@@ -35,10 +35,12 @@ from collections import deque
 from centaurus_arm.core.ik_backend import IkBackend, IkRequest
 from centaurus_arm.core.result import Ok, Refused, Result
 
+
 DEFAULT_SOLUTION = (0.0, 0.26, 3.14, -2.27, 0.0, 0.96, 1.57)  # arbitrary 7 joint angles [rad]
 DEFAULT_FK_POSE = ((0.5, 0.0, 0.3), (1.0, 0.0, 0.0, 0.0))  # test pose, tool axis -z
-TEST_TRANSPORT = [0.0, -0.35, 3.14, -2.54, 0.0, -0.87, 1.57]  # test values only [rad]
-TEST_HOME = [0.0, 0.26, 3.14, -2.27, 0.0, 0.96, 1.57]  # test values only [rad]
+# test values only [rad]; J4 inside +-145 deg and J3 < pi - half_turn_margin from 0 (19 Nov)
+TEST_TRANSPORT = [0.0, -0.35, 3.0, -2.51, 0.0, -0.87, 1.57]
+TEST_HOME = [0.0, 0.26, 3.0, -2.27, 0.0, 0.96, 1.57]  # test values only [rad]
 
 
 class FakeIkBackend(IkBackend):

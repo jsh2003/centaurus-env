@@ -262,3 +262,21 @@ def test_operator_stop_chain_must_fit_into_1s(valid_params):
     assert '1.05' in result.reason
     slow_base = {**fits, 'base.control_rate_hz': 5.0}  # 0.85 + 0.05 + 0.2 = 1.10 s
     assert isinstance(validate_config(slow_base, 'sim'), Refused)
+
+
+def test_soft_joint_limits_must_be_seven_ranges_in_degrees(valid_params):
+    """
+    Refuse malformed arm software joint limits (19 Nov: J2 +-120, J4 +-145, J6 +-120 deg).
+
+    Requirement: SR-3.
+    """
+    assert validate_config(valid_params, 'sim').ok
+    short = validate_config({**valid_params, 'arm.soft_joint_lower_deg': [-120.0] * 6}, 'sim')
+    assert isinstance(short, Refused) and 'arm.soft_joint_lower_deg' in short.reason
+    missing = dict(valid_params)
+    del missing['arm.soft_joint_upper_deg']
+    assert isinstance(validate_config(missing, 'sim'), Refused)
+    upper = list(valid_params['arm.soft_joint_upper_deg'])
+    upper[3] = -150.0  # below the lower limit -145
+    crossed = validate_config({**valid_params, 'arm.soft_joint_upper_deg': upper}, 'sim')
+    assert isinstance(crossed, Refused) and 'arm joint 4' in crossed.reason

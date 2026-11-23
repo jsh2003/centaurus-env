@@ -26,6 +26,7 @@ import math
 from centaurus_arm.core.urdf_limits import joint_limits_from_urdf
 import pytest
 
+
 JOINTS = [f'arm_0_joint_{i}' for i in range(1, 8)]
 LIMITED = {2: 2.41, 4: 2.66, 6: 2.23}
 

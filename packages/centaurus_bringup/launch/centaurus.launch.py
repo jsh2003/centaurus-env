@@ -23,23 +23,26 @@ optionally.
 
 Launch arguments:
     target  sim | real            which parameter file (default sim; VR-1: sim first)
-    mount   attached | unattached arm on the plate or standing separately (default attached)
+    mount   attached | unattached arm on the plate or standing separately (default attached);
+                                  unattached exists only for target:=real (bench, ADR-008) and
+                                  adds config/real_unattached.yaml (standalone Kortex names)
     rviz    true | false          start RViz with rviz/centaurus.rviz (default false)
+    nodes   true | false          start the three nodes (default true; false = RViz only)
 
 Called by: humans, `ros2 launch centaurus_bringup centaurus.launch.py target:=sim`. NEVER by CI
     (CI only builds and tests; CLAUDE.md §2).
 Calls: the three console scripts arm_interface, base_interface, task_server.
 
-Deliberately NOT done here: does NOT start Gazebo or the Clearpath stack (the sim keeps using
-    eps_bringup/eps_sim.launch.py for now), does NOT start Nav2/AMCL (out of scope), never connects
-    to the Kinova (eps_kinova.launch.py must not be run from here).
+Deliberately NOT done here: does NOT start Gazebo or the Clearpath stack (centaurus_sim.launch.py
+    does that and includes this file), does NOT start Nav2/AMCL (out of scope), never connects
+    to the Kinova (the arm driver belongs to the robot bringup, ADR-008).
 
 Owner role: bringup / common ROS 2 environment (Hof; Lartey for the Digital Twin).
 Units and frames: none (no physical quantities in this file).
 """
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.actions import Node
@@ -70,8 +73,12 @@ def generate_launch_description() -> LaunchDescription:
         PathJoinSubstitution([config_dir, 'common.yaml']),
         PathJoinSubstitution([config_dir, [target, '.yaml']]),
         PathJoinSubstitution([config_dir, 'named_poses.yaml']),
+        # mount overlay last: real_unattached.yaml replaces the arm names (bench, ADR-008)
+        PythonExpression(["'", config_dir, "/real_unattached.yaml' if '", mount,
+                          "' == 'unattached' else '", config_dir, "/mount_attached.yaml'"]),
         {'target': target, 'mount': mount, 'use_sim_time': use_sim_time},
     ]
+    nodes = LaunchConfiguration('nodes')
 
     def centaurus_node(package: str, executable: str) -> Node:
         """
@@ -91,7 +98,13 @@ def generate_launch_description() -> LaunchDescription:
 
         """
         return Node(package=package, executable=executable, name=executable,
-                    parameters=parameters, output='screen', emulate_tty=True)
+                    parameters=parameters, output='screen', emulate_tty=True,
+                    condition=IfCondition(nodes))
+
+    def refuse_sim_unattached(context, *args, **kwargs):
+        if (target.perform(context), mount.perform(context)) == ('sim', 'unattached'):
+            raise RuntimeError('mount:=unattached exists only for target:=real (bench, ADR-008)')
+        return []
 
     return LaunchDescription([
         DeclareLaunchArgument('target', default_value='sim', choices=['sim', 'real'],
@@ -101,6 +114,9 @@ def generate_launch_description() -> LaunchDescription:
                               description='Arm mounted on the plate or standing separately.'),
         DeclareLaunchArgument('rviz', default_value='false', choices=['true', 'false'],
                               description='Start RViz with rviz/centaurus.rviz.'),
+        DeclareLaunchArgument('nodes', default_value='true', choices=['true', 'false'],
+                              description='Start the three CENTAURUS nodes.'),
+        OpaqueFunction(function=refuse_sim_unattached),
         centaurus_node('centaurus_arm', 'arm_interface'),
         centaurus_node('centaurus_base', 'base_interface'),
         centaurus_node('centaurus_coordinator', 'task_server'),

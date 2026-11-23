@@ -39,8 +39,16 @@ Called by: a human via ros2 run. Calls: centaurus_tests.report and ROS action cl
 Units and frames: m, deg, s; CSV columns carry the unit suffix (_m, _deg, _s).
 """
 
+import time
+
 from centaurus_tests.report import ScenarioReport
+from centaurus_tests.scenarios.client import git_commit, start
 from centaurus_tests.scenarios.common import parse_args, ScenarioConfig
+
+MOVE_S = 8.0  # duration of every move [s], the SR-3 minimum
+
+CRITERION = ('transport and home reached, controller confirmed (FR-5), in_transport_posture '
+             'after transport (SR-6)')
 
 
 def run_scenario(config: ScenarioConfig) -> ScenarioReport:
@@ -62,12 +70,47 @@ def run_scenario(config: ScenarioConfig) -> ScenarioReport:
         If the system does not answer within config.timeout_s.
 
     """
-    # TODO(SD5.2): 1. create an rclpy node and a MoveArm action client; wait for the server
-    # TODO(SD5.2): 2. per trial send 'transport', then 'home' with duration 8 s; record success,
-    #                 reason, duration
-    # TODO(SD5.2): 3. also send one 5 s request and assert it is refused with a reason (SR-3)
-    # TODO(SD5.2): 4. add one row per trial to ScenarioReport, write CSV + Markdown
-    raise NotImplementedError('SD5.2: scenario test_arm_poses')
+    client = start(config.target)
+    report = ScenarioReport('test_arm_poses', config.results_dir,
+                            {'target': config.target, 'trials': config.trials,
+                             'commit': git_commit(), 'duration_s': MOVE_S,
+                             'criterion': CRITERION})
+    try:
+        accepted, short = client.move_arm_to('home', duration_s=5.0,
+                                             timeout_s=config.timeout_s)
+        short_refused = bool(accepted and short is not None and not short.success
+                             and '8' in short.reason)
+        why = short.reason if short else ''
+        client.get_logger().info(f'5 s request refused: {short_refused} ({why})')
+        ok, first = client.move_arm_two_steps('transport', MOVE_S, config.timeout_s)
+        if not (ok and first and first.success):
+            why = first.reason if first else 'rejected'
+            client.get_logger().error(f'could not reach transport: {why}')
+        for _ in range(config.trials):
+            row = {'short_request_refused': short_refused}
+            passed = True
+            for pose in ('transport', 'home'):
+                started = time.monotonic()
+                accepted, result = client.move_arm_to(pose, duration_s=MOVE_S,
+                                                      timeout_s=config.timeout_s)
+                row[f'{pose}_s'] = round(time.monotonic() - started, 2)
+                row[f'{pose}_ok'] = bool(accepted and result and result.success)
+                row[f'{pose}_path_checked'] = bool(result and result.path_checked)
+                if not row[f'{pose}_ok']:
+                    row['reason'] = result.reason if result else 'goal rejected'
+                    passed = False
+                if pose == 'transport' and row['transport_ok']:
+                    time.sleep(0.5)
+                    latest = client.latest(client.arm_status)
+                    row['in_transport'] = bool(latest and latest[1].in_transport_posture)
+                    passed = passed and row['in_transport']
+            report.add_trial(passed and short_refused, **row)
+        client.move_arm_to('transport', duration_s=MOVE_S, timeout_s=config.timeout_s)
+    finally:
+        report.write_csv()
+        report.write_markdown()
+        client.close()
+    return report
 
 
 def main(argv: list[str] | None = None) -> int:

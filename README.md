@@ -45,102 +45,41 @@ handover documentation, and the defects found along the way are recorded in
 ```
 centaurus-env/
 ├── setup.sh                        # full environment setup (the deliverable)
-├── Dockerfile.kinova               # real Kinova Gen3 driver in Docker (x86_64 / Apple Silicon)
+├── Dockerfile.kinova               # real Kinova Gen3 driver in Docker (x86_64 / Apple Silicon, bench)
 ├── centaurus.repos                 # pinned upstream sources (see below)
 ├── patches/                        # local changes found in the VM's upstream clones
-├── config/
-│   └── robot.yaml                  # Clearpath robot description
+├── config/                         # robot-side files (Wi-Fi power-save unit, R100-0135 draft)
 ├── packages/
-│   ├── eps_bringup/                # launch files: simulation and real-arm bringup
-│   ├── eps_mirror/                 # trajectory mirroring, sim + real
-│   └── moveit_display_bridge/      # MoveIt DisplayTrajectory → unified command topic
+│   ├── centaurus_interfaces/       # actions, services, messages (SD5.1)
+│   ├── centaurus_arm/              # arm_interface: the only sender of arm trajectories (SD5.2)
+│   ├── centaurus_base/             # base_interface: the only sender of base velocities (SD5.3)
+│   ├── centaurus_coordinator/      # task_server: splitter, state machine, safety (SD5.4, SD5.5)
+│   ├── centaurus_bringup/          # launch files, parameters, Clearpath sim setup (D4, SD5.6)
+│   └── centaurus_tests/            # test doubles, scenario scripts, sysid (D6, SD5.6)
 ├── scripts/
-│   ├── eps_kinova_connect.sh       # one-click network setup + real-robot bringup
+│   ├── lab/                        # lab helpers
 │   └── vnc.sh                      # localhost-only VNC desktop for Gazebo/RViz
-└── docs/
-    ├── 2026-09-12_handover-recovery-log.md
-    └── 2026-11-13_kinova-docker-real-arm.md
+└── docs/                           # specification, ADRs, test records, decisions
 ```
 
-### `config/robot.yaml`
+Each package has its own README. The architecture is in
+[`docs/SD5.1_architecture.md`](docs/SD5.1_architecture.md), the binding requirements in
+[`docs/specification/Specification_V1.4.md`](docs/specification/Specification_V1.4.md).
 
-The Clearpath configuration that drives the whole simulation: platform type
-(`r100`), hosts, ROS namespace, sensors and the mounted Kinova arm. Consumed via
-the `CLEARPATH_CONFIG` environment variable and by `clearpath_gz`.
+### Retired packages (removed 19 Nov 2026)
 
-> **Caveat:** this file still carries template placeholders. `serial_number` is
-> `r100-0000` while the actual unit is R100-0135, the `offboard-computer` IP
-> matches no known host, and the listed workspace path does not exist. The
-> namespace `/r100_0000/...` used throughout the launch files and nodes is derived
-> from that placeholder serial, so renaming it is not a local change. The entire
-> `lidar2d` sensor block is commented out — relevant to the Nav2 / LiDAR backlog
-> item. See §2.7 of the recovery log.
+`eps_bringup` (`eps_sim.launch.py`, `eps_kinova.launch.py`), `eps_mirror`, `moveit_display_bridge`,
+`scripts/eps_kinova_connect.sh` and the repository-root `config/robot.yaml` came from the spring 2026
+handover. They are replaced as follows (details: `docs/DECISIONS_2026-11-19.md` D-18,
+`packages/centaurus_bringup/README.md`):
 
-### `packages/eps_bringup` (ament_cmake)
-
-Launch-file-only package. Two entry points:
-
-| Launch file | Brings up |
+| Retired | Replacement |
 |---|---|
-| `eps_sim.launch.py` | Clearpath Gazebo simulation, AMCL localization, static `map → odom` TF, the Nav2 stack, and a `cmd_vel` relay from `/r100_0000/cmd_vel_smoothed` to `/r100_0000/platform/cmd_vel` (without the relay the robot plans paths but never moves) |
-| `eps_kinova.launch.py` | The **real** Kinova Gen3 via the Kortex driver at `192.168.1.10`, plus `mirror_node` |
-
-Note that `eps_sim.launch.py` reads `robot.yaml` from `~/clearpath/robot.yaml`,
-not from this repository — `config/robot.yaml` must be copied or linked there.
-
-### `packages/eps_mirror` (ament_python)
-
-`mirror_node` — the abstraction layer between one command topic and two backends.
-It subscribes to MoveIt's `/display_planned_path` **and** to a plain
-`/eps_arm/cmd`, normalises joint names, and publishes the same trajectory to both
-targets simultaneously:
-
-* simulation: `/r100_0000/arm_0_joint_trajectory_controller/joint_trajectory` (names prefixed `arm_0_`)
-* real arm: `/joint_trajectory_controller/joint_trajectory` (prefix stripped)
-
-All four topics are ROS parameters, so the node can be retargeted without editing
-code. This package is significant: it already implements the sim/real
-command-routing pattern that the project backlog lists as an open objective.
-
-### `packages/moveit_display_bridge` (ament_python)
-
-`display_to_eps_cmd` — converts MoveIt's `moveit_msgs/DisplayTrajectory` on
-`/display_planned_path` into a plain `trajectory_msgs/JointTrajectory` on
-`/eps_arm/cmd`, applying the same `arm_0_` naming convention.
-
-The two nodes overlap: `mirror_node` also subscribes to `/display_planned_path`
-directly, so the bridge is only needed when something else should consume
-`/eps_arm/cmd`. The intended pipeline is:
-
-```
-MoveIt (Plan / Plan+Execute)
-        │
-        ▼
-/display_planned_path  (DisplayTrajectory)
-        │
-        ▼
-[display_to_eps_cmd]  ──►  /eps_arm/cmd  (JointTrajectory)
-        │
-        ▼
-   [mirror_node]
-        │
-   ┌────┴────┐
-   ▼         ▼
-Gazebo    real Kinova Gen3
-```
-
-### `scripts/eps_kinova_connect.sh`
-
-Undocumented "one-click launch" recovered from the VM (it lived outside `src`, so
-it is absent from every handover document). It configures the host interface for
-the robot subnet, pings the controller, sources the ROS environments and launches
-`eps_bringup/eps_kinova.launch.py`.
-
-> **Do not run this as-is.** It disables `ufw` entirely, hardcodes the VirtualBox
-> interface name `enp0s3`, and goes straight from a successful ping to powering
-> up the physical arm with no operator confirmation. The Kinova Gen3 has no
-> mechanical brakes — it drops on power loss. See §3.1–3.3 of the recovery log for
-> the fixes required before this script is used on real hardware.
+| `eps_sim.launch.py` (Gazebo + Clearpath + Nav2/AMCL + `cmd_vel_relay` past `twist_mux`) | `ros2 launch centaurus_bringup centaurus_sim.launch.py` (no Nav2, no relay; move_group and our nodes) |
+| `config/robot.yaml` copied to `~/clearpath/` | `packages/centaurus_bringup/clearpath/sim/robot.yaml`, generated into `~/.ros/centaurus/clearpath_sim/` |
+| `eps_kinova.launch.py` + `eps_mirror` (one trajectory to sim **and** real arm; a MoveIt *plan* could move the arm) | mounted arm: Clearpath robot bringup on R100-0135 (ADR-008); bench: `kortex_bringup gen3.launch.py ... use_internal_bus_gripper_comm:=false` (see below); motions only through `arm_interface` |
+| `moveit_display_bridge` | none: MoveIt is used for IK, FK and collision checks only (`arm_interface`) |
+| `scripts/eps_kinova_connect.sh` (rewrote the network, disabled the firewall) | none: network per `docs/2026-11-19_kinova_on_ridgeback_network.md` |
 
 ### `docs/`
 
@@ -214,12 +153,12 @@ If `~/clearpath_ws` already exists and was not created by `setup.sh` (for
 example the workspace recovered from the VM), it is moved to
 `~/clearpath_ws_handover` and left untouched.
 
-Environment (`CLEARPATH_CONFIG` is required and is **not** mentioned in the
-handover documentation):
+Environment (`CLEARPATH_CONFIG` is **not** mentioned in the handover documentation; it points to the
+generated sim setup since 19 Nov):
 
 ```bash
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-export CLEARPATH_CONFIG=$HOME/clearpath/robot.yaml
+export CLEARPATH_CONFIG=$HOME/.ros/centaurus/clearpath_sim/robot.yaml
 ```
 
 Desktop access, never exposed publicly:
@@ -231,10 +170,11 @@ scripts/vnc.sh start
 ssh -N -L 5901:localhost:5901 eps@<server-ip>   # then VNC to localhost:5901
 ```
 
-Then, for simulation:
+Then, for simulation (the Digital Twin with our nodes; headless by default):
 
 ```bash
-ros2 launch eps_bringup eps_sim.launch.py
+ros2 launch centaurus_bringup centaurus_sim.launch.py            # rviz:=true headless:=false for windows
+ros2 run centaurus_tests test_task --target sim --trials 10      # scenario scripts, see centaurus_tests
 ```
 
 Real-hardware bringup requires a host on the robot's network and is subject to the
@@ -245,7 +185,8 @@ safety caveats above.
 ## Kinova on Apple Silicon (Docker)
 
 `Dockerfile.kinova` builds a small ROS 2 Jazzy image with only the Kinova Gen3 driver
-(`ros2_kortex` at the commit pinned in `centaurus.repos`) plus `eps_bringup` and `eps_mirror`.
+(`ros2_kortex` at the commit pinned in `centaurus.repos`); the retired `eps_bringup` / `eps_mirror` are no
+longer part of it (19 Nov, not rebuilt since: no Docker on the cloud VM).
 It exists because the handover VM cannot run on Apple Silicon (problem 1 above). Validated on
 13 Nov 2026 with mock hardware and on the real arm from a MacBook Air.
 
@@ -284,16 +225,16 @@ enable "Use Rosetta for x86_64/amd64 emulation on Apple Silicon" first.
   dedicated machine.
 * **ROS 1 bridge not included.** `ros1_ros2_bridge_docker` is only a Dockerfile
   (8 KB); the `ros1_ros2_bridge:noetic_foxy` image must be rebuilt (§2.8).
-* **MoveIt configuration for the Kinova is missing.** MoveIt itself is present in
-  the workspace and already wired to `mirror_node` — the open item is narrower
-  than the backlog states (§2.3).
+* **MoveIt in the sim** runs from the Clearpath-generated configuration
+  (`clearpath_manipulators/moveit.launch.py`, started by `centaurus_sim.launch.py`);
+  gate passed 17 Nov (`docs/2026-11-17_moveit_gate.md`).
 
 ---
 
 ## Provenance and licensing
 
-`eps_bringup`, `eps_mirror` and `moveit_display_bridge` have **no git history** and
-exist only in the handover VM. Three authors appear in the inherited material:
+`eps_bringup`, `eps_mirror` and `moveit_display_bridge` (removed 19 Nov 2026, still in the Git history)
+had **no git history** before this repository and existed only in the handover VM. Three authors appear in the inherited material:
 `hyojun` (listed as maintainer of all three packages, with a Korean-language
 comment in `robot.yaml`), `paula` (spring CENTAURUS team) and `eps` (the shared VM
 account). The node headers credit "Team BOB", and `eps_bringup` predates the

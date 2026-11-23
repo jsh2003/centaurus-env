@@ -40,6 +40,7 @@ from moveit_msgs.srv import GetPositionFK, GetPositionIK
 import pytest
 from rclpy.node import Node
 
+
 JOINTS = tuple(f'arm_0_joint_{i}' for i in range(1, 8))
 WHEELS = ('front_left_wheel_joint', 'rear_right_wheel_joint')
 SOLUTION = (0.1, -0.2, 0.3, -0.4, 0.5, -0.6, 0.7)
@@ -95,7 +96,7 @@ class FakeIkServer(Node):
 
 
 def make(ros, succeed_on, roll_samples=8, timeout_s=0.5, delay_s=0.0, server=True,
-         joints=JOINTS, solves_unchecked=False):
+         joints=JOINTS, solves_unchecked=False, fallback_roll_samples=0):
     """Start the fake server (optional) and the backend; return (backend, fake)."""
     service = f'{unique_prefix()}/compute_ik'
     fake = None
@@ -104,7 +105,8 @@ def make(ros, succeed_on, roll_samples=8, timeout_s=0.5, delay_s=0.0, server=Tru
                                     context=ros.context))
     owner = ros.make_node('arm_interface_stand_in')
     backend = MoveItIkBackend(owner, service, 'arm_0', 'arm_0_end_effector_link',
-                              'arm_0_base_link', JOINTS, roll_samples, timeout_s)
+                              'arm_0_base_link', JOINTS, roll_samples, timeout_s,
+                              fallback_roll_samples=fallback_roll_samples)
     return backend, fake
 
 
@@ -312,3 +314,38 @@ def test_solution_inside_the_software_limits_is_returned(ros):
     backend, _ = make(ros, succeed_on=1)
     backend.set_joint_limits((-math.inf,) * 7, (math.inf,) * 7)
     assert backend.solve(TARGET).value == SOLUTION
+
+
+def test_finer_roll_grid_only_after_every_coarse_angle_failed(ros):
+    """
+    Try the fallback grid (new angles only) after all coarse rolls failed (sim gate 19 Nov).
+
+    4 coarse rolls (90 deg) fail, the fallback grid of 8 adds the 4 angles at 45 deg + k 90 deg;
+    the second of them succeeds: 6 requests, no unchecked diagnose call.
+    """
+    backend, fake = make(ros, succeed_on=6, roll_samples=4, fallback_roll_samples=8)
+    assert backend.solve(IkRequest((0.4, 0.0, 0.3), (0.0, 0.0, -1.0))).ok
+    assert len(fake.requests) == 6
+    unique = make(ros, succeed_on=None, roll_samples=4, fallback_roll_samples=8)[0]
+    result = unique.solve(IkRequest((0.4, 0.0, 0.3), (0.0, 0.0, -1.0)))
+    assert not result.ok and '8 roll' in result.reason
+
+
+def test_skips_solutions_with_a_half_turn_from_the_seed(ros):
+    """
+    Skip a solution whose joint 5 is about pi from the seed and try the next roll (soak 19 Nov).
+
+    arm_interface would refuse that move (ADR-011); returning it made a reachable task fail.
+    """
+    backend, fake = make(ros, succeed_on=1, roll_samples=4)
+    lower = (-math.inf, -2.36, -math.inf, -2.61, -math.inf, -2.18, -math.inf)
+    upper = (math.inf, 2.36, math.inf, 2.61, math.inf, 2.18, math.inf)
+    backend.set_joint_limits(lower, upper)
+    backend.set_half_turn_margin(0.1)
+    seed = list(SOLUTION)
+    seed[4] = SOLUTION[4] - math.pi + 0.02  # joint 5 would turn 3.12 rad
+    result = backend.solve(IkRequest(TARGET.position_m, TARGET.tool_axis, tuple(seed)))
+    assert isinstance(result, Refused) and 'half turn' in result.reason
+    assert len(fake.requests) == 4
+    near = backend.solve(IkRequest(TARGET.position_m, TARGET.tool_axis, SOLUTION))
+    assert near.ok

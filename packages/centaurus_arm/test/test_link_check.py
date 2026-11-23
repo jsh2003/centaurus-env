@@ -26,6 +26,7 @@ import math
 from centaurus_arm.core.link_check import joint_state_problem
 import pytest
 
+
 TIMEOUT_S = 0.3
 
 

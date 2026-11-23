@@ -65,10 +65,12 @@ REQUIRED_ON_REAL = ('base.estop_topic',)  # safety inputs that may be empty only
 # Names for which '' is a valid value, so '' cannot mean TODO VERIFY. The value must be a string
 # (empty allowed); the flag must be present and exactly True for every target, whatever the value.
 VERIFIED_BY_FLAG = {'arm.joint_prefix': 'arm.joint_prefix_verified'}
-HARD_LIMITS = {  # dotted key -> (comparison, hard value); SR-3
+HARD_LIMITS = {  # dotted key -> (comparison, hard value); SR-3 (control rate: SR-5)
     'base.max_linear_speed_mps': ('<=', 0.1),
     'base.max_angular_speed_radps': ('<=', 0.1),
     'arm.min_move_duration_s': ('>=', 8.0),
+    # base commands must arrive within the wheel controller's reference_timeout (0.1 s, Test #4)
+    'base.control_rate_hz': ('>=', 20.0),
 }
 # SR-5 stop chain for a lost Kinova link (ADR-008): arm_interface goes silent after
 # arm.joint_state_timeout_s, base_interface stops after base.arm_status_timeout_s without
@@ -98,6 +100,10 @@ FORBIDDEN_SUFFIXES = {'base.cmd_vel_topic': 'platform/cmd_vel'}
 # <ns>/centaurus/cmd_vel (ADR-006); a cmd_vel_topic whose name after the robot namespace is one of
 # these is refused.
 SHARED_TWIST_MUX_INPUTS = {'base.cmd_vel_topic': ('cmd_vel',)}
+# Software joint limits of the arm (decided 19 Nov from the Kortex Web App): 7 values each, in
+# degrees, +-inf for a continuous joint. arm_interface checks them against the robot description.
+SOFT_JOINT_LIMIT_KEYS = ('arm.soft_joint_lower_deg', 'arm.soft_joint_upper_deg')
+ARM_JOINT_COUNT = 7
 TARGETS = ('sim', 'real')
 _COMPARE = {'<=': operator.le, '>=': operator.ge}
 
@@ -159,6 +165,7 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
     problems.extend(_arm_link_stop_chain_problems(params))
     problems.extend(_operator_link_problems(params))
     problems.extend(_rotation_tip_problems(params))
+    problems.extend(_soft_joint_limit_problems(params))
 
     for key in POSITIVE_GEOMETRY:
         value = params.get(key)
@@ -176,6 +183,34 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
     if problems:
         return Refused('\n'.join(problems))
     return Ok(params)
+
+
+def _soft_joint_limit_problems(params: Mapping[str, Any]) -> list[str]:
+    """
+    Check the arm software joint limits: 7 numbers each, lower < upper per joint (SR-3, 19 Nov).
+
+    Parameters
+    ----------
+    params
+        Flat parameter dict.
+
+    Returns
+    -------
+    list[str]
+        One problem per malformed list or per joint without a range; empty otherwise.
+
+    """
+    lists = {}
+    for key in SOFT_JOINT_LIMIT_KEYS:
+        value = params.get(key)
+        if (not isinstance(value, (list, tuple)) or len(value) != ARM_JOINT_COUNT
+                or not all(_is_number(v) and not math.isnan(v) for v in value)):
+            return [f'{key} = {value!r} must be {ARM_JOINT_COUNT} numbers in degrees '
+                    '(.inf for a continuous joint) (SR-3 joint limits)']
+        lists[key] = value
+    lower, upper = (lists[key] for key in SOFT_JOINT_LIMIT_KEYS)
+    return [f'arm joint {i}: software limits [{lo}, {hi}] deg are not a range (SR-3)'
+            for i, (lo, hi) in enumerate(zip(lower, upper), start=1) if not lo < hi]
 
 
 def _operator_link_problems(params: Mapping[str, Any]) -> list[str]:

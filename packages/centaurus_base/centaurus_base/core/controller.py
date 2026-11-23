@@ -35,8 +35,9 @@ Deliberately NOT done here: no arrival decision (goal_check.py), no limit refusa
 """
 
 from dataclasses import dataclass
+import math
 
-from centaurus_base.core.geometry import Pose2D
+from centaurus_base.core.geometry import Pose2D, pose_error
 
 
 @dataclass(frozen=True)
@@ -129,9 +130,10 @@ def saturate_linear(vx: float, vy: float, max_linear_mps: float) -> tuple[float,
         (vx, vy) unchanged if the norm is within the limit, else scaled by max / norm.
 
     """
-    # TODO(SD5.3): 1. n = hypot(vx, vy); return (vx, vy) if n <= max
-    # TODO(SD5.3): 2. return (vx * max / n, vy * max / n)
-    raise NotImplementedError('SD5.3: saturate_linear')
+    n = math.hypot(vx, vy)
+    if n <= max_linear_mps:
+        return (vx, vy)
+    return (vx * max_linear_mps / n, vy * max_linear_mps / n)
 
 
 def compute_command(pose: Pose2D, goal: Pose2D, gains: ControllerGains,
@@ -155,8 +157,7 @@ def compute_command(pose: Pose2D, goal: Pose2D, gains: ControllerGains,
         Body-frame Twist2D with norm(vx, vy) <= max_linear_mps and |wz| <= max_angular_radps.
 
     """
-    # TODO(SD5.3): 1. ex, ey, eth = geometry.pose_error(pose, goal)
-    # TODO(SD5.3): 2. vx, vy = saturate_linear(k_p * ex, k_p * ey, max_linear_mps)
-    # TODO(SD5.3): 3. wz = clamp(k_theta * eth, -max_angular, +max_angular)
-    # TODO(SD5.3): 4. return Twist2D(vx, vy, wz)
-    raise NotImplementedError('SD5.3: compute_command')
+    ex, ey, eth = pose_error(pose, goal)
+    vx, vy = saturate_linear(gains.k_p * ex, gains.k_p * ey, limits.max_linear_mps)
+    wz = max(-limits.max_angular_radps, min(limits.max_angular_radps, gains.k_theta * eth))
+    return Twist2D(vx, vy, wz)

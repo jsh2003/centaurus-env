@@ -26,7 +26,12 @@ What it does:
     limit (core.limits.base_time_limit_s); task_server keeps only a constant fallback timeout.
     A control timer evaluates the Watchdog every cycle and publishes zero velocity
     within the same cycle on cancel, stale odometry, missing heartbeat, e-stop, lost link or
-    shutdown (FR-8, SR-5: stop within 1 s). This node may run on the Ridgeback PC so that the stop
+    shutdown (FR-8, SR-5: stop within 1 s). Every stop is a burst of EXPLICIT zero commands for
+    STOP_HOLD_S (the sim base keeps its last velocity when commands simply cease, ADR-012); while
+    idle the node publishes nothing, so a joystick or other twist_mux input is not blocked.
+    Commands are stamped with the node clock (sim time with use_sim_time) and sent every control
+    cycle at base.control_rate_hz >= MIN_CONTROL_RATE_HZ (wheel controller reference_timeout
+    0.1 s, Test #4). This node may run on the Ridgeback PC so that the stop
     still works when the Wi-Fi to the coordinator is lost.
 
 Called by: task_server (MoveBase, Heartbeat), scenario scripts (MoveBase).
@@ -59,18 +64,40 @@ Units and frames: m, rad, m/s, rad/s, s; MoveBase goals, results and poses in th
     (frame_id of the PoseSource samples, 'odom' in the sim), commands in the body frame.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
+import math
+import threading
+import time
 
-from centaurus_base.core.geometry import Pose2D
-from centaurus_base.motion_backend import MotionBackend
-from centaurus_base.pose_source import PoseSource
+from centaurus_base.core.arm_interlock import ArmStatusSample, check_arm_interlock
+from centaurus_base.core.controller import ControllerGains, Twist2D, VelocityLimits, ZERO_TWIST
+from centaurus_base.core.geometry import Pose2D, wrap_angle
+from centaurus_base.core.goal_check import goal_error, GoalTolerance
+from centaurus_base.core.limits import base_time_limit_s, check_configured_limits
+from centaurus_base.core.watchdog import Watchdog, WatchdogConfig, WatchdogVerdict
+from centaurus_base.motion_backend import BackendStatus, CmdVelBackend, MotionBackend
+from centaurus_base.pose_source import OdometryPoseSource, PoseSource
 from centaurus_interfaces.action import MoveBase
-from centaurus_interfaces.msg import ArmStatus, Heartbeat
+from centaurus_interfaces.msg import ArmStatus, BaseStatus, Heartbeat
+from geometry_msgs.msg import TwistStamped
+from rcl_interfaces.msg import ParameterDescriptor
 import rclpy
-from rclpy.action import CancelResponse, GoalResponse
+from rclpy.action import ActionServer, CancelResponse, GoalResponse
+from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool
+
+MIN_CONTROL_RATE_HZ = 20.0  # wheel controller reference_timeout 0.1 s (Test #4) -> >= 20 Hz
+STOP_HOLD_S = 1.0           # explicit zero commands after every stop (ADR-012: no implicit stop)
+FEEDBACK_PERIOD_S = 0.2     # MoveBase feedback period
+INPUT_POLL_S = 0.05         # poll period while a new goal waits for its inputs
+NAME_FIELDS = ('move_base_action', 'base_status_topic', 'heartbeat_topic', 'arm_status_topic',
+               'cmd_vel_topic', 'cmd_frame_id', 'odom_topic')
+OPTIONAL_NAME_FIELDS = ('estop_topic', 'wifi_topic')  # '' = input not available / not used
+SECTION = {'move_base_action': 'centaurus', 'base_status_topic': 'centaurus',
+           'heartbeat_topic': 'centaurus', 'arm_status_topic': 'centaurus'}  # others: base.*
 
 
 @dataclass(frozen=True)
@@ -111,7 +138,8 @@ class BaseConfig:
     k_theta
         Angular gain [1/s].
     control_rate_hz
-        Control and watchdog rate [Hz] (>= 10 so a stop takes < 0.1 s).
+        Control and watchdog rate [Hz] (>= MIN_CONTROL_RATE_HZ = 20: the wheel controller's
+        reference_timeout of 0.1 s needs a command at least every 0.05 s with margin).
     heartbeat_timeout_s
         Watchdog heartbeat timeout [s].
     odom_timeout_s
@@ -151,6 +179,48 @@ class BaseConfig:
     status_rate_hz: float
 
 
+class _ActiveGoal:
+    """Book-keeping of the one active MoveBase goal (guarded by BaseInterfaceNode._lock)."""
+
+    def __init__(self, goal: Pose2D, deadline_s: float, time_limit_s: float) -> None:
+        """
+        Store the goal and its deadline.
+
+        Parameters
+        ----------
+        goal
+            Base goal in the odometry frame.
+        deadline_s
+            Monotonic time [s] after which the goal fails (base time limit).
+        time_limit_s
+            The time limit itself [s], for the reason text.
+
+        """
+        self.goal = goal
+        self.deadline_s = deadline_s
+        self.time_limit_s = time_limit_s
+        self.done = threading.Event()
+        self.success = False
+        self.reason = ''
+        self.cancelled = False
+
+    def finish(self, success: bool, reason: str = '') -> None:
+        """
+        Record the outcome once and wake the execute callback.
+
+        Parameters
+        ----------
+        success
+            True only on arrival within the tolerance (FR-4).
+        reason
+            Failure reason; empty on success.
+
+        """
+        if not self.done.is_set():
+            self.success, self.reason = success, reason
+            self.done.set()
+
+
 class BaseInterfaceNode(Node):
     """Node 'base_interface' (see module docstring for all interfaces and QoS)."""
 
@@ -176,16 +246,37 @@ class BaseInterfaceNode(Node):
 
         """
         super().__init__('base_interface', **node_kwargs)
-        self._pose_source = pose_source
-        self._motion_backend = motion_backend
-        # TODO(SD5.3): 1. self._config = self._load_config(); limits.check_configured_limits
-        # TODO(SD5.3): 2. create default seams if None (OdometryPoseSource, CmdVelBackend with
-        #              self._publish_twist)
-        # TODO(SD5.3): 3. watchdog = core.watchdog.Watchdog(WatchdogConfig(...))
-        # TODO(SD5.3): 4. self._create_interfaces(); control timer at control_rate_hz ->
-        #              self._control_step; status timer -> self._publish_status
-        # TODO(SD5.3): 5. on shutdown (destroy_node) publish zero velocity once more
         self._config = self._load_config()
+        c = self._config
+        self._limits = VelocityLimits(c.max_linear_speed_mps, c.max_angular_speed_radps)
+        checked = check_configured_limits(self._limits)
+        if not checked.ok:
+            raise ValueError(checked.reason)
+        self._lock = threading.RLock()
+        self._group = ReentrantCallbackGroup()
+        self._active: _ActiveGoal | None = None
+        self._arm_status: ArmStatusSample | None = None
+        self._estop = False
+        self._verdict = WatchdogVerdict(stop=True, reasons=('watchdog not evaluated yet',))
+        self._last_command = ZERO_TWIST
+        self._zero_until_s = 0.0
+        self._last_seq: int | None = None
+        self._shut_down = False
+        self._watchdog = Watchdog(WatchdogConfig(c.heartbeat_timeout_s, c.odom_timeout_s))
+        self._cmd_pub = self.create_publisher(TwistStamped, c.cmd_vel_topic, 10)
+        self._pose_source = pose_source or OdometryPoseSource(
+            self, c.odom_topic, now_s=time.monotonic, callback_group=self._group)
+        self._motion_backend = motion_backend or CmdVelBackend(
+            self._publish_twist, ControllerGains(c.k_p_linear, c.k_theta), self._limits,
+            GoalTolerance(c.position_tolerance_m, c.yaw_tolerance_deg))
+        self._create_interfaces()
+        self._control_timer = self.create_timer(1.0 / c.control_rate_hz, self._control_step,
+                                                callback_group=self._group)
+        self._status_timer = self.create_timer(1.0 / c.status_rate_hz, self._publish_status,
+                                               callback_group=self._group)
+        self.get_logger().info(
+            f'base_interface ready: cmd_vel {c.cmd_vel_topic} at {c.control_rate_hz} Hz, '
+            f'limits {c.max_linear_speed_mps} m/s, {c.max_angular_speed_radps} rad/s')
 
     def _load_config(self) -> BaseConfig:
         """
@@ -199,19 +290,59 @@ class BaseInterfaceNode(Node):
         ------
         ValueError
             Missing/empty required names, cmd_vel_topic ending in 'platform/cmd_vel',
-            limits above the hard limits, control_rate_hz < 10.
+            limits above the hard limits, control_rate_hz < MIN_CONTROL_RATE_HZ.
 
         """
-        # TODO(SD5.3): 1. declare every BaseConfig field (estop/wifi topics may be empty)
-        # TODO(SD5.3): 2. raise ValueError naming the parameter on every failed check
-        raise NotImplementedError('SD5.3: BaseInterfaceNode._load_config')
+        descriptor = ParameterDescriptor(dynamic_typing=True)
+        values = {}
+        problems = []
+        for field in fields(BaseConfig):
+            name = f"{SECTION.get(field.name, 'base')}.{field.name}"
+            value = self.declare_parameter(name, None, descriptor).value
+            if field.name in NAME_FIELDS + OPTIONAL_NAME_FIELDS:
+                if not isinstance(value, str):
+                    problems.append(f'{name} is missing or not a string (TODO VERIFY)')
+                elif field.name in NAME_FIELDS and not value.strip():
+                    problems.append(f'{name} is empty (TODO VERIFY)')
+            elif (isinstance(value, bool) or not isinstance(value, (int, float))
+                  or not math.isfinite(value)):
+                problems.append(f'{name} = {value!r} is missing or not a number')
+            elif value <= 0.0:
+                problems.append(f'{name} = {value} must be > 0')
+            values[field.name] = float(value) if isinstance(value, int) and not isinstance(
+                value, bool) else value
+        if not problems:
+            topic = values['cmd_vel_topic'].rstrip('/')
+            if topic == 'platform/cmd_vel' or topic.endswith('/platform/cmd_vel'):
+                problems.append(f'base.cmd_vel_topic = {topic} is the twist_mux output: it '
+                                'bypasses the mux and its stop logic (SR-5)')
+            if values['control_rate_hz'] < MIN_CONTROL_RATE_HZ:
+                problems.append(f"base.control_rate_hz = {values['control_rate_hz']} < "
+                                f'{MIN_CONTROL_RATE_HZ}: the wheel controller drops commands '
+                                'older than 0.1 s (reference_timeout)')
+        if problems:
+            raise ValueError('base_interface refuses to start:\n' + '\n'.join(problems))
+        return BaseConfig(**values)
 
     def _create_interfaces(self) -> None:
         """Create the action server, publishers and subscriptions of the module docstring."""
-        # TODO(SD5.3): 1. ActionServer(MoveBase, goal/cancel/execute callbacks, Reentrant group)
-        # TODO(SD5.3): 2. BaseStatus + TwistStamped publishers; Heartbeat, ArmStatus, e-stop and
-        #              Wi-Fi subscriptions with the QoS from the docstring
-        raise NotImplementedError('SD5.3: BaseInterfaceNode._create_interfaces')
+        c = self._config
+        self._action_server = ActionServer(
+            self, MoveBase, c.move_base_action, execute_callback=self._execute_move_base,
+            goal_callback=self._on_move_base_goal, cancel_callback=self._on_move_base_cancel,
+            callback_group=self._group)
+        self._status_pub = self.create_publisher(BaseStatus, c.base_status_topic, 10)
+        best_effort = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+        self.create_subscription(Heartbeat, c.heartbeat_topic, self._on_heartbeat, best_effort,
+                                 callback_group=self._group)
+        self.create_subscription(ArmStatus, c.arm_status_topic, self._on_arm_status, 10,
+                                 callback_group=self._group)
+        if c.estop_topic:
+            self.create_subscription(Bool, c.estop_topic, self._on_estop, best_effort,
+                                     callback_group=self._group)
+        if c.wifi_topic:
+            self.create_subscription(Bool, c.wifi_topic, self._on_wifi, best_effort,
+                                     callback_group=self._group)
 
     def _on_move_base_goal(self, goal: MoveBase.Goal) -> GoalResponse:
         """
@@ -228,8 +359,11 @@ class BaseInterfaceNode(Node):
             GoalResponse.ACCEPT, or REJECT while another goal is active.
 
         """
-        # TODO(SD5.3): 1. REJECT while a goal is active; ACCEPT otherwise
-        raise NotImplementedError('SD5.3: BaseInterfaceNode._on_move_base_goal')
+        with self._lock:
+            if self._active is not None and not self._active.done.is_set():
+                self.get_logger().warning('MoveBase goal rejected: another goal is active')
+                return GoalResponse.REJECT
+        return GoalResponse.ACCEPT
 
     def _on_move_base_cancel(self, goal_handle) -> CancelResponse:
         """
@@ -246,9 +380,12 @@ class BaseInterfaceNode(Node):
             CancelResponse.ACCEPT.
 
         """
-        # TODO(SD5.3): 1. self._motion_backend.stop() — do not wait for the next control cycle
-        # TODO(SD5.3): 2. return CancelResponse.ACCEPT
-        raise NotImplementedError('SD5.3: BaseInterfaceNode._on_move_base_cancel')
+        with self._lock:
+            self._stop_base()
+            if self._active is not None:
+                self._active.cancelled = True
+                self._active.finish(False, 'cancelled')
+        return CancelResponse.ACCEPT
 
     def _execute_move_base(self, goal_handle) -> MoveBase.Result:
         """
@@ -265,32 +402,157 @@ class BaseInterfaceNode(Node):
             final_x/y/yaw from the PoseSource (FR-7).
 
         """
-        # TODO(SD5.3): 1. sample = pose_source.latest(); refuse if there is none ('no base pose
-        #              yet') or goal.frame_id != sample.frame_id (reason names both frames,
-        #              ADR-007); refuse with the reason of core.arm_interlock.check_arm_interlock(
-        #              self._arm_status, now, arm_status_timeout_s) if it is not Ok (missing,
-        #              stale = arm link lost, or not in transport posture; SR-6, SR-5)
-        # TODO(SD5.3): 2. watchdog.reset(now); refuse if it does not clear (reason from verdict)
-        # TODO(SD5.3): 3. time limit = limits.base_time_limit_s(distance, angle, ...) — the only
-        #              place where the base time limit is computed
-        # TODO(SD5.3): 4. motion_backend.start(goal); wait on an Event set by _control_step;
-        #              publish feedback remaining distance / angle
-        # TODO(SD5.3): 5. fill the result from the latest pose (goal_check.goal_error)
-        raise NotImplementedError('SD5.3: BaseInterfaceNode._execute_move_base')
+        request = goal_handle.request
+        grace_until = time.monotonic() + self._input_grace_s()
+        while True:  # inputs that are missing or stale may still arrive (start-up race)
+            now = time.monotonic()
+            with self._lock:
+                refusal, permanent = self._refusal(request, now)
+            if not refusal or permanent or now >= grace_until or goal_handle.is_cancel_requested:
+                break
+            time.sleep(INPUT_POLL_S)
+        with self._lock:
+            if refusal:
+                self.get_logger().warning(f'MoveBase refused: {refusal}')
+                goal_handle.abort()
+                return self._result(False, refusal, None)
+            sample = self._pose_source.latest()
+            goal = Pose2D(float(request.x), float(request.y), wrap_angle(float(request.yaw)))
+            distance, _ = goal_error(sample.pose, goal)
+            angle = wrap_angle(goal.yaw - sample.pose.yaw)
+            limit_s = base_time_limit_s(distance, angle, self._limits,
+                                        self._config.time_limit_factor,
+                                        self._config.time_limit_margin_s)
+            active = _ActiveGoal(goal, now + limit_s, limit_s)
+            self._active = active
+            self._motion_backend.start(goal)
+        self.get_logger().info(f'MoveBase to ({goal.x:.3f}, {goal.y:.3f}, {goal.yaw:.3f}) in '
+                               f'{sample.frame_id}, time limit {limit_s:.1f} s')
+        while not active.done.wait(FEEDBACK_PERIOD_S):
+            if goal_handle.is_cancel_requested:
+                self._on_move_base_cancel(goal_handle)
+                break
+            latest = self._pose_source.latest()
+            if latest is not None:
+                d, h = goal_error(latest.pose, goal)
+                goal_handle.publish_feedback(MoveBase.Feedback(remaining_distance_m=d,
+                                                               remaining_angle_deg=h))
+        with self._lock:
+            if self._active is active:
+                self._active = None
+        result = self._result(active.success, active.reason, goal)
+        if active.cancelled or goal_handle.is_cancel_requested:
+            goal_handle.canceled()
+        elif active.success:
+            goal_handle.succeed()
+        else:
+            goal_handle.abort()
+        self.get_logger().info(f'MoveBase finished: success={result.success} {result.reason} '
+                               f'error {result.error_m:.3f} m / {result.error_deg:.1f} deg')
+        return result
+
+    def _input_grace_s(self) -> float:
+        """Return how long a new goal may wait for missing or stale inputs [s]."""
+        c = self._config
+        return max(c.heartbeat_timeout_s, c.odom_timeout_s, c.arm_status_timeout_s)
+
+    def _refusal(self, request: MoveBase.Goal, now_s: float) -> tuple[str, bool]:
+        """
+        Return why a new goal must be refused; resets the watchdog latch when all is fresh.
+
+        Parameters
+        ----------
+        request
+            The MoveBase goal.
+        now_s
+            Current monotonic time [s].
+
+        Returns
+        -------
+        tuple[str, bool]
+            (reason, permanent): reason '' = accept; permanent = waiting cannot help (frame,
+            non-finite goal), otherwise the input may still arrive within _input_grace_s.
+
+        """
+        if not all(math.isfinite(v) for v in (request.x, request.y, request.yaw)):
+            return 'goal contains a non-finite value', True
+        sample = self._pose_source.latest()
+        if sample is None:
+            return 'no base pose yet (odometry not received)', False
+        if request.frame_id != sample.frame_id:
+            return (f"goal frame '{request.frame_id}' is not the odometry frame "
+                    f"'{sample.frame_id}' (ADR-007)"), True
+        interlock = check_arm_interlock(self._arm_status, now_s,
+                                        self._config.arm_status_timeout_s)
+        if not interlock.ok:
+            return interlock.reason, False
+        self._watchdog.feed_odometry(sample.stamp_s)
+        if not self._watchdog.reset(now_s):
+            verdict = self._watchdog.evaluate(now_s)
+            return 'watchdog: ' + ', '.join(verdict.reasons), False
+        self._verdict = self._watchdog.evaluate(now_s)
+        return '', False
+
+    def _result(self, success: bool, reason: str, goal: Pose2D | None) -> MoveBase.Result:
+        """Build a MoveBase result with the MEASURED pose (FR-4, FR-7)."""
+        result = MoveBase.Result(success=success, reason=reason)
+        sample = self._pose_source.latest()
+        if sample is not None:
+            result.final_x, result.final_y = sample.pose.x, sample.pose.y
+            result.final_yaw = wrap_angle(sample.pose.yaw)
+            if goal is not None:
+                result.error_m, result.error_deg = goal_error(sample.pose, goal)
+            else:
+                result.error_m = result.error_deg = math.nan
+        else:
+            result.final_x = result.final_y = result.final_yaw = math.nan
+            result.error_m = result.error_deg = math.nan
+        return result
 
     def _control_step(self) -> None:
         """Run one control cycle: watchdog first, then the backend update."""
-        # TODO(SD5.3): 1. feed watchdog with the PoseSource stamp; verdict = evaluate(now)
-        # TODO(SD5.3): 2. verdict.stop -> motion_backend.stop(), abort the active goal with
-        #              ', '.join(verdict.reasons)
-        # TODO(SD5.3): 3. check_arm_interlock(...) not Ok while moving -> motion_backend.stop()
-        #              in this cycle and abort with its reason (SR-6; stale = Kinova link, SR-5)
-        # TODO(SD5.3): 4. else update = motion_backend.update(latest pose, now); ARRIVED/FAILED
-        #              -> finish the goal; time limit exceeded -> stop + abort with
-        #              'time limit <t> s exceeded'
-        raise NotImplementedError('SD5.3: BaseInterfaceNode._control_step')
+        now = time.monotonic()
+        with self._lock:
+            if self._shut_down:
+                return
+            sample = self._pose_source.latest()
+            if sample is not None:
+                self._watchdog.feed_odometry(sample.stamp_s)
+            self._verdict = self._watchdog.evaluate(now)
+            active = self._active if (self._active and not self._active.done.is_set()) else None
+            if active is None:
+                if now < self._zero_until_s:
+                    self._publish_twist(ZERO_TWIST)
+                return
+            if self._verdict.stop:
+                self._stop_base()
+                active.finish(False, 'watchdog: ' + ', '.join(self._verdict.reasons))
+                return
+            interlock = check_arm_interlock(self._arm_status, now,
+                                            self._config.arm_status_timeout_s)
+            if not interlock.ok:
+                self._stop_base()
+                active.finish(False, interlock.reason)
+                return
+            if now > active.deadline_s:
+                self._stop_base()
+                active.finish(False, f'time limit {active.time_limit_s:.1f} s exceeded')
+                return
+            update = self._motion_backend.update(sample, now)
+            if update.status == BackendStatus.ARRIVED:
+                self._stop_base()
+                active.finish(True)
+            elif update.status in (BackendStatus.FAILED, BackendStatus.IDLE):
+                self._stop_base()
+                active.finish(False, update.reason or 'motion backend stopped without a result')
 
-    def _publish_twist(self, command) -> None:
+    def _stop_base(self) -> None:
+        """Stop now: zero velocity in this call, then a STOP_HOLD_S burst of zeros (ADR-012)."""
+        self._motion_backend.stop()
+        self._publish_twist(ZERO_TWIST)
+        self._zero_until_s = time.monotonic() + STOP_HOLD_S
+
+    def _publish_twist(self, command: Twist2D) -> None:
         """
         Publish one Twist2D as TwistStamped (header.frame_id = cmd_frame_id) on cmd_vel.
 
@@ -300,8 +562,14 @@ class BaseInterfaceNode(Node):
             Body-frame Twist2D to publish [m/s, rad/s].
 
         """
-        # TODO(SD5.3): 1. msg.twist.linear.x = vx, linear.y = vy, angular.z = wz; stamp = now
-        raise NotImplementedError('SD5.3: BaseInterfaceNode._publish_twist')
+        msg = TwistStamped()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = self._config.cmd_frame_id
+        msg.twist.linear.x = float(command.vx)
+        msg.twist.linear.y = float(command.vy)
+        msg.twist.angular.z = float(command.wz)
+        self._last_command = command
+        self._cmd_pub.publish(msg)
 
     def _on_heartbeat(self, msg: Heartbeat) -> None:
         """
@@ -313,8 +581,11 @@ class BaseInterfaceNode(Node):
             Received message.
 
         """
-        # TODO(SD5.3): 1. watchdog.feed_heartbeat(monotonic now); track seq gaps for the log
-        raise NotImplementedError('SD5.3: BaseInterfaceNode._on_heartbeat')
+        with self._lock:
+            self._watchdog.feed_heartbeat(time.monotonic())
+            if self._last_seq is not None and msg.seq > self._last_seq + 1:
+                self.get_logger().warning(f'heartbeat gap: seq {self._last_seq} -> {msg.seq}')
+            self._last_seq = msg.seq
 
     def _on_arm_status(self, msg: ArmStatus) -> None:
         """
@@ -326,10 +597,8 @@ class BaseInterfaceNode(Node):
             Received message.
 
         """
-        # TODO(SD5.3): 1. self._arm_status = core.arm_interlock.ArmStatusSample(
-        #              msg.in_transport_posture, monotonic now); the age check happens in
-        #              check_arm_interlock (base.arm_status_timeout_s, ADR-008)
-        raise NotImplementedError('SD5.3: BaseInterfaceNode._on_arm_status')
+        with self._lock:
+            self._arm_status = ArmStatusSample(bool(msg.in_transport_posture), time.monotonic())
 
     def _on_estop(self, msg: Bool) -> None:
         """
@@ -341,8 +610,14 @@ class BaseInterfaceNode(Node):
             Received message.
 
         """
-        # TODO(SD5.3): 1. watchdog.set_estop(msg.data); stop in the same callback if true
-        raise NotImplementedError('SD5.3: BaseInterfaceNode._on_estop')
+        with self._lock:
+            self._estop = bool(msg.data)
+            self._watchdog.set_estop(self._estop)
+            if self._estop:
+                self._verdict = self._watchdog.evaluate(time.monotonic())
+                if self._active is not None and not self._active.done.is_set():
+                    self._stop_base()
+                    self._active.finish(False, 'watchdog: e-stop active')
 
     def _on_wifi(self, msg: Bool) -> None:
         """
@@ -354,14 +629,25 @@ class BaseInterfaceNode(Node):
             Received message.
 
         """
-        # TODO(SD5.3): 1. watchdog.set_link(msg.data)
-        raise NotImplementedError('SD5.3: BaseInterfaceNode._on_wifi')
+        with self._lock:
+            self._watchdog.set_link(bool(msg.data))
 
     def _publish_status(self) -> None:
         """Publish BaseStatus (pose, moving, estop, watchdog_tripped)."""
-        # TODO(SD5.3): 1. fill from PoseSource.latest(), backend state and the last verdict;
-        #              header.frame_id = sample.frame_id (task_server sends goals in it)
-        raise NotImplementedError('SD5.3: BaseInterfaceNode._publish_status')
+        with self._lock:
+            sample = self._pose_source.latest()
+            msg = BaseStatus()
+            msg.moving = (self._active is not None and not self._active.done.is_set()
+                          and not self._last_command.is_zero())
+            msg.estop = self._estop
+            msg.watchdog_tripped = self._verdict.stop
+        if sample is not None:
+            msg.header.frame_id = sample.frame_id
+            msg.header.stamp = self.get_clock().now().to_msg()
+            msg.x, msg.y, msg.yaw = sample.pose.x, sample.pose.y, wrap_angle(sample.pose.yaw)
+        else:
+            msg.x = msg.y = msg.yaw = math.nan
+        self._status_pub.publish(msg)
 
     def latest_pose(self) -> Pose2D | None:
         """
@@ -373,8 +659,23 @@ class BaseInterfaceNode(Node):
             Latest measured Pose2D, or None if no odometry arrived yet.
 
         """
-        # TODO(SD5.3): 1. sample = self._pose_source.latest(); return sample.pose if sample
-        raise NotImplementedError('SD5.3: BaseInterfaceNode.latest_pose')
+        sample = self._pose_source.latest()
+        return sample.pose if sample is not None else None
+
+    def destroy_node(self) -> None:
+        """Publish zero velocity before the node goes away (shutdown is a stop, SR-5)."""
+        with self._lock:
+            if not self._shut_down:
+                self._shut_down = True
+                self._motion_backend.stop()
+                if self._active is not None:
+                    self._active.finish(False, 'base_interface shut down')
+                for _ in range(3):
+                    try:
+                        self._publish_twist(ZERO_TWIST)
+                    except Exception:  # noqa: B902 - context may already be shut down
+                        break
+        super().destroy_node()
 
 
 def main(args: list[str] | None = None) -> None:

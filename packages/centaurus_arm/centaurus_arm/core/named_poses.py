@@ -37,8 +37,9 @@ Units and frames: joint angles [rad], joint order joint_1 .. joint_7.
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+import math
 
-from centaurus_arm.core.result import Result
+from centaurus_arm.core.result import Ok, Refused, Result
 
 REQUIRED_POSES = ('transport', 'home')  # poses every config must define (SR-6 needs 'transport')
 
@@ -84,10 +85,20 @@ def load_named_poses(raw: Mapping[str, Sequence[float]],
         pose from REQUIRED_POSES is missing. The message names the pose.
 
     """
-    # TODO(SD5.2): 1. check every name in REQUIRED_POSES is a key of raw, else ValueError
-    # TODO(SD5.2): 2. for each pose: len == joint_count, all math.isfinite, else ValueError
-    # TODO(SD5.2): 3. return {name: NamedPose(name, tuple(float(v) for v in values))}
-    raise NotImplementedError('SD5.2: load_named_poses')
+    missing = [name for name in REQUIRED_POSES if name not in raw]
+    if missing:
+        raise ValueError(f"named pose(s) {', '.join(missing)} missing (required: "
+                         f"{', '.join(REQUIRED_POSES)})")
+    poses = {}
+    for name, values in raw.items():
+        values = list(values)
+        if len(values) != joint_count:
+            raise ValueError(f"named pose '{name}' has {len(values)} joints, expected "
+                             f'{joint_count}')
+        if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in values):
+            raise ValueError(f"named pose '{name}' contains a non-finite value: {values}")
+        poses[name] = NamedPose(name, tuple(float(v) for v in values))
+    return poses
 
 
 def select_pose(poses: Mapping[str, NamedPose], name: str, poses_verified: bool) -> Result:
@@ -110,8 +121,9 @@ def select_pose(poses: Mapping[str, NamedPose], name: str, poses_verified: bool)
         unverified poses (reason mentions VR-1).
 
     """
-    # TODO(SD5.2): 1. if not poses_verified: Refused('named poses not verified in the Digital Twin
-    #              (VR-1): set arm.named_poses_verified')
-    # TODO(SD5.2): 2. if name not in poses: Refused(f"unknown named pose '{name}', known: ...")
-    # TODO(SD5.2): 3. return Ok(poses[name])
-    raise NotImplementedError('SD5.2: select_pose')
+    if not poses_verified:
+        return Refused('named poses not verified in the Digital Twin (VR-1): set '
+                       'arm.named_poses_verified for this target')
+    if name not in poses:
+        return Refused(f"unknown named pose '{name}', known: {', '.join(sorted(poses))}")
+    return Ok(poses[name])

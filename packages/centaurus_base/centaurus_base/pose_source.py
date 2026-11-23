@@ -41,8 +41,10 @@ Deliberately NOT done here: no task-frame conversion (task_server fixes the task
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+import threading
+import time
 
-from centaurus_base.core.geometry import Pose2D
+from centaurus_base.core.geometry import Pose2D, yaw_from_quaternion
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 
@@ -87,7 +89,7 @@ class PoseSource(ABC):
 class OdometryPoseSource(PoseSource):
     """PoseSource reading nav_msgs/Odometry from base.odom_topic."""
 
-    def __init__(self, node: Node, topic: str, now_s=None) -> None:
+    def __init__(self, node: Node, topic: str, now_s=None, callback_group=None) -> None:
         """
         Subscribe to the odometry topic.
 
@@ -99,11 +101,17 @@ class OdometryPoseSource(PoseSource):
             Odometry topic name (base.odom_topic).
         now_s
             Callable returning the monotonic time [s]; default time.monotonic.
+        callback_group
+            Callback group of the subscription (None = the node's default group).
 
         """
-        # TODO(SD5.3): 1. store node, topic, now_s (default time.monotonic), latest = None
-        # TODO(SD5.3): 2. node.create_subscription(Odometry, topic, self._on_odometry, 10)
-        raise NotImplementedError('SD5.3: OdometryPoseSource.__init__')
+        self._node = node
+        self._topic = topic
+        self._now_s = now_s if now_s is not None else time.monotonic
+        self._lock = threading.Lock()
+        self._latest: TimedPose | None = None
+        self._subscription = node.create_subscription(Odometry, topic, self._on_odometry, 10,
+                                                      callback_group=callback_group)
 
     def _on_odometry(self, msg: Odometry) -> None:
         """
@@ -115,9 +123,13 @@ class OdometryPoseSource(PoseSource):
             Received message.
 
         """
-        # TODO(SD5.3): 1. yaw = geometry.yaw_from_quaternion(orientation)
-        # TODO(SD5.3): 2. store TimedPose(Pose2D(x, y, yaw), now_s(), msg.header.frame_id)
-        raise NotImplementedError('SD5.3: OdometryPoseSource._on_odometry')
+        q = msg.pose.pose.orientation
+        yaw = yaw_from_quaternion(q.x, q.y, q.z, q.w)
+        p = msg.pose.pose.position
+        sample = TimedPose(Pose2D(float(p.x), float(p.y), yaw), float(self._now_s()),
+                           msg.header.frame_id)
+        with self._lock:
+            self._latest = sample
 
     def latest(self) -> TimedPose | None:
         """
@@ -129,5 +141,5 @@ class OdometryPoseSource(PoseSource):
             Newest TimedPose, or None if no sample arrived yet.
 
         """
-        # TODO(SD5.3): 1. return the stored sample under the lock
-        raise NotImplementedError('SD5.3: OdometryPoseSource.latest')
+        with self._lock:
+            return self._latest
