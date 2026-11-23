@@ -78,6 +78,29 @@ rosdep install --from-paths src --ignore-src -r --simulate --rosdistro jazzy --d
       `ros2 topic echo /r100_0135/manipulators/robot_description --once --field data | grep -c 'arm_0_joint'`
       (> 0; `real.yaml` names this topic, filled 23 Nov from the topic list of 19 Nov).
 
+## Step 3b — Build the same packages on the laptop VM (operator side)
+
+ROS 2 only exchanges our own message types (`ExecuteTask`, `MoveArm`, `TaskStatus`, `Heartbeat`, …) when
+both sides know them, and Jazzy compares a **type hash**: an interface from another commit (for example
+`MoveArm` without `path_checked`, #48) gives topics and actions that exist but deliver nothing. So the
+laptop VM builds the **same commit** as the robot.
+
+```bash
+mkdir -p ~/centaurus_lab_ws/src && tar xzf ~/centaurus-<commit>.tgz -C ~/centaurus_lab_ws/src --strip-components=1
+# centaurus_tests is not in the robot archive: add it from the same commit
+git -C ~/centaurus-env archive <commit> packages/centaurus_tests | tar x -C ~/centaurus_lab_ws/src --strip-components=1
+cd ~/centaurus_lab_ws && source /opt/ros/jazzy/setup.bash
+colcon build --packages-select centaurus_interfaces centaurus_coordinator centaurus_tests --parallel-workers 2
+source install/setup.bash
+ros2 interface show centaurus_interfaces/action/MoveArm | grep path_checked   # same as on the robot
+```
+
+- [ ] `centaurus_tests` also uses `moveit_msgs` (not in a plain ROS desktop): `ros2 pkg list | grep -x
+      moveit_msgs` on the laptop VM; if missing, `sudo apt install ros-jazzy-moveit-msgs` there (laptop only,
+      never on the robot without the team).
+- [ ] On both machines `ros2 interface show centaurus_interfaces/action/MoveArm` prints the same fields.
+- [ ] `operator_heartbeat` and the scenario scripts are started from this workspace.
+
 ## Step 4 — Start the nodes, nothing moves
 
 1. Laptop VM: `ros2 run centaurus_coordinator operator_heartbeat --ros-args --params-file
