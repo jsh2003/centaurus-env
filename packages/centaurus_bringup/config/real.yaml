@@ -14,7 +14,7 @@
       ik_service: ''                                         # MoveIt GetPositionIK service; TODO VERIFY on lab machine
       fk_service: ''                                         # MoveIt GetPositionFK; TODO VERIFY on the robot ('' = no end-effector pose, nothing else is blocked)
       state_validity_service: ''                               # MoveIt GetStateValidity for the FR-6 path check ('' = path not checked); TODO VERIFY on the robot
-      robot_description_topic: ''                            # URDF the arm runs with (joint limits); TODO VERIFY on the robot (Route B: /r100_0135/robot_description expected, ADR-008)
+      robot_description_topic: /r100_0135/manipulators/robot_description  # published by /r100_0135/manipulators/robot_state_publisher; seen 19 Nov (ros2 topic list, arm on the Netgear switch)
       moveit_group: ''                                       # MoveIt planning group; TODO VERIFY on lab machine
       tip_link: arm_0_end_effector_link                      # verified 19 Nov (/r100_0135/manipulators/tf_static); no gripper, no tool_frame
       named_poses_verified: false                              # named poses not yet checked with the mounted arm (VR-1: Digital Twin first, then the lab); set true only after the lab check
