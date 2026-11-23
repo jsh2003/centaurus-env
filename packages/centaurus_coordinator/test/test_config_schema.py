@@ -242,3 +242,23 @@ def test_operator_heartbeat_needs_a_name_and_a_timeout_below_1s(valid_params):
         result = validate_config({**valid_params, 'task.operator_heartbeat_timeout_s': bad}, 'sim')
         assert isinstance(result, Refused) and 'operator_heartbeat_timeout_s' in result.reason
     assert validate_config({**valid_params, 'task.operator_heartbeat_timeout_s': 0.5}, 'sim').ok
+
+
+def test_operator_stop_chain_must_fit_into_1s(valid_params):
+    """
+    Refuse a start when heartbeat timeout + task_server tick + base control period >= 1 s.
+
+    With a 20 Hz tick and a 20 Hz base control rate, 0.85 s still fits (0.95 s) and 0.95 s does
+    not (1.05 s), although each value alone is below 1 s (safety review S8a, ADR-008).
+
+    Requirement: SR-5.
+    """
+    fits = {**valid_params, 'task.operator_heartbeat_timeout_s': 0.85,
+            'base.control_rate_hz': 20.0}
+    assert validate_config(fits, 'sim').ok
+    too_slow = {**fits, 'task.operator_heartbeat_timeout_s': 0.95}
+    result = validate_config(too_slow, 'sim')
+    assert isinstance(result, Refused) and 'operator' in result.reason and 'SR-5' in result.reason
+    assert '1.05' in result.reason
+    slow_base = {**fits, 'base.control_rate_hz': 5.0}  # 0.85 + 0.05 + 0.2 = 1.10 s
+    assert isinstance(validate_config(slow_base, 'sim'), Refused)

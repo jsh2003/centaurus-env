@@ -79,6 +79,9 @@ ARM_LINK_STOP_BUDGET_S = 1.0
 # without an operator heartbeat; detection alone must stay below the 1 s budget.
 OPERATOR_TIMEOUT_KEY = 'task.operator_heartbeat_timeout_s'
 OPERATOR_STOP_BUDGET_S = 1.0
+# Rate of the task_server timer that ticks the runner (and so evaluates the operator heartbeat).
+# Single source: task_server_node uses this constant, so the budget rule and the node always agree.
+TASK_SERVER_TICK_HZ = 20.0
 # SR-3 (Specification V1.4): during rotation the tip of the fully extended arm moves at most
 # 0.1 m/s. Rotation and translation limits apply separately (decided 18 Nov): only the rotation
 # is checked here.
@@ -177,7 +180,11 @@ def validate_config(params: Mapping[str, Any], target: str) -> Result:
 
 def _operator_link_problems(params: Mapping[str, Any]) -> list[str]:
     """
-    Check the operator heartbeat timeout: 0 < timeout < OPERATOR_STOP_BUDGET_S (SR-5, ADR-008).
+    Check the stop chain of a lost operator link fits into OPERATOR_STOP_BUDGET_S (SR-5, ADR-008).
+
+    Chain (safety review S8a): the heartbeat timeout of task_server, at most one task_server tick
+    until the runner sees it, at most one base control period until base_interface sends zero:
+    timeout + 1 / TASK_SERVER_TICK_HZ + 1 / base.control_rate_hz < 1 s.
 
     Parameters
     ----------
@@ -187,14 +194,26 @@ def _operator_link_problems(params: Mapping[str, Any]) -> list[str]:
     Returns
     -------
     list[str]
-        One problem for a missing, non-numeric or out-of-range timeout; empty otherwise.
+        One problem per missing or non-positive value, or one for an exceeded budget.
 
     """
-    value = params.get(OPERATOR_TIMEOUT_KEY)
-    if not _is_number(value) or not 0.0 < value < OPERATOR_STOP_BUDGET_S:  # NaN refused
-        return [f'{OPERATOR_TIMEOUT_KEY} = {value!r} must be a number in (0, '
-                f'{OPERATOR_STOP_BUDGET_S:.1f}) s: a lost operator link must stop the robots '
-                'within 1 s (SR-5, ADR-008)']
+    timeout = params.get(OPERATOR_TIMEOUT_KEY)
+    rate = params.get('base.control_rate_hz')
+    problems = []
+    if not _is_number(timeout) or not timeout > 0.0:  # NaN fails > 0 -> refused
+        problems.append(f'{OPERATOR_TIMEOUT_KEY} = {timeout!r} is missing or not > 0 '
+                        '(SR-5 operator stop chain, ADR-008)')
+    if not _is_number(rate) or not rate > 0.0:
+        problems.append(f'base.control_rate_hz = {rate!r} is missing or not > 0 '
+                        '(SR-5 operator stop chain, ADR-008)')
+    if problems:
+        return problems
+    chain_s = timeout + 1.0 / TASK_SERVER_TICK_HZ + 1.0 / rate
+    if not chain_s < OPERATOR_STOP_BUDGET_S:
+        return [f'{OPERATOR_TIMEOUT_KEY} + 1 / task_server tick ({TASK_SERVER_TICK_HZ:.0f} Hz) + '
+                f'1 / base.control_rate_hz = {chain_s:.2f} s, must be < '
+                f'{OPERATOR_STOP_BUDGET_S:.1f} s: a lost operator link would not stop the base in '
+                'time (SR-5, ADR-008 S8a)']
     return []
 
 
