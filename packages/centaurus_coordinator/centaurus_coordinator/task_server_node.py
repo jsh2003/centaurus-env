@@ -67,7 +67,7 @@ import time
 from centaurus_coordinator.core.clients import (ArmClient, ArmSnapshot, BaseClient, BaseSnapshot,
                                                 EndEffectorPose, StepHandle, StepResult,
                                                 StepStatus)
-from centaurus_coordinator.core.config_schema import validate_config
+from centaurus_coordinator.core.config_schema import TASK_SERVER_TICK_HZ, validate_config
 from centaurus_coordinator.core.safety_supervisor import SafetySupervisor
 from centaurus_coordinator.core.state_machine import State
 from centaurus_coordinator.core.target_splitter import SplitterConfig, TaskTarget
@@ -86,7 +86,7 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from std_srvs.srv import Trigger
 
-TICK_RATE_HZ = 20.0  # runner tick; the runner itself never blocks
+TICK_RATE_HZ = TASK_SERVER_TICK_HZ  # runner tick (single source: config_schema); never blocks
 FEEDBACK_PERIOD_S = 0.2  # ExecuteTask feedback period while a task runs
 SERVER_WAIT_S = 5.0  # a motion-layer server that is not discovered within this -> step FAILED
 UNIT_QUATERNION_TOLERANCE = 1e-3  # allowed | |q| - 1 | of the ExecuteTask target / MoveArm pose
