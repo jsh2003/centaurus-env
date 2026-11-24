@@ -100,14 +100,14 @@ def test_cmd_vel_is_twist_mux_input(name, namespace):
 
 def test_named_poses_are_gated_per_target():
     """
-    Gate the named poses per target: verified in the sim, not on the robot yet (VR-1, 19 Nov).
+    Gate the named poses per target: verified in the sim (19 Nov) and on R100-0135 (24 Nov) (VR-1).
 
     The poses lie inside the software joint limits (J4 within 145 deg, Retract's -146 deg is not).
     """
     poses = {k: value(v) for k, v in load('named_poses.yaml').items()}
     assert 'arm.named_poses_verified' not in poses
     assert value(load('sim.yaml')['arm.named_poses_verified']) is True
-    assert value(load('real.yaml')['arm.named_poses_verified']) is False
+    assert value(load('real.yaml')['arm.named_poses_verified']) is True
     # PyYAML, not rclpy's helper: the latter turns a list with .inf into a string (the rcl parser
     # of the nodes reads it as a double array, checked 19 Nov)
     arm = yaml.safe_load((CONFIG / 'common.yaml').read_text())['/**']['ros__parameters']['arm']
