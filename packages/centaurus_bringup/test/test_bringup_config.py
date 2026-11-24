@@ -100,14 +100,14 @@ def test_cmd_vel_is_twist_mux_input(name, namespace):
 
 def test_named_poses_are_gated_per_target():
     """
-    Gate the named poses per target: verified in the sim, not on the robot yet (VR-1, 19 Nov).
+    Gate the named poses per target: verified in the sim (19 Nov) and on R100-0135 (24 Nov) (VR-1).
 
     The poses lie inside the software joint limits (J4 within 145 deg, Retract's -146 deg is not).
     """
     poses = {k: value(v) for k, v in load('named_poses.yaml').items()}
     assert 'arm.named_poses_verified' not in poses
     assert value(load('sim.yaml')['arm.named_poses_verified']) is True
-    assert value(load('real.yaml')['arm.named_poses_verified']) is False
+    assert value(load('real.yaml')['arm.named_poses_verified']) is True
     # PyYAML, not rclpy's helper: the latter turns a list with .inf into a string (the rcl parser
     # of the nodes reads it as a double array, checked 19 Nov)
     arm = yaml.safe_load((CONFIG / 'common.yaml').read_text())['/**']['ros__parameters']['arm']
@@ -119,12 +119,12 @@ def test_named_poses_are_gated_per_target():
             assert lo <= math.degrees(q) <= hi
 
 
-def test_real_geometry_stays_a_placeholder():
-    """Keep the real top height at the 0.0 placeholder until measured; arm axis 0.215 m forward."""
+def test_real_geometry_measured_height_and_placeholder_arm_position():
+    """Use the measured Ridgeback top height (24 Nov); arm x, y stay 0.0 until Jean's Assem39."""
     real = {k: value(v) for k, v in load('real.yaml').items()}
-    assert real['splitter.ridgeback_top_height_m'] == 0.0
+    assert real['splitter.ridgeback_top_height_m'] == pytest.approx(0.294)
     assert real['splitter.arm_base_x_m'] == pytest.approx(0.215)
-    assert real['splitter.arm_base_y_m'] == pytest.approx(0.0)
+    assert real['splitter.arm_base_y_m'] == 0.0
     sim = {k: value(v) for k, v in load('sim.yaml').items()}
     assert sim['splitter.ridgeback_top_height_m'] == pytest.approx(0.296)
 
