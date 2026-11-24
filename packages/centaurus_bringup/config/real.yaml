@@ -33,3 +33,9 @@
       ground_truth_topic: ''                                   # no ground truth on the robot: VR-2 is measured externally (floor marks)
       ground_truth_model: ''                                   # no Gazebo model on the robot
       raw_odom_topic: /r100_0135/platform/odom                 # raw wheel odometry for the sysid comparison; verified 9 Nov (docs/Ridgeback_R100-0135_ROS2_Interface.md)
+    shadow:                                                  # RViz digital shadow (D4, AP-S1, FR-1): what the laptop reads; outputs in common.yaml
+      tf_topics: ['/r100_0135/tf', '/r100_0135/manipulators/tf']  # base tree and arm tree on SEPARATE topics, merged by tf_shadow_relay; base verified 9 Nov (interface doc), arm verified 19 Nov (docs/2026-11-19_kinova_on_ridgeback_network.md, finding 3)
+      tf_static_topics: ['/r100_0135/tf_static', '/r100_0135/manipulators/tf_static']  # same split; arm tree default_mount -> arm_0_base_link ... arm_0_end_effector_link verified 19 Nov; default_mount in the base tree: CHECK (tf2_echo base_link default_mount)
+      robot_description_topics: ['/r100_0135/robot_description', '/r100_0135/manipulators/robot_description']  # platform URDF listed 9 Nov (interface doc §2.2; whether it now also contains the arm: CHECK), arm URDF seen 19 Nov (= arm.robot_description_topic)
+      odom_topic: /r100_0135/platform/odom/filtered          # base pose shown in RViz (Odometry display); same as base.odom_topic, verified 9 Nov
+      fixed_frame: odom                                      # RViz fixed frame: header frame of platform/odom/filtered (odom -> base_link), verified 9 Nov; odom -> base_link on /r100_0135/tf: CHECK (tf2_echo odom base_link)

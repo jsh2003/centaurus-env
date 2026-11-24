@@ -60,3 +60,10 @@
       reach_m: 0.902                                         # arm reach used by the reachability check [m]; given
       z_min_m: 0.20                                          # lowest target height above the floor [m]; proposal
       z_max_m: 1.10                                          # highest target height above the floor [m]; proposal (reach-consistent with d = 0.5 m)
+    shadow:                                                  # RViz digital shadow (D4, AP-S1, FR-1): read-only, robot -> RViz only; inputs per target in sim.yaml / real.yaml
+      output_tf_topic: /shadow/tf                            # merged dynamic TF of all shadow.tf_topics, read by RViz (remapped /tf); same QoS as /tf; outside every robot namespace and /centaurus; given 24 Nov (AP-S1)
+      output_tf_static_topic: /shadow/tf_static              # cumulative static TF of all shadow.tf_static_topics as ONE message, RELIABLE + TRANSIENT_LOCAL (remapped /tf_static); given 24 Nov (AP-S1)
+      rviz_tool_namespace: /shadow/rviz                      # RViz tool topics (/goal_pose, /initialpose, /clicked_point) are remapped below this, so a tool added by hand cannot reach a robot; given 24 Nov
+      stamp_age_warn_s: 0.1                                  # warn when the median TF stamp age (laptop receive time - robot stamp) exceeds this [s]: clocks not in sync (ADR-008 chrony); proposal (same bound as for command stamps, interface doc §2)
+      report_period_s: 10.0                                  # period of the relay's status log (frames per tree, stamp age) [s]; proposal
+      max_dynamic_rate_hz: 100.0                             # cap per (input, frame set) of relayed dynamic TF [Hz], 0 = no limit; the arm controller manager runs at 1000 Hz (19 Nov) and its TF rate is not measured; RViz draws at 30 Hz; proposal

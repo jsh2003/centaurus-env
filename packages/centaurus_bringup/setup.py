@@ -13,7 +13,7 @@
 # limitations under the License.
 
 """
-Setup script of centaurus_bringup (SD5.1 / D4): launch files, parameters, RViz, Clearpath setup.
+Setup script of centaurus_bringup (SD5.1 / D4): launch, parameters, RViz, Clearpath, shadow.
 
 Owner role: bringup / common ROS 2 environment (Hof; Lartey for the Digital Twin).
 Called by: colcon / setuptools (build). Calls: setuptools.
@@ -30,7 +30,7 @@ package_name = 'centaurus_bringup'
 setup(
     name=package_name,
     version='0.1.0',
-    packages=[package_name],
+    packages=[package_name, package_name + '.core'],
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml', 'README.md']),
@@ -49,6 +49,7 @@ setup(
     entry_points={
         'console_scripts': [
             'clearpath_setup = centaurus_bringup.clearpath_setup:main',
+            'tf_shadow_relay = centaurus_bringup.tf_shadow_relay:main',
         ],
     },
 )

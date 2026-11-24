@@ -3,13 +3,18 @@
 <package format="3">
   <name>centaurus_bringup</name>
   <version>0.1.0</version>
-  <description>CENTAURUS bringup (SD5.1 / D4): one launch file, target:=sim|real, mount:=attached|unattached; common, sim, real and named-pose parameter files; RViz config.</description>
+  <description>CENTAURUS bringup (SD5.1 / D4): one launch file, target:=sim|real, mount:=attached|unattached; common, sim, real and named-pose parameter files; RViz configs; RViz digital shadow (tf_shadow_relay, shadow.launch.py).</description>
   <maintainer email="josh.lartey24.6@gmail.com">Joshua Lartey</maintainer>
   <license>Apache-2.0</license>
 
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>rclpy</exec_depend>
   <exec_depend>rviz2</exec_depend>
+  <exec_depend>tf2_msgs</exec_depend>
   <exec_depend>centaurus_arm</exec_depend>
   <exec_depend>centaurus_base</exec_depend>
   <exec_depend>centaurus_coordinator</exec_depend>
@@ -18,7 +23,8 @@
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>
   <test_depend>python3-pytest</test_depend>
-  <test_depend>rclpy</test_depend>
+  <test_depend>centaurus_tests</test_depend>
+  <test_depend>geometry_msgs</test_depend>
 
   <export>
     <build_type>ament_python</build_type>
