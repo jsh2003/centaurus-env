@@ -60,8 +60,8 @@ platform:
         linear.x.min_velocity: -0.1
         linear.y.max_velocity: 0.1
         linear.y.min_velocity: -0.1
-        angular.z.max_velocity: 0.1
-        angular.z.min_velocity: -0.1
+        angular.z.max_velocity: 0.089   # SR-3 arm tip <= 0.1 m/s: arm axis 0.215 m + reach 0.902 m (24 Nov)
+        angular.z.min_velocity: -0.089
 
 sensors:
   # The IMU is built into the platform (published by ridgeback_node today),
@@ -91,7 +91,9 @@ manipulators:
   arms:
     - model: kinova_gen3_7dof
       parent: default_mount       # key is 'parent' ('parent_link' is not read, ADR-008)
-      xyz: [0.0, 0.0, 0.0]        # TODO: from the mounting plate (Gielen); 0 only for the tethered test
+      xyz: [0.0, 0.0, 0.0]        # TODO: arm axis is 0.215 m forward of base_link (24 Nov); xyz is relative to
+                                  # default_mount: read base_link -> default_mount on the robot first, then set
+                                  # x = 0.215 - (default_mount x) and z from the plate (25 mm); 0 only for the tethered test
       rpy: [0.0, 0.0, 0.0]        # TODO: idem
       ip: 192.168.131.40          # after the IP change (approved by the supervisors)
       port: 10000

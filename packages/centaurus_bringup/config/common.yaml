@@ -42,7 +42,7 @@
       soft_joint_upper_deg: [.inf, 120.0, .inf, 145.0, .inf, 120.0, .inf]      # software joint limits, upper [deg] per joint 1..7; decided 19 Nov (see soft_joint_lower_deg)
     base:
       max_linear_speed_mps: 0.1                              # max linear speed, vector norm [m/s] (SR-3); given
-      max_angular_speed_radps: 0.1                           # max yaw rate [rad/s]; SR-3 (V1.4): the extended arm tip <= 0.1 m/s during rotation, separate from translation (18 Nov); config_schema refuses > 0.1 / (|arm_base_xy| + reach); the sim values (arm on the base centre) allow 0.1; for the real arm offset config_schema computes the allowed value
+      max_angular_speed_radps: 0.089                         # max yaw rate [rad/s]; SR-3 (V1.4): extended arm tip <= 0.1 m/s during rotation, translation and rotation limits separate (18 Nov); arm axis 0.215 m from the rotation centre (24 Nov) -> radius 0.215 + 0.902 = 1.117 m -> <= 0.0895 rad/s; same value in sim and real (VR-1); config_schema checks it
       position_tolerance_m: 0.10                             # FR-4 arrival distance [m]; given
       yaw_tolerance_deg: 5.0                                 # FR-4 arrival heading error [deg]; given
       k_p_linear: 0.5                                        # P-gain linear [1/s]; proposal, set from sysid S1/S2

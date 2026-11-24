@@ -25,8 +25,8 @@
       estop_topic: /r100_0135/platform/emergency_stop        # e-stop Bool, best-effort QoS; verified 9 Nov (behaviour still to check)
       wifi_topic: /r100_0135/platform/wifi_connected         # Wi-Fi Bool, candidate SR-5 input; verified 9 Nov (appears late after bringup)
     splitter:
-      arm_base_x_m: 0.0                                        # arm base x on the plate from base_link [m]; TODO VERIFY (Jean's Assem39, docs/hardware/README.md)
-      arm_base_y_m: 0.0                                        # arm base y on the plate from base_link [m]; TODO VERIFY (Assem39)
+      arm_base_x_m: 0.215                                      # arm axis 215 mm FORWARD of the Ridgeback centre (base_link, +x); given by the team 24 Nov 2026 (mounting plate, D7); direction confirmed by Lartey
+      arm_base_y_m: 0.0                                        # arm axis on the centre line (y = 0); given 24 Nov 2026 together with x
       ridgeback_top_height_m: 0.0                              # Ridgeback top surface above the floor [m]; TODO VERIFY (Assem39); 0.0 = placeholder, task_server refuses to start
     tests:
       ground_truth_topic: ''                                   # no ground truth on the robot: VR-2 is measured externally (floor marks)
