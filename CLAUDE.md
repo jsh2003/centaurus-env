@@ -385,11 +385,12 @@ handover Docker image and publish it with a test summary. Headless Gazebo on thi
   `parent_link` (`clearpath_config` 2.9.6, read 17 Nov; ADR-008); the sim setup now says `parent: default_mount`
   (what the model always used). Sim TF: `default_mount` is 0.295 m above `chassis_link`, `top_link` 0.015 m.
   Sim geometry in `sim.yaml` (19 Nov: arm base 0.321 m above the floor, `ridgeback_top_height_m` 0.296 m);
-  the real values come from Jean's Assem39 — `real.yaml` keeps the 0.0 placeholders, task_server refuses.
+  real: `ridgeback_top_height_m` 0.294 m measured 24 Nov (tape); arm x, y still 0.0 until Jean's Assem39.
 - **Shared twist_mux input:** `<ns>/cmd_vel` (input `external`, prio 1) is also written by Nav2
   `collision_monitor` (zeros for 2 s after each Nav2 drive) and `docking_server`. Decision ADR-006: own
   input `centaurus/cmd_vel` (prio 5, timeout 0.5 s) — created in the sim 18 Nov (ADR-012, `robot.yaml`
-  `platform.extras.ros_parameters`); on R100-0135 still to do (with ADR-008 step 2).
+  `platform.extras.ros_parameters`); on R100-0135 created 24 Nov with the ±0.1 limits
+  (`docs/2026-11-24_lab_results_software_on_robot.md`).
 - **Stale commands do not stop the sim base** (18 Nov, ADR-012): after the last `cmd_vel` the base keeps
   moving whatever the stamp; twist_mux and `reference_timeout` are no second stop there. Only explicit
   zero commands from `base_interface` stop it. Test on R100-0135 (lifted, kill `base_interface` while
