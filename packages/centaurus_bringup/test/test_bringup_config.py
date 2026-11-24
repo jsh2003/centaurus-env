@@ -119,10 +119,12 @@ def test_named_poses_are_gated_per_target():
             assert lo <= math.degrees(q) <= hi
 
 
-def test_real_geometry_stays_a_placeholder():
-    """Keep the real arm geometry at the 0.0 placeholder until Jean's Assem39 values (refused)."""
+def test_real_geometry_measured_height_and_placeholder_arm_position():
+    """Use the measured Ridgeback top height (24 Nov); arm x, y stay 0.0 until Jean's Assem39."""
     real = {k: value(v) for k, v in load('real.yaml').items()}
-    assert real['splitter.ridgeback_top_height_m'] == 0.0
+    assert real['splitter.ridgeback_top_height_m'] == pytest.approx(0.294)
+    assert real['splitter.arm_base_x_m'] == 0.0
+    assert real['splitter.arm_base_y_m'] == 0.0
     sim = {k: value(v) for k, v in load('sim.yaml').items()}
     assert sim['splitter.ridgeback_top_height_m'] == pytest.approx(0.296)
 
