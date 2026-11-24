@@ -204,6 +204,14 @@ arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) �
   our `transport` pose uses J4 = −144°.
 - J3 sits near ±π in the retract pose; a direct goal across ±π may turn almost a full revolution.
 - Under Rosetta emulation the 1 kHz controller manager overruns (1.0–1.3 ms steady state).
+- **Test #6 (23 Nov, `docs/tests/2026-11-23_test6_common_environment_summary.md`), arm on the Ridgeback network:**
+  power the Kinova **before** the Ridgeback boots, else the arm controller manager waits for `robot_description`
+  for ever while `clearpath-manipulators` shows `active` (fix: `sudo systemctl restart clearpath-robot` after the
+  arm is on). **Never move the arm in the Web App while the ROS driver runs**: the driver loses its cyclic link and
+  deactivates. After such a drop-out or a Kinova e-stop the arm link lost 6–16 % of pings until the Kinova was
+  power-cycled with `clearpath-robot` stopped. After a drop-out `joint_states` still delivers the last arm sample:
+  check its age. The unpowered arm was found at J4 −153.4° (19 and 23 Nov), outside the URDF limit. In Jazzy
+  `ros2 topic echo --filter` cannot be combined with `--field`.
 
 ### Network and compute
 
