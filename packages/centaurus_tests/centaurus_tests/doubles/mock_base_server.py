@@ -38,6 +38,7 @@ Node interfaces:
     Publisher      <base_status_topic>  centaurus_interfaces/msg/BaseStatus, reliable depth 10, 10
     Hz
     Subscription   <heartbeat_topic>    centaurus_interfaces/msg/Heartbeat, best effort depth 1
+    Service        <base_reset_service> std_srvs/srv/Trigger: clears watchdog_tripped (scripted)
 
 Deliberately NOT done here:
     No control law, no watchdog, no SR-6 interlock (those are tested in centaurus_base).
@@ -58,6 +59,7 @@ from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
+from std_srvs.srv import Trigger
 
 
 class MockBaseServer(Node):
@@ -67,7 +69,8 @@ class MockBaseServer(Node):
                  base_status_topic: str | None = None, heartbeat_topic: str | None = None,
                  move_delay_s: float | None = None, move_succeed: bool | None = None,
                  stop_offset: tuple[float, float, float] = (0.0, 0.0, 0.0),
-                 frame_id: str | None = None, **node_kwargs) -> None:
+                 frame_id: str | None = None, base_reset_service: str | None = None,
+                 **node_kwargs) -> None:
         """
         Create the mock.
 
@@ -87,6 +90,9 @@ class MockBaseServer(Node):
             (dx [m], dy [m], dyaw [rad]) added to the goal to form the reported stop pose.
         frame_id
             Odometry frame name: BaseStatus.header.frame_id and the only accepted goal frame.
+        base_reset_service
+            Trigger service that clears watchdog_tripped (scripted like base_interface: refused
+            with watchdog_reset_refusal when that is set).
         **node_kwargs
             Passed to rclpy Node (e.g. context=...).
 
@@ -102,6 +108,8 @@ class MockBaseServer(Node):
         self.move_succeed = bool(declare(self, 'move_succeed', move_succeed, True))
         self.stop_offset = tuple(float(v) for v in stop_offset)
         self.frame_id = declare(self, 'frame_id', frame_id, 'odom')
+        self.base_reset_service = declare(self, 'base_reset_service', base_reset_service,
+                                          '/centaurus/base/reset')
         self._lock = threading.Lock()
         self.pose = (0.0, 0.0, 0.0)
         self.moving = False
@@ -109,6 +117,9 @@ class MockBaseServer(Node):
         self.cancel_requests = 0
         self.cancel_times: list[float] = []
         self.heartbeats: list[int] = []
+        self.watchdog_tripped = False  # reported in BaseStatus; cleared by the reset service
+        self.watchdog_reset_refusal = ''  # non-empty: the reset service refuses with this text
+        self.watchdog_resets = 0
         group = ReentrantCallbackGroup()
         self._server = ActionServer(
             self, MoveBase, self.move_base_action, execute_callback=self._execute,
@@ -119,7 +130,35 @@ class MockBaseServer(Node):
         self.create_subscription(Heartbeat, self.heartbeat_topic,
                                  lambda msg: self.heartbeats.append(msg.seq), qos,
                                  callback_group=group)
+        self.create_service(Trigger, self.base_reset_service, self._on_reset,
+                            callback_group=group)
         self.create_timer(0.1, self.publish_status, callback_group=group)
+
+    def _on_reset(self, _request: Trigger.Request, response: Trigger.Response) -> Trigger.Response:
+        """
+        Count the call; clear watchdog_tripped unless watchdog_reset_refusal is set.
+
+        Parameters
+        ----------
+        _request
+            Incoming service request (empty).
+        response
+            Response object to fill and return.
+
+        Returns
+        -------
+        Trigger.Response
+            success True ('base watchdog cleared') or False with watchdog_reset_refusal.
+
+        """
+        with self._lock:
+            self.watchdog_resets += 1
+            if self.watchdog_reset_refusal:
+                response.success, response.message = False, self.watchdog_reset_refusal
+            else:
+                self.watchdog_tripped = False
+                response.success, response.message = True, 'base watchdog cleared'
+        return response
 
     def _on_cancel(self, _goal_handle) -> CancelResponse:
         """
@@ -203,6 +242,7 @@ class MockBaseServer(Node):
         msg.header.frame_id = self.frame_id
         with self._lock:
             msg.moving = self.moving
+            msg.watchdog_tripped = self.watchdog_tripped
             msg.x, msg.y, msg.yaw = self.pose
         self._status_pub.publish(msg)
 

@@ -102,6 +102,7 @@ def base_params():
                 'base_status_topic': f'{prefix}/base/status',
                 'heartbeat_topic': f'{prefix}/heartbeat',
                 'arm_status_topic': f'{prefix}/arm/status',
+                'base_reset_service': f'{prefix}/base/reset',
             },
             'base': {
                 'cmd_vel_topic': f'{prefix}/cmd_vel',

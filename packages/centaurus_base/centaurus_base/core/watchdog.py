@@ -171,13 +171,13 @@ class Watchdog:
             set (stop = True) until reset() succeeds.
 
         """
-        reasons = self._current_reasons(now_s)
+        reasons = self.current_reasons(now_s)
         if reasons and not self.latched:
             self.latched = True
             self.latch_reasons = reasons  # the cause that tripped the latch is kept
         return WatchdogVerdict(self.latched, self.latch_reasons if self.latched else ())
 
-    def _current_reasons(self, now_s: float) -> tuple[str, ...]:
+    def current_reasons(self, now_s: float) -> tuple[str, ...]:
         """
         Return the reasons to stop from the current inputs alone (without the latch).
 
@@ -221,7 +221,7 @@ class Watchdog:
             True if the latch was cleared.
 
         """
-        if self._current_reasons(now_s):
+        if self.current_reasons(now_s):
             return False
         self.latched = False
         self.latch_reasons = ()

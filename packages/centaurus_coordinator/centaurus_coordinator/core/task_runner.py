@@ -263,22 +263,67 @@ class TaskRunner:
 
     def reset(self) -> Result:
         """
-        Operator reset after STOP (SR-4); Refused outside STOP or while a robot still moves.
+        Run the operator reset: first reset_task(), then clear_base_watchdog() (SR-4).
 
         Returns
         -------
         Result
-            Ok() after the reset, or Refused(reason).
+            Ok() after both, or the first Refused(reason).
 
         """
-        if self.machine.state is not State.STOP:
-            return Refused(f'reset only in STOP (state {self.machine.state.value})')
-        if self.arm.snapshot().moving or self.base.snapshot().moving:
-            return Refused('reset refused: a robot still reports moving (SR-4)')
-        self.machine.handle(Event.RESET)
-        self._clear_task()
-        self._step = 'idle'
-        self._message = 'reset by operator'
+        result = self.reset_task()
+        return self.clear_base_watchdog() if result.ok else result
+
+    def reset_task(self) -> Result:
+        """
+        Task part of the operator reset: leave STOP; in IDLE accept only a tripped base watchdog.
+
+        A latched base watchdog (base_interface start, e-stop) makes every task refused, so the
+        reset is also allowed in IDLE / DONE / FAILED when it is tripped; the base itself is
+        asked in clear_base_watchdog(). Never in VALIDATE or a moving state.
+
+        Returns
+        -------
+        Result
+            Ok() (STOP left, or nothing to do for the task), or Refused(reason): a moving state,
+            a robot still moving after STOP, or nothing to reset at all.
+
+        """
+        state = self.machine.state
+        if state is not State.STOP and (state in MOVING_STATES or state is State.VALIDATE):
+            return Refused(f'reset only in STOP (state {state.value})')
+        if state is State.STOP:
+            if self.arm.snapshot().moving or self.base.snapshot().moving:
+                return Refused('reset refused: a robot still reports moving (SR-4)')
+            self.machine.handle(Event.RESET)
+            self._clear_task()
+            self._step = 'idle'
+            self._message = 'reset by operator'
+            return Ok()
+        if not self.base.snapshot().watchdog_tripped:
+            return Refused(f'nothing to reset: state {state.value}, base watchdog not tripped '
+                           '(reset only in STOP or with a tripped base watchdog)')
+        return Ok()
+
+    def clear_base_watchdog(self) -> Result:
+        """
+        Ask the base to clear its latched watchdog (SR-5); nothing to do if it is not tripped.
+
+        May block on the base (BaseClient.reset_watchdog); task_server calls it without its
+        node lock so ticks and heartbeats keep running.
+
+        Returns
+        -------
+        Result
+            Ok(), or Refused('base watchdog still tripped: <reason of the base>').
+
+        """
+        if not self.base.snapshot().watchdog_tripped:
+            return Ok()
+        cleared = self.base.reset_watchdog()
+        if not cleared.ok:
+            return Refused(f'base watchdog still tripped: {cleared.reason}')
+        self._message = 'reset by operator (base watchdog cleared)'
         return Ok()
 
     def snapshot(self) -> TaskSnapshot:

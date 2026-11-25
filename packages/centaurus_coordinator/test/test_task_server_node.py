@@ -63,7 +63,7 @@ class Rig:
             move_base_action=f'{p}/centaurus/base/move_base',
             base_status_topic=f'{p}/centaurus/base/status',
             heartbeat_topic=f'{p}/centaurus/heartbeat', move_delay_s=base_delay_s,
-            context=ros.context))
+            base_reset_service=f'{p}/centaurus/base/reset', context=ros.context))
         self.helper = ros.make_node('task_test_helper')
         self.statuses = []
         self.helper.create_subscription(TaskStatus, f'{p}/centaurus/task_status',
@@ -201,6 +201,37 @@ def test_reset_service_leaves_stop_only(ros, coordinator_params):
     assert ros.wait_for(lambda: not rig.base.moving, 2.0)
     assert ros.wait_future(reset.call_async(Trigger.Request()), 3.0).success
     assert ros.wait_for(lambda: rig.statuses[-1].state == 'IDLE', 2.0)
+
+
+def test_reset_in_idle_clears_tripped_base_watchdog(ros, coordinator_params):
+    """Reset in IDLE calls the base reset service; then a task is accepted (SR-4, SR-5)."""
+    rig = Rig(ros, coordinator_params)
+    rig.base.watchdog_tripped = True
+    time.sleep(0.3)  # BaseStatus with watchdog_tripped reaches task_server
+    refused = ros.wait_future(rig.send(rig.goal()).get_result_async(), 10.0).result
+    assert not refused.success and 'base watchdog tripped' in refused.reason
+    assert rig.base.move_goals == []
+    reset = rig.helper.create_client(Trigger, f'{rig.prefix}/centaurus/reset')
+    assert reset.wait_for_service(timeout_sec=5.0)
+    response = ros.wait_future(reset.call_async(Trigger.Request()), 5.0)
+    assert response.success, response.message
+    assert rig.base.watchdog_resets == 1 and not rig.base.watchdog_tripped
+    time.sleep(0.3)  # next BaseStatus reaches task_server
+    handle = rig.send(rig.goal())
+    assert ros.wait_future(handle.get_result_async(), 30.0).result.success
+
+
+def test_reset_passes_on_why_base_watchdog_stays_tripped(ros, coordinator_params):
+    """Refuse the reset with the base's reason while it cannot clear its watchdog (SR-5)."""
+    rig = Rig(ros, coordinator_params)
+    rig.base.watchdog_tripped = True
+    rig.base.watchdog_reset_refusal = 'base watchdog reset refused: e-stop active'
+    time.sleep(0.3)
+    reset = rig.helper.create_client(Trigger, f'{rig.prefix}/centaurus/reset')
+    assert reset.wait_for_service(timeout_sec=5.0)
+    response = ros.wait_future(reset.call_async(Trigger.Request()), 5.0)
+    assert not response.success and 'e-stop active' in response.message
+    assert rig.base.watchdog_tripped
 
 
 def test_unreachable_target_rejected_with_reason(ros, coordinator_params):
