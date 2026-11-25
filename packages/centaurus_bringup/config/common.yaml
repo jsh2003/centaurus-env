@@ -14,6 +14,7 @@
       arm_status_topic: /centaurus/arm/status                # ArmStatus topic (transport posture flag); given SD5.1
       move_base_action: /centaurus/base/move_base            # MoveBase action, task_server -> base_interface; given SD5.1
       base_status_topic: /centaurus/base/status              # BaseStatus topic; given SD5.1
+      base_reset_service: /centaurus/base/reset              # std_srvs/Trigger: clear the latched base watchdog; called by the operator reset (SR-4, lab 25 Nov 2026)
       heartbeat_topic: /centaurus/heartbeat                  # Heartbeat topic, 10 Hz, best effort (SR-5); given SD5.1
       operator_heartbeat_topic: /centaurus/operator_heartbeat  # Heartbeat from the operator laptop (operator_heartbeat node), 10 Hz, best effort; task_server stops without it (SR-5); decided 18 Nov (ADR-008)
     task:

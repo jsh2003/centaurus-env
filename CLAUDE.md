@@ -238,7 +238,9 @@ Operator / test script ──ExecuteTask──▶ task_server (centaurus_coordin
 
 Our interface names (all parameters in `centaurus_bringup/config/common.yaml`):
 `/centaurus/execute_task` (ExecuteTask), `/centaurus/task_status` (TaskStatus), `/centaurus/reset`
-(`std_srvs/srv/Trigger`, SR-4), `/centaurus/arm/move_arm` (MoveArm), `/centaurus/arm/compute_arm_goal`
+(`std_srvs/srv/Trigger`, SR-4; leaves STOP and also clears a latched base watchdog, in IDLE too),
+`/centaurus/base/reset` (`std_srvs/srv/Trigger`, base watchdog latch; called by `/centaurus/reset` only),
+`/centaurus/arm/move_arm` (MoveArm), `/centaurus/arm/compute_arm_goal`
 (ComputeArmGoal), `/centaurus/arm/status` (ArmStatus), `/centaurus/base/move_base` (MoveBase),
 `/centaurus/base/status` (BaseStatus), `/centaurus/heartbeat` (Heartbeat, best effort),
 `/centaurus/operator_heartbeat` (Heartbeat from the operator laptop, node `operator_heartbeat`; lost → STOP,

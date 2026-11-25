@@ -478,3 +478,74 @@ def test_lost_operator_heartbeat_stops_task_and_blocks_new_ones(fake_clock, spli
     assert runner.reset().ok
     refused = runner.submit(TARGET)
     assert not refused.ok and 'operator heartbeat' in refused.reason
+
+
+# ------------------------------------------------------------ reset clears the base watchdog
+# The base watchdog latches at every base_interface start and after every e-stop (SR-4), and
+# only a reset clears it. task_server refuses every task while it is latched (SR-5), so the
+# operator reset (/centaurus/reset) must clear it too, also in IDLE (lab 25 Nov 2026).
+
+def test_reset_in_idle_clears_tripped_base_watchdog(fake_clock, splitter_config, runner_config):
+    """Reset in IDLE asks the base to clear its latched watchdog; then a task is accepted."""
+    base = StubBaseClient(fake_clock)
+    base.watchdog_tripped = True
+    runner = make_runner(StubArmClient(fake_clock), base, splitter_config, runner_config,
+                         fake_clock)
+    refused = runner.submit(TARGET)
+    assert not refused.ok and 'base watchdog tripped' in refused.reason
+    assert runner.reset().ok
+    assert base.watchdog_resets == 1 and not base.watchdog_tripped
+    assert runner.snapshot().state is State.IDLE
+    assert runner.submit(TARGET).ok
+
+
+def test_reset_in_idle_reports_why_base_watchdog_stays_tripped(fake_clock, splitter_config,
+                                                               runner_config):
+    """Refuse the reset with the base's own reason when the latch cannot be cleared (SR-5)."""
+    base = StubBaseClient(fake_clock)
+    base.watchdog_tripped = True
+    base.watchdog_reset_refusal = 'watchdog: e-stop active'
+    runner = make_runner(StubArmClient(fake_clock), base, splitter_config, runner_config,
+                         fake_clock)
+    refused = runner.reset()
+    assert not refused.ok and 'e-stop active' in refused.reason
+    assert base.watchdog_resets == 1 and base.watchdog_tripped
+    assert not runner.submit(TARGET).ok
+
+
+def test_reset_in_idle_without_tripped_watchdog_is_refused(fake_clock, splitter_config,
+                                                           runner_config):
+    """Keep refusing a reset in IDLE when there is nothing to reset; the base is not asked."""
+    base = StubBaseClient(fake_clock)
+    runner = make_runner(StubArmClient(fake_clock), base, splitter_config, runner_config,
+                         fake_clock)
+    refused = runner.reset()
+    assert not refused.ok and 'IDLE' in refused.reason
+    assert base.watchdog_resets == 0
+
+
+def test_reset_after_stop_also_clears_base_watchdog(fake_clock, splitter_config, runner_config):
+    """After a STOP with a latched base watchdog one reset returns to IDLE and clears both."""
+    base = StubBaseClient(fake_clock, polls_until_done=HANG)
+    runner = make_runner(StubArmClient(fake_clock), base, splitter_config, runner_config,
+                         fake_clock)
+    runner.submit(TARGET)
+    run_until(runner, lambda s: s.state is State.BASE_MOVE, clock=fake_clock)
+    runner.cancel('operator cancel')
+    base.watchdog_tripped = True
+    assert runner.reset().ok
+    assert runner.snapshot().state is State.IDLE
+    assert base.watchdog_resets == 1 and not base.watchdog_tripped
+
+
+def test_reset_never_asks_the_base_while_a_step_runs(fake_clock, splitter_config,
+                                                     runner_config):
+    """Refuse a reset in a moving state and leave the base watchdog alone (SR-4, SR-5)."""
+    arm = StubArmClient(fake_clock, polls_until_done=HANG)
+    base = StubBaseClient(fake_clock)
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    runner.submit(TARGET)
+    run_until(runner, lambda s: s.state is State.ARM_TRANSPORT, clock=fake_clock)
+    base.watchdog_tripped = True
+    assert not runner.reset().ok
+    assert base.watchdog_resets == 0
