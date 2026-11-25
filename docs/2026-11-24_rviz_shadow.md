@@ -66,17 +66,20 @@ Outputs, warning threshold, report period and rate cap are in `common.yaml` (sam
 |---|---|---|---|
 | `test/test_tf_merge.py` | L1 | static set (both trees kept in any order, identical resend is no change, conflicts, order), stamp age (median, sign, window), rate cap | here: **pass** |
 | `test/test_shadow_config.py` | L1 | both targets valid; **outputs outside `/r100_*` and `/centaurus`** (plain string test); inputs in the target namespace; sim one tree / real two; refusals (empty = TODO VERIFY, relative, duplicate, output = input, `/tf`, robot or `/centaurus` prefix, bad numbers); RViz files match the YAML, one RobotModel per description, no publishing tool | here: **pass** |
-| `test/test_tf_shadow_relay_node.py` | L2 (`RosHarness`) | late subscriber gets both trees in ONE message; dynamic TF of both inputs relayed unchanged; changed static frame republishes the whole set; identical resend not republished; node publishes only its two outputs (+ `/rosout`, `/parameter_events`); refusal before any publisher exists | CI / lab VM: **not run yet** |
-| `test/test_shadow_launch.py` | launch | arguments; relay + rviz2 for both targets; `use_sim_time` only in sim; refusal of an empty name and of a non-matching RViz file; no namespace | CI / lab VM: **not run yet** |
-| `test/test_bringup_config.py` (existing) | config | sim/real same keys (now incl. `shadow.*`) | CI / lab VM |
+| `test/test_tf_shadow_relay_node.py` | L2 (`RosHarness`) | late subscriber gets both trees in ONE message; dynamic TF of both inputs relayed unchanged; changed static frame republishes the whole set; identical resend not republished; node publishes only its two outputs (+ `/rosout`, `/parameter_events`); refusal before any publisher exists | CI 25 Nov: **10 passed** |
+| `test/test_shadow_launch.py` | launch | arguments; relay + rviz2 for both targets; `use_sim_time` only in sim; refusal of an empty name and of a non-matching RViz file; no namespace | CI 25 Nov: **10 passed** |
+| `test/test_bringup_config.py` (existing) | config | sim/real same keys (now incl. `shadow.*`) | CI 25 Nov: passed |
 
 Run here on 24 Nov (Python 3.13, pytest 9, no ROS): `test_tf_merge.py` + `test_shadow_config.py` **105 passed**;
 flake8 with the `ament_flake8` settings (max line 99, google import order) and pydocstyle with the
 `ament_pep257` ignores: no findings for the whole package. The relay node and the launch logic were
 additionally exercised once with stub ROS modules (not committed): merge, conflict warning, rate cap,
-+5 s offset warning, refusals. That is no substitute for the L2 and launch tests.
++5 s offset warning, refusals.
 
-To do on the lab VM before the PR is merged (the CI job runs the same):
+CI on PR #56 (25 Nov, run 45586828919, ROS 2 Jazzy container): `colcon build` + `colcon test` green,
+540 tests, 0 failures; `centaurus_bringup` 119 passed, including all L2 and launch tests above.
+
+On the lab VM (same as CI, to have the package installed there):
 
 ```bash
 cd ~/clearpath_ws && colcon build --symlink-install --packages-select centaurus_bringup centaurus_tests
