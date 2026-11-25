@@ -15,9 +15,23 @@ RB=(-r "/tf:=${NS}/tf" -r "/tf_static:=${NS}/tf_static")
 RA=(-r "/tf:=${NS}/manipulators/tf" -r "/tf_static:=${NS}/manipulators/tf_static")
 ON_ROBOT='source /opt/ros/jazzy/setup.bash;'
 
+# Preflight: stop with a clear message instead of an empty report.
+if ! command -v ros2 >/dev/null 2>&1; then
+  echo "STOP: ros2 not found in this shell. Run: source /opt/ros/jazzy/setup.bash (and the workspace), then again."
+  exit 1
+fi
+if [ "${ROS_DOMAIN_ID:-0}" != "0" ]; then
+  echo "STOP: ROS_DOMAIN_ID=${ROS_DOMAIN_ID}; the robot is on domain 0."; exit 1
+fi
+if ! ping -c 3 -W 1 -q 192.168.4.2 >/dev/null 2>&1; then
+  echo "STOP: robot 192.168.4.2 does not answer ping. Is it on and on CENTAURUS-LAB Wi-Fi? Is the laptop VM on the lab router?"
+  ip -br a | grep -v '^lo'
+  exit 1
+fi
+
 echo_tf() {  # $1 parent, $2 child, rest: remaps
   local parent=$1 child=$2; shift 2
-  echo "-- ${parent} -> ${child} on ${4:-?}"
+  echo "-- ${parent} -> ${child} on ${2#/tf:=} (+ its tf_static)"
   timeout 8 ros2 run tf2_ros tf2_echo "${parent}" "${child}" --ros-args "$@" 2>&1 \
     | grep -m3 -E "At time|Translation|Invalid|not exist|does not exist|Could not" || echo "   (no answer in 8 s)"
 }
