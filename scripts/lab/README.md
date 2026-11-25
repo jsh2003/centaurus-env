@@ -28,6 +28,7 @@ All tools publish on `/r100_0135/cmd_vel` (the `twist_mux` input `external`), ne
 |---|---|---|
 | `teleop_arrows.py` | lab VM (or robot over SSH) | Arrow-key teleop, v2.2 (17 Nov 2026) |
 | `ridgeback_bashrc.sh` | lab VM | Adds the short command `ridgeback manual` |
+| `shadow_checks.sh` | lab VM | **Read-only** checks for the RViz shadow (D4, FR-1): TF frames, QoS, topic rates laptop vs robot, clock offset, links. Publishes nothing, moves nothing; writes `~/shadow_checks.txt` (25 Nov 2026) |
 | `trial47.sh` | lab VM | Test 4.7, one reliability trial over direct Ethernet (robot 192.168.131.1) |
 | `trial47_wifi.sh` | lab VM | Test 4.7, one reliability trial over the router Wi-Fi (robot 192.168.4.2) |
 
