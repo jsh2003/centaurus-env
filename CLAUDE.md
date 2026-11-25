@@ -203,6 +203,9 @@ arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) �
   The real arm was found at J4 = −2.6514 rad (−151.9°). Kinova's Retract has J4 = −146.0°, **outside** ±145°:
   our `transport` pose uses J4 = −144°.
 - J3 sits near ±π in the retract pose; a direct goal across ±π may turn almost a full revolution.
+- **Kortex driver on R100-0135 (25 Nov):** packet loss to 192.168.131.40 with the driver running = a stuck driver
+  session (0 % with the driver stopped): `systemctl stop`, then `start clearpath-manipulators`. Arm on before the
+  driver starts; the Kortex Web App takes the arm from the driver. Session steps: `docs/ROBOT_LAB_GUIDE.md`.
 - Under Rosetta emulation the 1 kHz controller manager overruns (1.0–1.3 ms steady state).
 
 ### Network and compute
@@ -387,7 +390,8 @@ handover Docker image and publish it with a test summary. Headless Gazebo on thi
   `parent_link` (`clearpath_config` 2.9.6, read 17 Nov; ADR-008); the sim setup now says `parent: default_mount`
   (what the model always used). Sim TF: `default_mount` is 0.295 m above `chassis_link`, `top_link` 0.015 m.
   Sim geometry in `sim.yaml` (19 Nov: arm base 0.321 m above the floor, `ridgeback_top_height_m` 0.296 m);
-  real: `ridgeback_top_height_m` 0.294 m measured 24 Nov (tape); arm x, y still 0.0 until Jean's Assem39.
+  real: `ridgeback_top_height_m` 0.294 m measured 24 Nov (tape); arm x = 0.215 m, y = 0 (24 Nov); on R100-0135
+  `robot.yaml` arm `xyz: [0.215, 0.0, 0.0]` (`base_link → default_mount` = (0, 0, 0.295) on the robot, 25 Nov).
 - **Shared twist_mux input:** `<ns>/cmd_vel` (input `external`, prio 1) is also written by Nav2
   `collision_monitor` (zeros for 2 s after each Nav2 drive) and `docking_server`. Decision ADR-006: own
   input `centaurus/cmd_vel` (prio 5, timeout 0.5 s) — created in the sim 18 Nov (ADR-012, `robot.yaml`
