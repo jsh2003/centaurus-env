@@ -126,7 +126,7 @@ Full records: `docs/2026-11-12_sim_topics.md` (110 topics, 41 nodes, 18 actions,
 | Arm joints | `arm_0_joint_1` … `arm_0_joint_7` | position + velocity command interfaces |
 | Joint states | `/r100_0000/platform/joint_states` (~16 Hz) | `sensor_msgs/msg/JointState`, **arm and 4 wheel joints on one topic** |
 | Arm frames | `arm_0_base_link` (on `default_mount`) … `arm_0_end_effector_link` | no `tool_frame`; MoveIt group `arm_0` in the generated `robot.srdf` of the sim setup |
-| Base command | own twist_mux input `/r100_0000/centaurus/cmd_vel` (ADR-006, created 18 Nov via ADR-012; wheel controller limited to ±0.1 m/s, ±0.1 rad/s per axis) | `geometry_msgs/msg/TwistStamped`, frame `base_link`. `/r100_0000/cmd_vel` is input `external` (prio 1), shared with Nav2 `collision_monitor`/`docking_server` |
+| Base command | own twist_mux input `/r100_0000/centaurus/cmd_vel` (ADR-006, created 18 Nov via ADR-012; wheel controller limited to ±0.1 m/s per linear axis and ±0.089 rad/s since 24 Nov, arm 0.215 m forward) | `geometry_msgs/msg/TwistStamped`, frame `base_link`. `/r100_0000/cmd_vel` is input `external` (prio 1), shared with Nav2 `collision_monitor`/`docking_server` |
 | Base odometry | `/r100_0000/platform/odom/filtered` (~30 Hz; `platform/odom` ~16 Hz) | `nav_msgs/msg/Odometry`, `odom` → `base_link` |
 | E-stop / safety stop | `/r100_0000/platform/emergency_stop`, `platform/safety_stop` | `std_msgs/msg/Bool`, **no publisher in sim** |
 | Pose reset | `/r100_0000/set_pose` | `geometry_msgs/msg/PoseWithCovarianceStamped` |
@@ -287,10 +287,10 @@ user so the team is informed:
   | Parameter | Value | Status |
   |---|---|---|
   | t_mount, plate thickness (arm base height above the Ridgeback top surface) | 25 mm | decided 10 Nov |
-  | t, arm base position on the plate (x, y from base centre) | from Jean's assembly `Assem39` (the plate drawing does not contain it; `docs/hardware/README.md`) | open |
+  | t, arm base position on the plate (x, y from base centre) | **x = +0.215 m (forward), y = 0** from `base_link` (given 24 Nov 2026, `real.yaml`); sim keeps 0/0 (sim model, D-14) | decided 24 Nov; arm base height still open (`ridgeback_top_height_m`) |
   | d, stand-off arm base → target | 0.5 m start value, tune in sim (Gen3 reach 902 mm) | proposal |
   | u, approach direction | start pose → target floor projection | proposal |
-  | ω_max, base rotation limit | ≤ 0.1 m/s / (horizontal distance arm axis–rotation centre + reach 0.902 m); 0.1 rad/s while the arm position is 0/0, ≈ 0.09 rad/s for 0.211 m; checked by `config_schema` at start | SR-3 (V1.4), translation and rotation separate (18 Nov) |
+  | ω_max, base rotation limit | ≤ 0.1 m/s / (horizontal distance arm axis–rotation centre + reach 0.902 m) = 0.1 / 1.117 = 0.0895 rad/s → **0.089 rad/s** in `common.yaml` (sim and real, VR-1) and as hard limit `angular.z` in both `robot.yaml`; checked by `config_schema` at start | SR-3 (V1.4), translation and rotation separate (18 Nov); value 24 Nov |
   | base time limit | 2·(dist / 0.1 m/s + angle / ω_max) + 10 s, computed only in `base_interface`; `task_server` keeps a constant fallback `task.base_step_timeout_s` (300 s) | proposal |
   | IK solver | MoveIt IK service (`moveit_msgs/srv/GetPositionIK`), KDL, 8 roll angles about the tool axis | gate passed in sim 17 Nov |
 - Extension F2 (sample candidate base poses on a ring, minimise cost J) is research, **not** committed scope;

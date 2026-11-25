@@ -33,8 +33,8 @@ platform:
         linear.x.min_velocity: -0.1
         linear.y.max_velocity: 0.1
         linear.y.min_velocity: -0.1
-        angular.z.max_velocity: 0.1
-        angular.z.min_velocity: -0.1
+        angular.z.max_velocity: 0.089   # SR-3 arm tip <= 0.1 m/s: arm axis 0.215 m + reach 0.902 m (24 Nov)
+        angular.z.min_velocity: -0.089
 
 sensors:
   # No lidar: navigation is out of scope (Specification V1.4 §6.3). IMU feeds the EKF odometry.

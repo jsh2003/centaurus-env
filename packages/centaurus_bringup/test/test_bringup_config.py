@@ -123,10 +123,20 @@ def test_real_geometry_measured_height_and_placeholder_arm_position():
     """Use the measured Ridgeback top height (24 Nov); arm x, y stay 0.0 until Jean's Assem39."""
     real = {k: value(v) for k, v in load('real.yaml').items()}
     assert real['splitter.ridgeback_top_height_m'] == pytest.approx(0.294)
-    assert real['splitter.arm_base_x_m'] == 0.0
+    assert real['splitter.arm_base_x_m'] == pytest.approx(0.215)
     assert real['splitter.arm_base_y_m'] == 0.0
     sim = {k: value(v) for k, v in load('sim.yaml').items()}
     assert sim['splitter.ridgeback_top_height_m'] == pytest.approx(0.296)
+
+
+@pytest.mark.parametrize('name', ['sim.yaml', 'real.yaml'])
+def test_rotation_limit_keeps_the_arm_tip_at_most_0_1_mps(name):
+    """Keep the tip of the extended arm <= 0.1 m/s during base rotation in both targets (SR-3)."""
+    common = {k: value(v) for k, v in load('common.yaml').items()}
+    target = {k: value(v) for k, v in load(name).items()}
+    radius = math.hypot(target['splitter.arm_base_x_m'], target['splitter.arm_base_y_m'])
+    radius += common['splitter.reach_m']
+    assert common['base.max_angular_speed_radps'] * radius <= 0.1 + 1e-9
 
 
 def test_launch_uses_sim_time_only_in_sim():

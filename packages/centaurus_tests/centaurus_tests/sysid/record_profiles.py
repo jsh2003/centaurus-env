@@ -19,9 +19,9 @@ Owner role: base motion layer (SD5.3) with Hof (real Ridgeback).
 
 What it does:
     Builds the same velocity command profiles for sim and hardware (CLAUDE.md §6):
-    S1 steps per axis (0.05 / 0.1 m/s in x and y, 0.05 / 0.1 rad/s yaw), S2 cross-coupling (pure x,
-    y, yaw), S3 drift vs external reference, S4 latency, S5 arm commanded vs reached. Publishes
-    them on the twist_mux input <base.cmd_vel_topic> while `ros2 bag record` runs.
+    S1 steps per axis (0.05 / 0.1 m/s in x and y, 0.05 / 0.089 rad/s yaw), S2 cross-coupling
+    (pure x, y, yaw), S3 drift vs external reference, S4 latency, S5 arm commanded vs reached.
+    Publishes them on the twist_mux input <base.cmd_vel_topic> while `ros2 bag record` runs.
 
 Called by: a human, `ros2 run centaurus_tests record_profiles --target sim --profile S1`.
 Calls: rclpy publisher on base.cmd_vel_topic (geometry_msgs/msg/TwistStamped); never
@@ -30,7 +30,8 @@ Calls: rclpy publisher on base.cmd_vel_topic (geometry_msgs/msg/TwistStamped); n
 Units: m/s, rad/s, s.
 
 Deliberately NOT done here:
-    No analysis (analyse_steps.py), no speeds above 0.1 m/s / 0.1 rad/s (SR-3 refused with reason).
+    No analysis (analyse_steps.py), no speeds above 0.1 m/s / 0.089 rad/s (SR-3, refused with a
+    reason).
 """
 
 import argparse
@@ -51,7 +52,7 @@ from rclpy.node import Node
 from tf2_msgs.msg import TFMessage
 
 HARD_MAX_LINEAR_MPS = 0.1   # SR-3 hard limit, given
-HARD_MAX_ANGULAR_RADPS = 0.1  # proposal for SR-2 extension (CLAUDE.md §5)
+HARD_MAX_ANGULAR_RADPS = 0.089  # SR-3: arm tip <= 0.1 m/s, arm 0.215 m forward (common.yaml)
 
 
 @dataclass(frozen=True)
@@ -138,14 +139,16 @@ def profile_set(name: str) -> list[ProfileSegment]:
     """
     if name == 'S1':
         segments = []
-        for axis, amplitudes in (('x', (0.05, 0.1)), ('y', (0.05, 0.1)), ('yaw', (0.05, 0.1))):
+        for axis, amplitudes in (('x', (0.05, 0.1)), ('y', (0.05, 0.1)),
+                                 ('yaw', (0.05, HARD_MAX_ANGULAR_RADPS))):
             for amplitude in amplitudes:
                 segments += step_profile(axis, amplitude) + step_profile(axis, -amplitude)
         return segments
     if name == 'S2':  # each pure step followed by its inverse, so the base ends where it started
         segments = []
-        for axis in ('x', 'y', 'yaw'):
-            segments += step_profile(axis, 0.1, hold_s=8.0) + step_profile(axis, -0.1, hold_s=8.0)
+        for axis, amplitude in (('x', 0.1), ('y', 0.1), ('yaw', HARD_MAX_ANGULAR_RADPS)):
+            segments += (step_profile(axis, amplitude, hold_s=8.0)
+                         + step_profile(axis, -amplitude, hold_s=8.0))
         return segments
     if name == 'S4':
         segments = []
