@@ -93,7 +93,7 @@ export ROS_LOG_DIR="$OUT/logs/ros"
 export L3_RUN_MARK="$GZ_PARTITION"                   # every child inherits it: used by the leftover check
 echo "gz_partition=$GZ_PARTITION" >> "$META"
 
-SIM_PGID=""; MON_PID=""; FINISHED=0; READY=no
+SIM_PGID=""; MON_PID=""; SC_PID=""; FINISHED=0; READY=no
 
 leftovers() {  # PIDs of this user's processes that carry this run's mark (except this shell)
   local p
@@ -118,6 +118,10 @@ finish() {
   FINISHED=1
   set +e
   echo "== cleanup"
+  if [ -n "$SC_PID" ] && kill -0 "$SC_PID" 2>/dev/null; then   # a scenario is still running
+    echo "stopping the running scenario"
+    stop_group "$SC_PID"                                       # timeout leads its own group
+  fi
   [ -n "$MON_PID" ] && kill -INT "$MON_PID" 2>/dev/null && wait "$MON_PID" 2>/dev/null
   stop_group "$SIM_PGID"
   sleep 2
@@ -147,7 +151,7 @@ finish() {
   [ "$verdict" = PASS ] && exit 0 || exit 1
 }
 trap finish EXIT
-trap 'echo "L3 interrupted"; exit 130' INT TERM
+trap 'echo "L3 interrupted"; echo "interrupted=yes" >> "$META"; exit 130' INT TERM
 
 # ---- 1+2: fresh workspace, build -------------------------------------------------------------
 echo "== L3 $PREFIX  (ref $REF, domain $DOMAIN, partition $GZ_PARTITION)"
@@ -193,10 +197,14 @@ run_scenario() {  # name, wall-clock limit [s], args...
   local start end code
   echo "== $name $*"
   start=$(date +%s.%N)
-  ( cd "$OUT" && timeout --signal=INT --kill-after=60 "$limit" \
+  # In the background + wait, so that Ctrl+C / a cancelled job reaches the trap at once (bash runs
+  # traps only between foreground commands); timeout forms its own process group (SC_PID = pgid).
+  ( cd "$OUT" && exec timeout --signal=INT --kill-after=60 "$limit" \
       ros2 run centaurus_tests "$name" --target sim --results-dir "$OUT/results" "$@" ) \
-    > "$OUT/logs/$name.log" 2>&1
-  code=$?
+    > "$OUT/logs/$name.log" 2>&1 &
+  SC_PID=$!
+  wait "$SC_PID"; code=$?
+  SC_PID=""
   end=$(date +%s.%N)
   printf '%s\t%s\t%s\t%s\n' "$name" "$start" "$end" "$code" >> "$OUT/scenarios.tsv"
   echo "   exit $code"

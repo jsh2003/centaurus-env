@@ -158,6 +158,7 @@ def judge(run: Path) -> tuple[str, list[str]]:
               f"| Real-time factor, whole run (median) | {whole:.2f} |" if whole is not None
               else '| Real-time factor | no /clock samples |',
               f"| Sim ready | {'yes' if ready else 'NO'} |",
+              f"| Interrupted | {'**yes** (Ctrl+C or cancelled job)' if meta.get('interrupted') == 'yes' else 'no'} |",
               f"| Cleanup | {meta.get('cleanup', '?')} |",
               '', '## Scenarios', ''] + table + ['']
     if not ready:
