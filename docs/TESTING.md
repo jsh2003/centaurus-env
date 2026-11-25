@@ -57,6 +57,11 @@ real target, and refuses ROS domain 0 (the robot's domain).
 
 Only one L3 run is active at a time (`concurrency: l3-sim`); further runs queue.
 
+By hand, `--ref X` fetches `origin` and tests `origin/X` if it exists (otherwise the local ref), in a
+temporary git worktree; the L3 scripts themselves are the ones of the copy you start. The workflow and
+`--src` use one checkout for both. `workflow_dispatch` and `schedule` work only once `l3-sim.yml` is on
+`main`; before that, the PR label `run-l3` is the way to run L3 from GitHub.
+
 ## 4. Reading the result
 
 - Folder and report name carry date, time (Europe/Paris), commit and verdict:
