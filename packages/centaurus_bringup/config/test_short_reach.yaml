@@ -1,0 +1,10 @@
+# test_short_reach.yaml — overlay for the FIRST combined motion of arm and base (D7, P3 / P4,
+# docs/2026-11-25_first_combined_motion.md). Loaded LAST by centaurus.launch.py with
+# test_overlay:=short_reach, in the Digital Twin first and then on R100-0135 (VR-1: same overlay).
+# It changes ONE value: the stand-off d between arm base and target, so the arm stays folded close
+# to the transport posture (flange 0.25 .. 0.35 m in front of the arm base instead of 0.5 m).
+# No limit, topic or tolerance is changed here; test_short_reach_overlay.py keeps it that way.
+/**:
+  ros__parameters:
+    splitter:
+      standoff_m: 0.25                                       # d [m] for this test only (common.yaml: 0.5); IK from transport checked for base stop errors up to 10 cm / 5 deg (proposal 25 Nov, Lartey)

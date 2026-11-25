@@ -28,6 +28,9 @@ Launch arguments:
                                   adds config/real_unattached.yaml (standalone Kortex names)
     rviz    true | false          start RViz with rviz/centaurus.rviz (default false)
     nodes   true | false          start the three nodes (default true; false = RViz only)
+    test_overlay none | short_reach  test overlay loaded last (default none); short_reach =
+                                  config/test_short_reach.yaml, stand-off 0.25 m for the first
+                                  combined motion (docs/2026-11-25_first_combined_motion.md)
 
 Called by: humans, `ros2 launch centaurus_bringup centaurus.launch.py target:=sim`. NEVER by CI
     (CI only builds and tests; CLAUDE.md §2).
@@ -63,6 +66,7 @@ def generate_launch_description() -> LaunchDescription:
     target = LaunchConfiguration('target')
     mount = LaunchConfiguration('mount')
     rviz = LaunchConfiguration('rviz')
+    test_overlay = LaunchConfiguration('test_overlay')
     config_dir = PathJoinSubstitution([FindPackageShare('centaurus_bringup'), 'config'])
     # Gazebo publishes /clock: node time follows it only for target:=sim. The watchdog and the
     # time limits deliberately use the monotonic wall clock (safety holds in real time; the sim
@@ -76,6 +80,10 @@ def generate_launch_description() -> LaunchDescription:
         # mount overlay last: real_unattached.yaml replaces the arm names (bench, ADR-008)
         PythonExpression(["'", config_dir, "/real_unattached.yaml' if '", mount,
                           "' == 'unattached' else '", config_dir, "/mount_attached.yaml'"]),
+        # test overlay after everything else: test_short_reach.yaml (stand-off only) or nothing
+        # (mount_attached.yaml again, a marker file without effect)
+        PythonExpression(["'", config_dir, "/test_short_reach.yaml' if '", test_overlay,
+                          "' == 'short_reach' else '", config_dir, "/mount_attached.yaml'"]),
         {'target': target, 'mount': mount, 'use_sim_time': use_sim_time},
     ]
     nodes = LaunchConfiguration('nodes')
@@ -116,6 +124,10 @@ def generate_launch_description() -> LaunchDescription:
                               description='Start RViz with rviz/centaurus.rviz.'),
         DeclareLaunchArgument('nodes', default_value='true', choices=['true', 'false'],
                               description='Start the three CENTAURUS nodes.'),
+        DeclareLaunchArgument('test_overlay', default_value='none',
+                              choices=['none', 'short_reach'],
+                              description='Test overlay loaded last: short_reach = stand-off '
+                                          '0.25 m (config/test_short_reach.yaml).'),
         OpaqueFunction(function=refuse_sim_unattached),
         centaurus_node('centaurus_arm', 'arm_interface'),
         centaurus_node('centaurus_base', 'base_interface'),
