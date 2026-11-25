@@ -1,0 +1,77 @@
+# L3 — Digital Twin scenarios in headless Gazebo (VR-1, VR-2, NFR-2; docs/TESTING.md).
+# Runs ONLY on the self-hosted runner labelled `l3-sim` on the simulation VM (user l3runner, no sudo).
+# This is the one exception to "CI never starts Gazebo": ci.yml (GitHub-hosted) still never does.
+# Nothing here deploys to or talks to a robot; scripts/l3/run_l3.sh is fixed to the simulation.
+#
+# Triggers:
+#   - nightly at 01:00 Paris (00:00 UTC, CET) until 16 Dec 2026 (end of the semester, guard step below)
+#   - by hand: Actions -> l3-sim -> Run workflow (ref, soak minutes)
+#   - on a pull request when the label `run-l3` is added (shows as a check on the PR; ~60 min)
+name: l3-sim
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or commit to test'
+        required: true
+        default: main
+      soak_minutes:
+        description: 'test_soak duration in minutes (NFR-2: 30)'
+        required: true
+        default: '30'
+  pull_request:
+    types: [labeled]
+
+concurrency:
+  group: l3-sim            # one L3 run at a time on the VM; queued runs wait
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  l3:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-l3'
+    runs-on: [self-hosted, l3-sim]
+    timeout-minutes: 150   # measured ~60 min for the full run; see docs/TESTING.md
+    steps:
+      - name: Semester guard (nightly runs end on 16 Dec 2026)
+        id: guard
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = schedule ] && [ "$(TZ=Europe/Paris date +%Y%m%d)" -gt 20261216 ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Nightly L3 ended with the semester (last run 16 Dec 2026). Disable this schedule." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the commit under test
+        if: steps.guard.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.event.pull_request.head.sha || github.sha }}
+          path: src
+          fetch-depth: 1
+
+      - name: L3 run (build, headless sim, scenarios, cleanup)
+        id: l3
+        if: steps.guard.outputs.run == 'true'
+        env:
+          SOAK_MINUTES: ${{ github.event.inputs.soak_minutes || '30' }}
+          REF_NAME: ${{ github.event.inputs.ref || github.head_ref || github.ref_name }}
+        run: |
+          bash src/scripts/l3/run_l3.sh --src "$GITHUB_WORKSPACE/src" --ref "$REF_NAME" \
+            --soak-minutes "$SOAK_MINUTES"
+
+      - name: Upload report, CSVs and logs
+        if: always() && steps.l3.outputs.dir != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.l3.outputs.name }}
+          path: ${{ steps.l3.outputs.dir }}
+          retention-days: 90

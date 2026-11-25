@@ -301,7 +301,7 @@ implementation, and run on every push.
 |---|---|---|---|---|
 | L1 Unit | pure-Python logic in `*/core/`, `TaskRunner`, `CmdVelBackend` | `pytest`, no ROS, L1 doubles | GitHub Actions, ROS 2 Jazzy container | every push |
 | L2 Node | one node vs fake action servers / fake odometry (e.g. refuse a 5 s arm move, watchdog zero within 1 s) | `pytest` + in-process `RosHarness` (launch_testing-style, unique names) | GitHub Actions | every push / PR |
-| L3 Scenario | headless Digital Twin: `test_task`, `test_cancel`, `test_soak` | `centaurus_tests/scenarios` | self-hosted runner on the VM (not yet verified) | nightly, before release tags |
+| L3 Scenario | headless Digital Twin: `test_task`, `test_cancel`, `test_soak` | `centaurus_tests/scenarios` | self-hosted runner `l3-sim` on the VM (`.github/workflows/l3-sim.yml`, `docs/TESTING.md`, 25 Nov) | nightly, before release tags |
 | L4 Hardware | same scenario scripts with `target:=real` | manual, safety guidelines | lab | per session, **never from CI** |
 
 ### TDD markers

@@ -51,7 +51,9 @@ Name commits/PRs after the SD and requirement, e.g. `SD5.3: limit base speed (SR
 - **Do not** `apt upgrade` / install ROS packages (the workspace overlay is built against the current
   versions; ~400 packages are upgradable and a mass upgrade can break it). Ask first.
 - **Ask before launching the simulation.** The VM is small (4 vCPU, 7.6 GiB); Gazebo loads it heavily.
-  Shut the sim down cleanly afterwards (SIGINT may leave processes; check with `ps`).
+  Shut the sim down cleanly afterwards (SIGINT may leave processes; check with `ps`). **Exception (decided
+  25 Nov 2026, Lartey):** the L3 runner (`scripts/l3/run_l3.sh`, workflow `l3-sim`) starts the simulation
+  automatically in its own ROS domain and Gazebo partition and cleans up itself (`docs/TESTING.md`).
 - No `git push --force`, no rewriting published history. Work on branches, merge via PR.
 - Code, comments, commit messages and docs in **English**.
 
@@ -370,11 +372,14 @@ Docstrings use the numpy section layout that `ament_pep257` enforces (`Parameter
 
 | Level | Covers | Tools | Runs on | When |
 |---|---|---|---|---|
-| L1 Unit | pure-Python logic | `pytest`, no ROS | GitHub Actions, ROS 2 Jazzy container | every push |
-| L2 Node | one node vs fake action servers / fake odometry (e.g. refuse a 5 s arm move, watchdog zero within 1 s) | `launch_testing` + `pytest` | GitHub Actions | every PR |
-| L3 Scenario | headless Digital Twin: `test_task`, `test_cancel`, `test_soak` | `centaurus_tests`, Gazebo without GUI | self-hosted runner on this VM | nightly, before release tags |
+| L1 Unit | pure-Python logic | `pytest`, no ROS | GitHub-hosted Actions, ROS 2 Jazzy container (`ci.yml`) | every push |
+| L2 Node | one node vs fake action servers / fake odometry (e.g. refuse a 5 s arm move, watchdog zero within 1 s) | `launch_testing` + `pytest` | GitHub-hosted Actions | every PR |
+| L3 Scenario | headless Digital Twin: `test_task` 10×, `test_cancel` 10×, `test_soak` 30 min | `scripts/l3/run_l3.sh`, Gazebo without GUI | **self-hosted runner `l3-sim` on this VM** (`l3-sim.yml`) | nightly 01:00 Paris until 16 Dec 2026, by hand, PR label `run-l3`; before release tags |
 | L4 Hardware | same scenario scripts with `target:=real` | manual, safety guidelines | lab | per session, **never from CI** |
 
+**GitHub-hosted CI never starts Gazebo and never touches a robot.** L3 is the only automated level that
+starts the simulation, and only on the self-hosted runner; nothing deploys to a robot automatically
+(deployment stays manual, L4). Details, verdicts and runner maintenance: `docs/TESTING.md`.
 Every CI run: `colcon build` of our packages + ament linters + tests. CD = on a version tag, build the
 handover Docker image and publish it with a test summary. Headless Gazebo on this VM works (19 Nov,
 `centaurus_sim.launch.py headless:=true`); ground truth for L3 is `/centaurus/sim/ground_truth` (Gazebo poses).

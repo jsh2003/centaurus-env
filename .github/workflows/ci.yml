@@ -1,7 +1,8 @@
 # CI for the CENTAURUS coordination software (SD5.6, DR-2, CLAUDE.md §7).
 # Every push and PR: colcon build of the centaurus_* packages + ament linters + L1/L2 tests in a
 # ROS 2 Jazzy container. CI ONLY builds and tests — it never deploys to or connects to a robot
-# (CLAUDE.md §2), and it never launches Gazebo (L3 runs on the self-hosted VM, L4 only in the lab).
+# (CLAUDE.md §2), and it never launches Gazebo. L3 (Gazebo) runs only in l3-sim.yml on the self-hosted
+# runner of the simulation VM; L4 only in the lab (docs/TESTING.md).
 name: ci
 
 on:
