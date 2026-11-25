@@ -21,7 +21,7 @@ How it is used:
     Run by a human against a running system started with
     `ros2 launch centaurus_bringup centaurus.launch.py target:=sim` (VR-1: always in the Digital
     Twin first), later with target:=real under the lab safety guidelines. Never from GitHub-hosted
-    CI; in the Digital Twin it also runs in L3 (scripts/l3/run_l3.sh, self-hosted, docs/TESTING.md).
+    CI; in the Digital Twin it also runs in L3 (scripts/l3/run_l3.sh, docs/TESTING.md).
     `ros2 run centaurus_tests test_cancel --target sim --trials 10`
 
 Talks to (operator interfaces only, names from the bringup config):
