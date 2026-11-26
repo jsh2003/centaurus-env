@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Version | Summary of V1.0 – 24 Nov 2026 |
+| Version | Summary of V1.0 – 24 Nov 2026; 6.6 (RViz) added 26 Nov 2026 |
 | WBS | SD4.4 Common-environment check record: T4.4.a (write and run the FR-1 procedure), T4.4.b (record the results) |
 | Requirements | FR-1, M4 / O-2 (Spec V1.4), VR-1, SR-2, SR-3 |
 | Robots | Ridgeback R100-0135 on the floor; Kinova Gen3 on its table, on the Ridgeback network (ADR-008 Route B), not mounted |
@@ -31,12 +31,12 @@ The coordination software was not used: with `target:=real`, `arm_interface` cou
 | 6.3 Arm preparation | Pass with observations | Ridgeback e-stop: topic `true`, arm controllers stay `active`, `false` after reset. Kinova e-stop cuts arm power. Driver stable 5 min after a restart. S2: Web App speed limit read for one control mode only |
 | 6.4 Single-robot checks | Pass | Arm: 6 `FollowJointTrajectory` goals executed from the onboard computer (J7 ±0.1 rad, J7 +1.0 rad, J1 +0.5 rad, return of J1 and J7, lift J2/J4/J6 to a home-like pose); `SUCCEEDED` shown for 4, the other 2 confirmed by the joint states; final error < 0.0001 rad, no unintended joint motion. One further goal was interrupted with Ctrl+C before acceptance (no motion). Base: 1 s check move, odometry 0 → 0.054 m |
 | 6.5 FR-1, 5 simultaneous trials | Pass (reported) | Two attempts with arm and base typed in separate terminals did not overlap (base +0.404 / −0.406 m, arm `SUCCEEDED`) and were not counted. Then 5 of 5 consecutive trials with one combined command (arm J4/J6 goal in 10 s, base ±0.05 m/s for 8 s starting 2 s later) were reported successful by the test owner; their terminal outputs were not saved |
-| 6.6 RViz with both robots | Open | The arm TF is on `/r100_0135/manipulators/tf(_static)`; RViz set-up not ready |
+| 6.6 RViz with both robots | Pass (26 Nov) | Run on 26 Nov 2026, 12:34–13:02 UTC, with the RViz shadow of PR #56 (`shadow.launch.py target:=real`, laptop VM on the router, robot on blocks, arm mounted): base and arm in one RViz, all displays Ok; `odom → arm_0_end_effector_link` on `/shadow/tf` (2.798, 1.877, 0.633) m = odometry + arm mount + `transport` FK within 1 mm; `tf_shadow_relay` and RViz publish nothing to the robot; RViz followed two live motion runs (MoveArm home → transport, MoveBase 0.30 m). Digital Twin run of the shadow still open. Record: [`docs/2026-11-24_rviz_shadow.md`](../2026-11-24_rviz_shadow.md) §4–6 on branch `d4-rviz-shadow` (commit `c82a2d3`) |
 | 6.7 After the session | Not recorded | Closing steps given (arm to `transport`, Kinova off, e-stop check, node list, journal); outputs not received |
 
 **Overall: Pass with observations and deviations.** The Ridgeback onboard computer controls both robots, and both
 carried out different commands at the same time five times in a row (reported). The live view of both robots in
-one RViz session (rest of FR-1) is open.
+one RViz session (rest of FR-1, sub-test 6.6) passed on 26 Nov with the RViz shadow of PR #56.
 
 ## Key findings and actions
 
@@ -96,7 +96,7 @@ one RViz session (rest of FR-1) is open.
 | C4 | Who stood at which e-stop during the two Web App moves (D2) | Hof |
 | C5 | Time and pose of the manual move of the unpowered arm (D7) | Rico |
 | C6 | Web App speed limits of the other control modes and the joint-limit screenshot (S2, OPEN-5) | Hof |
-| C7 | 6.6 RViz with both robots: in this record or moved to D6 | Lartey, Hof |
+| C7 | 6.6 RViz with both robots: done 26 Nov, recorded here (record in PR #56, `docs/2026-11-24_rviz_shadow.md` §4–6) | Lartey, Hof |
 | C8 | Optional: evidence of the five combined trials from the robot journal (`clearpath-manipulators`, 23 Nov 17:16–17:30 UTC) and the shell history | Rico |
 
 ## Recommendations: faster motion
