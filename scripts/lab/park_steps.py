@@ -28,6 +28,8 @@ Sequences (degrees, joint order 1..7):
     shutdown  transport -> t1 (J1 90) -> t2 (J1 179) -> park (mirror form). J1 is turned in two
               halves: arm_interface refuses 0 -> 179 deg in one goal as a near half turn (ADR-011).
     startup   the shutdown steps backwards, ending in transport.
+    tech_enter  Digital Twin only: the exit steps backwards (home -> technician park), to rehearse
+              the exit in the sim. Refused with --target real.
 
 --send checks before sending that the measured joints are within START_TOLERANCE_DEG of the step's
 start (continuous joints compared modulo 360), so a step can only run from where it is meant to.
@@ -73,6 +75,11 @@ SEQUENCES = {
 }
 SEQUENCES['startup'] = [(f'{name}-back', goal, start)
                         for name, start, goal in reversed(SEQUENCES['shutdown'])]
+# Digital Twin only: the exit steps backwards, from home into the technician park form, so that
+# the one-time exit can be rehearsed in the sim (the sim arm never starts in park).
+SEQUENCES['tech_enter'] = [(f'{name}-back', goal, start)
+                           for name, start, goal in reversed(SEQUENCES['exit'])]
+SIM_ONLY = ('tech_enter',)
 
 # Clearpath URDF limits of the Gen3 (CLAUDE.md §4): J2, J4, J6 revolute, the others continuous.
 URDF_LOWER = (-math.inf, -2.41, -math.inf, -2.66, -math.inf, -2.23, -math.inf)
@@ -165,6 +172,9 @@ def do_send(seq, step_name, target, duration_s):
         return 2
     if duration_s < MIN_DURATION_S:
         print(f'duration {duration_s} s < {MIN_DURATION_S} s (runbook §8.1): refused')
+        return 2
+    if seq in SIM_ONLY and target != 'sim':
+        print(f'{seq} is for the Digital Twin only: refused for target {target}')
         return 2
     start, goal = steps[step_name]
     common, tgt = bringup_config(target)
