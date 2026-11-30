@@ -9,6 +9,14 @@ at each e-stop), zone, e-stop checks and the hardware test plan (`docs/2026-11-2
 apply. Read every motion command aloud before Enter. First motion of the day with the Ridgeback **on
 blocks**. Press the Kinova e-stop only in an emergency: the arm has no brakes and drops.
 
+> **Arm in park → no named pose, no task.** Park is the power-off pose with the wrist on the plate
+> (technician form J2 −84°, J4 +93°, J6 +92°; mirror form J1 179°, J2 83°, J4 −93°, J6 −92°). From
+> there `MoveArm transport` / `home` and every `ExecuteTask` (which starts with the transport step)
+> are **accepted by the software** — every joint stays inside its limits and the FR-6 path check is
+> off on the robot — but the direct move drives the flange about 1.5 cm into the plate and swings it
+> 0.82 m behind the arm base (3D model, 30 Nov). Leave park only with the validated steps of the lab
+> runbook §8.1 (`scripts/lab/park_steps.py`), Digital Twin first.
+
 ## Machines and addresses
 
 | Machine | Address | Notes |
@@ -60,10 +68,13 @@ blocks**. Press the Kinova e-stop only in an emergency: the arm has no brakes an
    ssh robot@192.168.4.2 'source /etc/clearpath/setup.bash; ros2 service call /r100_0135/manipulators/controller_manager/list_controllers controller_manager_msgs/srv/ListControllers' | grep -oE "name='[a-z_0-9]+'|state='[a-z]+'"
    ```
    Both `arm_0_joint_trajectory_controller` and `joint_state_broadcaster` must be `active`.
-6. **Kortex Web App:** no warning, speed limit set (SAFETY.md OPEN-5). If J4 is beyond ±145°, move the
-   arm to **Retract in the Web App now**, before step 4 of this section, and do not use the Web App again
-   while the driver runs: it takes the arm away from the driver (driver logs `error code : 104`). If that
-   happened, restart `clearpath-manipulators` as in point 4.
+6. **Arm pose:** read the joints (`/r100_0135/platform/joint_states`, or `pre` of the lab runbook). In
+   **park** (see the box at the top): stop here, no named pose and no task.
+7. **Kortex Web App:** no warning, speed limit set (SAFETY.md OPEN-5). If J4 is beyond ±145° (and the
+   arm is **not in park**: Web App Home or Retract from park has the same collision as above), the
+   arm owner moves it back with the driver stopped (`sudo systemctl stop clearpath-manipulators`), then
+   restart it as in point 4. Do not use the Web App while the driver runs: it takes the arm away from
+   the driver (driver logs `error code : 104`).
 
 ## 3. Only when the software changed: put a commit on the robot
 
@@ -129,7 +140,8 @@ ros2 service call /centaurus/reset std_srvs/srv/Trigger
 Expected `success=True`; `/centaurus/base/status` then shows `watchdog_tripped: false`. A refusal names
 the reason (e.g. `e-stop active`, `heartbeat stale`).
 
-**b. Arm to transport** (10 s, ≥ 8 s is the minimum, SR-3):
+**b. Arm to transport** (10 s, ≥ 8 s is the minimum, SR-3). **Only from home or near transport, never
+from park** (box at the top):
 ```bash
 ros2 action send_goal --feedback /centaurus/arm/move_arm centaurus_interfaces/action/MoveArm "{named_pose: transport, duration_s: 10.0}"
 ```
@@ -142,7 +154,7 @@ ros2 action send_goal --feedback /centaurus/base/move_base centaurus_interfaces/
 ```
 The base stops as soon as it is within 10 cm / 5° of the goal, at ≤ 0.1 m/s.
 
-**d. Full task** (arm → transport, base → goal, arm → target), target in the task frame (floor below
+**d. Full task** (arm → transport, base → goal, arm → target; **not from park**), target in the task frame (floor below
 `base_link` at the start, x forward, y left, z up, tool axis down):
 ```bash
 ros2 action send_goal --feedback /centaurus/execute_task centaurus_interfaces/action/ExecuteTask "{target: {header: {frame_id: centaurus_task}, pose: {position: {x: 0.865, y: 0.0, z: 0.619}, orientation: {x: 1.0, y: 0.0, z: 0.0, w: 0.0}}}}"
@@ -171,8 +183,9 @@ reset (a) before the next task. In any doubt press the Ridgeback e-stop first.
 | `yaml.parser.ParserError ... expected ',' or '}'` | typo in the goal | copy the command again |
 | task fails with `base watchdog tripped` | base watchdog latched (start-up, e-stop) | reset (6a) |
 | reset refused `e-stop active` / `heartbeat stale` | e-stop pressed, or L1 / robot software not running | release + reset button on the robot; start L1; check section 4 |
-| `arm joint state stale ... Kinova link lost?` | Kortex driver lost the arm | section 2, points 4–6 |
+| `arm joint state stale ... Kinova link lost?` | Kortex driver lost the arm | section 2, points 4–7 |
 | arm move refused, J4 beyond 145° | arm outside the software limit | Web App → Retract, then restart `clearpath-manipulators` |
 | VM cannot ping 192.168.4.1 / .2, the laptop can | VirtualBox bridge lost the cable | VM menu Devices → Network → reconnect the cable, or `sudo nmcli connection up netplan-enp0s3` in the VM, or restart the VM |
+| arm in park (wrist on the plate) | power-off pose | no `MoveArm transport` / `home`, no task: runbook §8.1 steps, `scripts/lab/park_steps.py` |
 | VM sees no `/r100_0135/...` topics | Clearpath started before the robot Wi-Fi had its address | section 2, point 3 |
 | `ros2 topic hz` on the robot shows nothing | known discovery problem of the robot's own CLI | check from the VM instead |
