@@ -41,8 +41,21 @@ This is what park is meant to be (the wrist resting on the plate), but it means:
    therefore not be rehearsed in the sim.
 2. **On R100-0135 the path check is off** (`state_validity_service: ''`), so the same steps would run
    there: robot and Digital Twin behave differently for park (VR-1).
-3. Neither model contains the plate; the arm base sits on `default_mount`. The contact is with the
-   riser / top surface in the model, the plate in reality.
+3. Neither model contains the 25 mm plate, but the model's deck is at plate height. Heights above
+   `base_link` (0.026 m above the floor):
+
+   | Surface | Model (R100 URDF) | Real R100-0135 |
+   |---|---|---|
+   | top of `top_link` (deck mesh `top.stl`, z 0.274–0.280 m on a link at 0.015 m) | **0.295 m** | — |
+   | top of `riser_link` (box 0.493 × 0.493 × 0.070 m on a link at 0.220 m) | 0.290 m | — |
+   | Ridgeback top surface (measured 24 Nov, 0.294 m above the floor) | — | 0.268 m |
+   | plate top = arm base (0.268 + 0.025) | `default_mount` **0.295 m** | **0.293 m** |
+
+   The model's deck is about 2.7 cm higher than the real Ridgeback top, about the plate thickness, so
+   its top lies within 2 mm of the real plate surface, at the arm base. The collision check therefore
+   sees the surface the wrist would really touch. The deck mesh spans x ±0.466 m, y ±0.395 m, flat,
+   so the sim arm mount at the centre (sim.yaml, D-14) instead of 0.215 m forward does not change
+   the height of the contact.
 
 Wrist height (joint axes above the arm base, 3D model): pre-park 95–96 % → wrist joint 5.3 cm, J7 4.4 cm,
 flange 3.9 cm; mirror park → 2.2 / 2.0 / 1.9 cm.
