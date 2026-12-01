@@ -64,6 +64,9 @@ scripts/session/centaurus.sh stop sim
 ```
 
 - **Pass:** cancel 10/10, task ≥ 8/10, soak 30 min without a crash.
+- **Done 1 Dec 2026 on `47ce735`:** cancel 10/10, task 10/10 (largest error 1.35 cm), soak 40/40 in 30.0 min
+  (`results/2026-12-01_sim_47ce735/`). The robot must run a commit with the same `packages/` (`038c02d` or later
+  without package changes).
 - Results land in `~/centaurus-session-logs/results/<date>/`. Copy them to `results/<date>_sim_<commit>/` in the
   repository.
 
