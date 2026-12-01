@@ -71,15 +71,23 @@ does not replace them.
 - **run robot** commands: `status`, `reset`, `arm transport|home`, `base DX DY DYAW_DEG`,
   `task X Y Z`, `park SEQUENCE STEP`, `test NAME [TRIALS]`, `driver-restart`.
   - Every motion is printed and needs a typed **`yes`** (operator reads aloud, checker confirms).
-  - `scripts/session/arm_pose.py` (pure Python, tested) refuses before anything is sent:
+  - `scripts/session/arm_pose.py` (tested) refuses before anything is sent:
 
-    | Arm pose | `arm NAME` | `base`, `task`, `test` | `park` |
-    |---|---|---|---|
-    | transport | yes | yes | (`park_steps.py` checks the step start) |
-    | home | yes | no: transport first (SR-6) | (same) |
-    | park (either form) | **no**: a direct move drives the flange into the plate | no | yes |
-    | J2 / J4 / J6 beyond 120 / 145 / 120° | **no**: STOP, the arm owner moves it back | no | (same) |
-    | anything else | no (runbook 5.4) | no | (same) |
+    | Arm pose | `arm NAME` | `task` | `base`, `test` | `park` |
+    |---|---|---|---|---|
+    | transport | yes | yes | yes | (`park_steps.py` checks the step start) |
+    | home | yes | yes (the task moves the arm to transport first) | no: transport first (SR-6) | (same) |
+    | park (either form) | **no**: a direct move drives the flange into the plate | no | no | yes |
+    | J2 / J4 / J6 beyond 120 / 145 / 120° | **no**: STOP, the arm owner moves it back | no | no | (same) |
+    | anything else (`other`) | only if the direct path to NAME is safe | only if the direct path to transport is safe | no | (same) |
+
+    "Direct path is safe" = the joint path the controller follows (continuous joints the short way),
+    sampled 201 times through the Gen3 model of `arm_interface`: elbow, wrist and flange stay
+    ≥ 0.15 m above the plate, nothing goes more than 0.30 m behind the arm base or above 1.0 m.
+    A refusal names the part and where on the path (e.g. `wrist -0.084 m above the plate at 0 %`).
+    For reference: home ↔ transport stays ≥ 0.338 m high; park → transport dips into the plate.
+    This replaces the FR-6 path check, which is off on the robot. The check needs `centaurus_arm`
+    (the lab workspace is sourced by the script); without it every `other` pose is refused.
   - No free `joints` goals on the robot (never run on hardware; the FR-6 path check is off there).
 - **stop robot**: stops the laptop heartbeat and our software on the robot, checks the publisher count
   on the base input, prints the shutdown steps and offers `sudo systemctl stop clearpath-robot`
@@ -101,7 +109,7 @@ Refusals without the lab network (`setup` / `start` / `status` stop at the netwo
 usage errors, and `joints` refused. With a fake arm on an isolated domain (84, local only): park and
 out-of-limit poses refuse `arm`, `base` and `task`; home refuses `base` / `task` (SR-6); transport and
 home reach the confirmation, and anything but `yes` sends nothing; no base pose → no goal. `arm_pose.py`:
-14 tests (`python3 -m pytest scripts/session/tests`). **Not yet run on the robot**: preflight, deploy,
+tests in `scripts/session/tests` (`python3 -m pytest scripts/session/tests`; the path-check tests skip without the sourced workspace). **Not yet run on the robot**: preflight, deploy,
 start, e-stop check and stop need the next lab session.
 
 Nothing here may run from CI (CLAUDE.md §2).

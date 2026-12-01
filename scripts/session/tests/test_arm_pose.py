@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Tests of the arm-pose guard of the session script (runbook 5.4, SR-6); pure Python, no ROS."""
+"""Tests of the arm-pose guard of the session script (runbook 5.4, SR-6, FR-6)."""
 from pathlib import Path
 import sys
 
@@ -26,6 +26,17 @@ PARK_TECH = (-0.0, -84.3, -178.8, 93.4, 0.0, 92.4, 90.0)       # 27 / 30 Nov
 PARK_MIRROR = (179.0, 83.0, 180.0, -93.4, 0.0, -92.4, 90.0)    # runbook 8.1
 AFTER_TASK = (0.1, 47.4, 180.0, -65.7, 0.0, -66.9, 0.1)        # sim, after task 1.3 / 0 / 0.6
 OUT_OF_LIMIT = (0.0, -15.6, -167.6, -153.5, 0.6, -37.5, 78.5)  # 25 Nov, J4 beyond 145
+INTERRUPTED = (0.0, 6.6, -180.0, -133.4, 0.0, 17.2, 90.0)      # robot 1 Dec, home -> transport cut
+TASK_GOAL = (0.2, 33.8, 180.0, -88.4, 0.0, -57.9, 0.2)         # IK of task 0.865 / 0 / 0.619
+LOW_REACH = (0.0, 100.0, 0.0, 100.0, 0.0, 60.0, 90.0)          # wrist folded down below the plate
+HIGH_SWING = (0.0, 60.0, 180.0, 110.0, 0.0, 60.0, 90.0)        # path to transport passes 1.0 m
+
+try:
+    import centaurus_arm.core.kinematics  # noqa: F401
+    HAVE_MODEL = True
+except ImportError:
+    HAVE_MODEL = False
+needs_model = pytest.mark.skipif(not HAVE_MODEL, reason='source the workspace (centaurus_arm)')
 
 
 @pytest.mark.parametrize('joints, expected', [
@@ -48,13 +59,42 @@ def test_park_blocks_everything_but_the_park_steps():
         assert arm_pose.allowed('park', pose)[0]
 
 
-def test_named_pose_only_from_transport_or_home():
-    """A named pose is refused from an unknown pose (runbook 5.4)."""
-    assert arm_pose.allowed('arm', TRANSPORT)[0]
-    assert arm_pose.allowed('arm', HOME)[0]
-    for pose in (AFTER_TASK, OUT_OF_LIMIT):
-        ok, reason = arm_pose.allowed('arm', pose)
-        assert not ok and '5.4' in reason
+def test_named_pose_from_transport_or_home_without_model():
+    """From transport or home a named pose needs no path check (validated on the robot)."""
+    for pose in (TRANSPORT, HOME):
+        for name in ('transport', 'home'):
+            assert arm_pose.allowed('arm', pose, name)[0]
+    ok, reason = arm_pose.allowed('arm', TRANSPORT, 'zero')
+    assert not ok and 'unknown named pose' in reason
+
+
+@needs_model
+@pytest.mark.parametrize('pose', [INTERRUPTED, TASK_GOAL, AFTER_TASK])
+def test_other_pose_allowed_when_the_direct_path_is_safe(pose):
+    """An interrupted move or a reached task goal may go back to transport or home."""
+    assert arm_pose.classify(pose) == 'other'
+    for name in ('transport', 'home'):
+        assert arm_pose.allowed('arm', pose, name) == (True, '')
+    assert arm_pose.allowed('task', pose) == (True, '')
+
+
+@needs_model
+def test_other_pose_refused_when_the_direct_path_is_unsafe():
+    """A pose with the flange near the plate is refused with the place on the path."""
+    assert arm_pose.classify(LOW_REACH) == 'other'
+    assert arm_pose.path_problem(LOW_REACH, arm_pose.POSES['transport'])
+    ok, reason = arm_pose.allowed('arm', LOW_REACH, 'transport')
+    assert not ok and 'not safe' in reason
+    ok, reason = arm_pose.allowed('task', LOW_REACH)
+    assert not ok and 'transport' in reason
+    ok, reason = arm_pose.allowed('task', HIGH_SWING)
+    assert not ok and 'overhead' in reason and '% ' in reason
+
+
+@needs_model
+def test_park_path_fails_the_envelope():
+    """The model agrees with the park rule: park -> transport dips into the plate."""
+    assert 'above the plate' in arm_pose.path_problem(PARK_TECH, arm_pose.POSES['transport'])
 
 
 def test_out_of_limits_blocks_everything_but_the_park_steps():
@@ -65,12 +105,18 @@ def test_out_of_limits_blocks_everything_but_the_park_steps():
         assert not ok and 'limit' in reason
 
 
-def test_base_and_task_only_from_transport():
-    """The base and a task need the transport posture (SR-6)."""
+def test_base_only_from_transport():
+    """The base needs the transport posture (SR-6); a task from transport needs no path check."""
     assert arm_pose.allowed('base', TRANSPORT)[0] and arm_pose.allowed('task', TRANSPORT)[0]
-    for command in ('base', 'task'):
-        ok, reason = arm_pose.allowed(command, HOME)
+    for pose in (HOME, INTERRUPTED, TASK_GOAL):
+        ok, reason = arm_pose.allowed('base', pose)
         assert not ok and 'SR-6' in reason
+
+
+@needs_model
+def test_task_from_home_goes_to_transport_first():
+    """task_server moves the arm to transport first, so a task from home is allowed."""
+    assert arm_pose.allowed('task', HOME) == (True, '')
 
 
 def test_unknown_command_refused():
@@ -80,6 +126,8 @@ def test_unknown_command_refused():
 
 def test_command_line():
     """The script entry returns 0 when allowed, 1 with a printed reason when refused."""
-    assert arm_pose.main(['allowed', 'arm', *map(str, TRANSPORT)]) == 0
-    assert arm_pose.main(['allowed', 'arm', *map(str, PARK_TECH)]) == 1
+    assert arm_pose.main(['allowed', 'arm', 'home', *map(str, TRANSPORT)]) == 0
+    assert arm_pose.main(['allowed', 'arm', 'transport', *map(str, PARK_TECH)]) == 1
+    assert arm_pose.main(['allowed', 'base', *map(str, HOME)]) == 1
+    assert arm_pose.main(['allowed', 'arm', *map(str, TRANSPORT)]) == 2  # name missing
     assert arm_pose.main(['classify', *map(str, PARK_MIRROR)]) == 0

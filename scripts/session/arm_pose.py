@@ -13,29 +13,42 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Classify the arm pose for the session script (lab runbook §5.4, SR-6).
+Arm-pose guard of the session script (lab runbook 5.4, SR-6, FR-6).
 
-    arm_pose.py classify J1 .. J7   (degrees) -> transport | home | park | out_of_limits | other
-    arm_pose.py allowed COMMAND J1 .. J7          -> exit 0 if the session script may send it
+    arm_pose.py classify J1 .. J7               (degrees) -> transport | home | park |
+                                                           out_of_limits | other
+    arm_pose.py allowed arm NAME J1 .. J7       exit 0 if MoveArm NAME may be sent
+    arm_pose.py allowed task|base J1 .. J7      exit 0 if the command may be sent
 
-Rules (runbook §5.4, docs/ROBOT_LAB_GUIDE.md, results/2026-11-30/park_steps_digital_twin.md):
-    out_of_limits      J2, J4 or J6 beyond the software limits (common.yaml 120 / 145 / 120)
-    transport / home   every joint within NEAR_DEG of the pose (continuous joints 1, 3, 5, 7
-                       compared modulo 360 deg, so J3 -178.8 equals 180)
-    park               the technician form (J2 < -60, J4 > 60, J6 > 60) or the mirror form
-                       (J2 > 60, J4 < -60, J6 < -60): wrist on the plate
-    arm NAME           only from transport or home (a direct named-pose move from anywhere
-                       else, park above all, is not path-checked: the check is off on the robot)
-    base, task         only from transport (SR-6; task_server moves the arm to transport first,
-                       which is the same direct move)
-    park               always allowed here; scripts/lab/park_steps.py checks the step start itself
-Pure Python, no ROS; tested by scripts/session/tests/test_arm_pose.py.
+Rules (runbook 5.4, docs/ROBOT_LAB_GUIDE.md, results/2026-11-30/park_steps_digital_twin.md):
+    park, out_of_limits   refused for arm, base and task. Park is the power-off pose with the
+                          wrist on the plate; out_of_limits = J2 / J4 / J6 beyond the software
+                          limits (common.yaml 120 / 145 / 120 deg).
+    arm NAME              from transport or home: allowed (validated on the robot). From any
+                          other pose: allowed only if the DIRECT joint path to NAME passes the
+                          envelope check below (the FR-6 path check is off on the robot, so
+                          nothing else checks it).
+    task                  task_server first moves the arm to transport (the same direct move),
+                          then drives: from transport allowed; from another pose only if the
+                          path to transport passes the envelope check.
+    base                  only from transport (SR-6; base_interface refuses otherwise too).
+    Envelope check (3D Gen3 model of arm_interface, controller joint path sampled 201 times):
+        elbow, wrist joints and flange >= MIN_HEIGHT_M above the arm base (the plate surface),
+        no point more than MAX_BEHIND_M behind the arm base, none above MAX_HEIGHT_M.
+        Reference: home <-> transport stays >= 0.338 m high and <= 0.144 m behind;
+        park -> transport dips 0.015 m below the plate and swings 0.82 m behind (refused).
+Needs the workspace sourced for the envelope check (centaurus_arm); classify works without.
+Tested by scripts/session/tests/test_arm_pose.py.
 """
+import math
 import sys
 
 NEAR_DEG = 15.0
 CONTINUOUS = (True, False, True, False, True, False, True)
 SOFT_LIMIT_DEG = (None, 120.0, None, 145.0, None, 120.0, None)  # common.yaml soft limits
+MIN_HEIGHT_M = 0.15   # elbow / wrist / flange above the plate: actuator radius ~0.05 m + margin
+MAX_BEHIND_M = 0.30   # behind the arm base: stays over the platform (arm base 0.215 m forward)
+MAX_HEIGHT_M = 1.00   # overhead cables in the lab (runbook 8.1: exit step b reaches 1.06 m)
 POSES = {
     'transport': (0.0, -20.0, 180.0, -144.0, 0.0, -50.0, 90.0),
     'home': (0.0, 15.0, 180.0, -130.0, 0.0, 55.0, 90.0),
@@ -63,7 +76,42 @@ def classify(joints):
     return 'other'
 
 
-def allowed(command, joints):
+def path_problem(start_deg, goal_deg):
+    """
+    Return '' if the direct joint path start -> goal stays in the envelope, else the reason.
+
+    The controller drives continuous joints the short way (joint_path.effective_goal); the path
+    is the linear joint interpolation it follows, sampled 201 times through the Gen3 chain.
+    """
+    try:
+        import numpy as np
+        from centaurus_arm.core.joint_path import continuous_mask, effective_goal
+        from centaurus_arm.core.kinematics import gen3_chain
+    except ImportError:
+        return 'envelope check not available (source the workspace with centaurus_arm)'
+    inf = math.inf
+    mask = continuous_mask([-inf, -2.41, -inf, -2.66, -inf, -2.23, -inf],
+                           [inf, 2.41, inf, 2.66, inf, 2.23, inf])
+    a = np.array([math.radians(v) for v in start_deg])
+    b = np.array(effective_goal(a, [math.radians(v) for v in goal_deg], mask))
+    chain = gen3_chain('')
+    for frac in np.linspace(0.0, 1.0, 201):
+        frames, tip = chain._frames(a + (b - a) * frac)
+        low = [('elbow', frames[3][:3, 3]), ('wrist', frames[5][:3, 3]),
+               ('J7', frames[6][:3, 3]), ('flange', tip[:3, 3])]
+        for name, p in low:
+            if p[2] < MIN_HEIGHT_M:
+                return (f'{name} {p[2]:.3f} m above the plate at {frac:.0%} of the direct move '
+                        f'(< {MIN_HEIGHT_M} m)')
+        for p in [f[:3, 3] for f in frames] + [tip[:3, 3]]:
+            if -p[0] > MAX_BEHIND_M:
+                return f'{-p[0]:.2f} m behind the arm base at {frac:.0%} (> {MAX_BEHIND_M} m)'
+            if p[2] > MAX_HEIGHT_M:
+                return f'{p[2]:.2f} m high at {frac:.0%} (> {MAX_HEIGHT_M} m, overhead cables)'
+    return ''
+
+
+def allowed(command, joints, target=None):
     """Return (ok, reason) for a session-script command from this arm pose."""
     pose = classify(joints)
     if command == 'park':
@@ -74,15 +122,24 @@ def allowed(command, joints):
     if pose == 'out_of_limits':
         return False, ('a joint is beyond the software limit (runbook 5.4): STOP, no ROS arm '
                        'command; the arm owner moves it back with the driver stopped')
-    if command == 'arm' and pose not in ('transport', 'home'):
-        return False, (f'arm pose {pose}: a named pose only from transport or home (runbook 5.4); '
-                       'the owner moves it back with the driver stopped')
-    if command in ('base', 'task') and pose != 'transport':
-        return False, (f'arm pose {pose}: {command} only from transport (SR-6); '
-                       'run robot arm transport first')
-    if command not in ('arm', 'base', 'task'):
-        return False, f'unknown command {command}'
-    return True, ''
+    if command == 'arm':
+        if target not in POSES:
+            return False, f'unknown named pose {target}'
+        if pose in POSES:
+            return True, ''
+        problem = path_problem(joints, POSES[target])
+        return (False, f'direct move to {target} not safe: {problem}') if problem else (True, '')
+    if command == 'task':
+        if pose == 'transport':
+            return True, ''
+        problem = path_problem(joints, POSES['transport'])
+        return ((False, f'the task starts with a direct move to transport, not safe: {problem}')
+                if problem else (True, ''))
+    if command == 'base':
+        if pose == 'transport':
+            return True, ''
+        return False, f'arm pose {pose}: base only from transport (SR-6); run robot arm transport'
+    return False, f'unknown command {command}'
 
 
 def main(argv):
@@ -90,7 +147,12 @@ def main(argv):
     if len(argv) == 8 and argv[0] == 'classify':
         print(classify([float(v) for v in argv[1:]]))
         return 0
-    if len(argv) == 9 and argv[0] == 'allowed':
+    if len(argv) == 10 and argv[0] == 'allowed' and argv[1] == 'arm':
+        ok, reason = allowed('arm', [float(v) for v in argv[3:]], argv[2])
+        if not ok:
+            print(reason)
+        return 0 if ok else 1
+    if len(argv) == 9 and argv[0] == 'allowed' and argv[1] != 'arm':
         ok, reason = allowed(argv[1], [float(v) for v in argv[2:]])
         if not ok:
             print(reason)
