@@ -418,6 +418,15 @@ handover Docker image and publish it with a test summary. Headless Gazebo on thi
 - **`ExecuteTask` error estimate:** the `MoveArm` result now carries `end_effector_pose` (FK, arm base
   frame); `task_server` turns it into `position_error_m` / `orientation_error_deg` (NaN = no estimate).
   Works end to end once `arm_interface` fills it (FK via `arm.fk_service`). `docs/SD5.1_architecture.md` §10.
+- **Arm success without a position check (26 Nov, `docs/tests/2026-11-26_fr1_mounted_individual_trials_summary.md`):**
+  on R100-0135 `arm_0_joint_trajectory_controller` logs 'Goal reached, success!' at the end of the trajectory
+  time even when the Kinova is in fault and has not moved, and `arm_interface` passes it on (FR-5 gap, Lartey).
+  Until fixed, check `end_effector_pose` in every MoveArm result (transport x 0.134 / z 0.338 m, home
+  0.457 / 0.434 m in `arm_0_base_link`). A Ridgeback e-stop pressed **during** an arm move puts the Kinova in
+  'Joint Fault' (red LED, arm holds, stays powered from VBAT); at rest it does not. Recovery: `systemctl stop
+  clearpath-manipulators`, clear the fault in the Kortex Web App (laptop on the service port 192.168.131.10/24,
+  `http://192.168.131.40`, no motion), laptop back on a router LAN port, `start clearpath-manipulators`, ping 0 %,
+  then MoveArm `transport`.
 
 ## 9. How to work in this repo
 
