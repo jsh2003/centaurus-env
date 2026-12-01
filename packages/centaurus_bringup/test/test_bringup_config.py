@@ -163,3 +163,42 @@ def test_launch_declares_target_and_mount():
     assert arguments['target'].choices == ['sim', 'real']
     assert arguments['mount'].choices == ['attached', 'unattached']
     assert arguments['target'].default_value[0].text == 'sim'
+
+
+# R100-0135 Clearpath configuration draft in the repository root (not in a robot-only archive)
+ROBOT_DRAFT = PKG.parents[1] / 'config' / 'robot_r100-0135_DRAFT.yaml'
+
+
+def test_real_uses_moveit_ik_like_the_digital_twin():
+    """
+    Use MoveIt IK and FK on R100-0135 as in the sim (VR-1); the path check stays off on purpose.
+
+    MoveIt runs on the robot since 25 Nov 2026 (compute_ik / compute_fk seen on
+    /r100_0135/, lab log 25 Nov). state_validity_service stays '' until the team decides how park
+    (a contact pose in the model) is entered and left
+    (results/2026-11-30/park_steps_digital_twin.md).
+    """
+    real = {k: value(v) for k, v in load('real.yaml').items()}
+    assert real['arm.ik_backend'] == 'moveit'
+    assert real['arm.ik_service'] == '/r100_0135/compute_ik'
+    assert real['arm.fk_service'] == '/r100_0135/compute_fk'
+    assert real['arm.moveit_group'] == 'arm_0'
+    assert real['arm.state_validity_service'] == ''
+
+
+@pytest.mark.skipif(not ROBOT_DRAFT.exists(), reason='robot.yaml draft not in this checkout')
+def test_robot_yaml_draft_matches_real_yaml():
+    """
+    Keep the R100-0135 robot.yaml draft consistent with real.yaml (FR-2, DR-2).
+
+    MoveIt must be enabled when real.yaml uses MoveIt IK, and the arm mount x must equal
+    splitter.arm_base_x_m: default_mount lies straight above base_link on R100-0135
+    (TF base_link -> default_mount = (0, 0, 0.295), 25 Nov 2026).
+    """
+    real = {k: value(v) for k, v in load('real.yaml').items()}
+    draft = yaml.safe_load(ROBOT_DRAFT.read_text())
+    assert draft['manipulators']['moveit']['enable'] is (real['arm.ik_backend'] == 'moveit')
+    arm = draft['manipulators']['arms'][0]
+    assert arm['parent'] == 'default_mount'
+    assert arm['xyz'] == pytest.approx([real['splitter.arm_base_x_m'],
+                                        real['splitter.arm_base_y_m'], 0.0])

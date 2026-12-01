@@ -87,13 +87,14 @@ sensors:
 # robot_ip 192.168.131.40, ports 10000 / 10001, use_internal_bus_gripper_comm False, joints arm_0_joint_1..7.
 manipulators:
   moveit:
-    enable: false                 # MoveIt on the robot: later (ADR-008)
+    enable: true                  # MoveIt on R100-0135 since 25 Nov 2026 (IK / FK for arm_interface); the
+                                  # drop-outs of 24 Nov were a stuck Kortex driver session, not MoveIt
   arms:
     - model: kinova_gen3_7dof
       parent: default_mount       # key is 'parent' ('parent_link' is not read, ADR-008)
-      xyz: [0.0, 0.0, 0.0]        # TODO: arm axis is 0.215 m forward of base_link (24 Nov); xyz is relative to
-                                  # default_mount: read base_link -> default_mount on the robot first, then set
-                                  # x = 0.215 - (default_mount x) and z from the plate (25 mm); 0 only for the tethered test
+      xyz: [0.215, 0.0, 0.0]      # arm axis 0.215 m forward of base_link (24 Nov); relative to default_mount, which
+                                  # is (0, 0, 0.295) from base_link on R100-0135 (TF, 25 Nov), so x = 0.215; z = 0:
+                                  # arm base 0.319 m (tape) vs default_mount 0.321 m above the floor (25 Nov)
       rpy: [0.0, 0.0, 0.0]        # TODO: idem
       ip: 192.168.131.40          # after the IP change (approved by the supervisors)
       port: 10000

@@ -191,7 +191,10 @@ arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) �
   `/r100_0135/manipulators/tf(_static)`. `clearpath-robot` needs `TimeoutStartSec=300` (drop-in). Record:
   `docs/2026-11-19_kinova_on_ridgeback_network.md`; names now in `config/real.yaml`.
 - These are the names of the **standalone** arm. Mounted and started through the Clearpath configuration, names
-  may change (sim: `arm_0_` prefix, `/r100_0000/`). `config/real.yaml` arm entries therefore stay `''` + TODO VERIFY.
+  may change (sim: `arm_0_` prefix, `/r100_0000/`). Mounted on R100-0135 (25 Nov) the names are the Clearpath ones
+  (`arm_0_`, `/r100_0135/manipulators/`); MoveIt runs on the robot (`manipulators.moveit.enable: true`) and
+  `config/real.yaml` uses `ik_backend: moveit` with `/r100_0135/compute_ik` and `compute_fk`. The FR-6 path check
+  (`state_validity_service`) stays `''`: park is a contact pose in the model (`results/2026-11-30/`), team decision.
   `joint_prefix: ''` is a valid value, so its verification is the separate flag `arm.joint_prefix_verified`
   (false in `real.yaml` until checked on the mounted arm; `config_schema.VERIFIED_BY_FLAG`).
 - Joint limits (decided 19 Nov from the Kortex Web App): software limits J2 ±120°, **J4 ±145°** (Web App
