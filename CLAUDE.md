@@ -151,6 +151,7 @@ Not reachable from this VM. Ubuntu 24.04, ROS 2 Jazzy, namespace `r100_0135`, `R
 | Controller feedback | `platform_velocity_controller/controller_state` | `control_msgs/msg/MecanumDriveControllerState` | Mecanum drive controller |
 | IMU | `sensors/imu_0/data`, `data_raw` | `sensor_msgs/msg/Imu` | |
 | TF | `tf`, `tf_static` | `tf2_msgs/msg/TFMessage` | **Namespaced** — remap `/tf` → `/r100_0135/tf` |
+| TF of the arm | `manipulators/tf`, `manipulators/tf_static` | `tf2_msgs/msg/TFMessage` | **Separate tree** (`default_mount` → `arm_0_base_link` …), verified 19 Nov. RViz reads one TF topic: use `shadow.launch.py target:=real`, which merges both into `/shadow/tf(_static)` (24 Nov; lab checks open, `docs/2026-11-24_rviz_shadow.md`) |
 | Wi-Fi link | `platform/wifi_connected` | `std_msgs/msg/Bool` | Candidate input for the SR-5 watchdog |
 | Lidar | `sensors/lidar2d_0/scan` | `sensor_msgs/msg/LaserScan` | ~40 Hz; not used (Nav2 out of scope) |
 
@@ -272,7 +273,7 @@ user so the team is informed:
 | `centaurus_arm` | SD5.2 | `arm_interface` node: MoveArm + ComputeArmGoal servers, ArmStatus, FollowJointTrajectory client; joint prefix from config, named poses from YAML (gated by `named_poses_verified`), refuses < 8 s, success only on controller result; transport-posture check; `IkBackend` seam: MoveIt `GetPositionIK` (collision-aware) or numeric fallback if MoveIt is not running by 13 Nov |
 | `centaurus_base` | SD5.3 | `base_interface` node: MoveBase server ("move base to x, y, yaw"); P-controller on the pose from `PoseSource`; success only within 10 cm / 5°; refuses commands above the limits; latching watchdog (zero velocity on cancel, stale odometry, missing heartbeat, e-stop, Wi-Fi loss, shutdown); SR-6 interlock on ArmStatus |
 | `centaurus_coordinator` | SD5.4, SD5.5 | `task_server` node = thin ROS wrapper around the pure-Python `TaskRunner` (state machine + target splitter + task frame + safety supervisor + config validation) behind `ArmClient` / `BaseClient` seams; TaskStatus 2 Hz, Heartbeat 10 Hz, reset service |
-| `centaurus_bringup` | D4 / SD5.6 | one launch `centaurus.launch.py`: `target:=sim|real`, `mount:=attached|unattached`, `rviz`; `config/common.yaml` (our names, limits, gains, geometry), `config/sim.yaml`, `config/real.yaml` (robot names; unverified ones empty + TODO VERIFY → start refused), `config/named_poses.yaml`; RViz config (placeholder) |
+| `centaurus_bringup` | D4 / SD5.6 | one launch `centaurus.launch.py`: `target:=sim|real`, `mount:=attached|unattached`, `rviz`; `config/common.yaml` (our names, limits, gains, geometry), `config/sim.yaml`, `config/real.yaml` (robot names; unverified ones empty + TODO VERIFY → start refused), `config/named_poses.yaml`; RViz config (placeholder, sim only); **RViz digital shadow** `shadow.launch.py target:=sim|real` + node `tf_shadow_relay` (merges the TF trees, read-only, outputs `/shadow/*`; FR-1, 24 Nov) |
 | `centaurus_tests` | D6, SD5.3, SD5.6 | L2 test doubles (`doubles/`: fake trajectory controller, fake odometry, fake e-stop, mock arm/base servers, `RosHarness`); scenario scripts `test_arm_poses`, `test_base_goals`, `test_task`, `test_cancel`, `test_parallel`, `test_soak`; sysid scripts (section 6); each writes CSV + Markdown summary like `results/test3/` |
 
 ### State machine (agreed names, Intermediate Review slide 25)

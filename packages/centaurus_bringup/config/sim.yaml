@@ -32,3 +32,9 @@
       ground_truth_topic: /centaurus/sim/ground_truth          # sim only, read by centaurus_tests: Gazebo poses (model in the world + links in the model) bridged by centaurus_sim.launch.py as tf2_msgs/TFMessage (O-4, VR-2 in the sim)
       ground_truth_model: r100_0000/robot                      # Gazebo model of the robot (name = <namespace>/robot, gz topic /model/<name>/pose); verified 19 Nov
       raw_odom_topic: /r100_0000/platform/odom                 # raw wheel odometry for the sysid comparison (CLAUDE.md §6); verified 12 Nov (~16 Hz)
+    shadow:                                                  # RViz digital shadow (D4, AP-S1, FR-1): what the laptop reads; outputs in common.yaml
+      tf_topics: ['/r100_0000/tf']                           # dynamic TF, ONE tree with base and arm (one URDF); verified 12 Nov (CLAUDE.md §4)
+      tf_static_topics: ['/r100_0000/tf_static']             # static TF of the same tree; verified 12 Nov
+      robot_description_topics: ['/r100_0000/robot_description']  # base + arm in one URDF, RELIABLE + TRANSIENT_LOCAL; verified 18 Nov (= arm.robot_description_topic)
+      odom_topic: /r100_0000/platform/odom/filtered          # base pose shown in RViz (Odometry display); same as base.odom_topic, verified 5 + 12 Nov
+      fixed_frame: odom                                      # RViz fixed frame: odom -> base_link from the EKF (ADR-007); verified 12 Nov (odom header frame)

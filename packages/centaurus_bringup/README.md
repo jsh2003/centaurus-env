@@ -11,9 +11,38 @@ ros2 launch centaurus_bringup centaurus_sim.launch.py headless:=false rviz:=true
 ros2 launch centaurus_bringup centaurus.launch.py target:=real mount:=attached   # lab, humans only
 ros2 launch centaurus_bringup centaurus.launch.py target:=real mount:=unattached # Kinova on the bench
 ros2 launch centaurus_bringup centaurus_sim.launch.py --show-args
+# RViz digital shadow (FR-1): live state of base AND arm in ONE RViz, read-only, no robot node started
+ros2 launch centaurus_bringup shadow.launch.py target:=sim     # next to a running Digital Twin
+ros2 launch centaurus_bringup shadow.launch.py target:=real    # operator laptop on the lab network
 ```
 
 **Never run any of these from CI.** Nothing here starts Nav2/AMCL or connects to the Kinova.
+
+## RViz digital shadow (D4, AP-S1, FR-1, FR-2)
+
+Data flows robot → RViz only. RViz reads one `/tf` + `/tf_static`, but R100-0135 publishes two TF trees:
+the base on `/r100_0135/tf(_static)` and the arm on `/r100_0135/manipulators/tf(_static)` (record of 19 Nov).
+`tf_shadow_relay` merges them; `shadow.launch.py` starts it and rviz2 with `/tf` → `/shadow/tf`,
+`/tf_static` → `/shadow/tf_static`.
+
+- **Same path for sim and real.** Only the `shadow` section of `config/<target>.yaml` differs (sim: one tree,
+  one description; real: two of each) and the RViz file `rviz/shadow_<target>.rviz`. Outputs, the stamp-age
+  warning and the rate cap are in `common.yaml`.
+- **Static TF:** one cumulative set keyed by child frame, republished as ONE message (RELIABLE +
+  TRANSIENT_LOCAL) whenever it changes, so RViz started late still gets both trees. Dynamic TF is relayed
+  unchanged, capped at `shadow.max_dynamic_rate_hz` (100 Hz) per input and frame set (the arm controller
+  manager runs at 1 kHz).
+- **Read-only by construction:** outputs must lie outside `/r100_*` and `/centaurus` and must not be `/tf`,
+  `/tf_static` or an input (`core/shadow_config.py`, tests); the relay publishes nothing else; the RViz files
+  list only non-publishing tools, and the tool topics (`/goal_pose`, `/initialpose`, `/clicked_point`) are
+  remapped below `/shadow/rviz`, so a tool added by hand reaches no robot.
+- **Refuses to start** while a shadow name is `''` (TODO VERIFY) or the RViz file uses a topic / fixed frame
+  that is not in the target YAML.
+- **Clock:** TF carries the robot's wall time. Every 10 s the relay logs the median stamp age per input
+  (laptop receive time − robot stamp ≈ clock offset) and warns above 0.1 s (chrony, ADR-008).
+- Meshes are resolved on the laptop (`package://`): the Clearpath and Kortex description packages must be
+  installed there, otherwise RViz shows the links without meshes.
+- Lab checks and results: `docs/2026-11-24_rviz_shadow.md`.
 
 ## Old command → new command (eps_bringup is retired)
 
@@ -79,7 +108,13 @@ A laptop needs the packages `clearpath_gz`, `clearpath_generator_gz`, `clearpath
 | `config/real_unattached.yaml` | Overlay for `mount:=unattached`: standalone Kortex names (13 Nov) |
 | `config/mount_attached.yaml` | Empty overlay for `mount:=attached` |
 | `config/named_poses.yaml` | `transport` (Retract with J4 = −144°) and `home` (Kinova Home), J3 = π |
-| `rviz/centaurus.rviz` | Fixed frame `odom`, grid, robot model (base + arm), TF |
+| `rviz/centaurus.rviz` | Fixed frame `odom`, grid, robot model (base + arm), TF; sim description only (for FR-1 use the shadow) |
+| `launch/shadow.launch.py` | RViz digital shadow: `target:=sim|real`, `rviz:=true|false`; starts `tf_shadow_relay` and rviz2 |
+| `centaurus_bringup/tf_shadow_relay.py` | Node: relays dynamic TF of all `shadow.tf_topics`, merges all `shadow.tf_static_topics` into one set |
+| `centaurus_bringup/core/tf_merge.py`, `core/shadow_config.py` | Pure logic (no ROS): static set, stamp age, rate cap; configuration and RViz-file checks |
+| `rviz/shadow_sim.rviz`, `rviz/shadow_real.rviz` | Shadow RViz files: one RobotModel per description topic, TF, odometry arrow, read-only tools |
+| `test/test_tf_merge.py`, `test/test_shadow_config.py` | L1 shadow tests (merge, stamp age, rate cap, config refusals, outputs outside robot namespaces, RViz files match the YAML) |
+| `test/test_tf_shadow_relay_node.py`, `test/test_shadow_launch.py` | L2 relay tests with `RosHarness` (late subscriber gets both trees, only two publishers); launch tests (refusals) |
 | `test/test_bringup_config.py` | Config tests: files load, sim/real have the same keys (FR-2), hard limits, cmd_vel is the twist_mux input, poses gated per target and inside the software limits, real geometry placeholder, launch arguments |
 
 ## Safety by configuration
