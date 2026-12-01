@@ -19,6 +19,8 @@
 #  run commands (sim):
 #    status                      task, arm and base status, arm joints in degrees
 #    reset                       /centaurus/reset (also clears the latched base watchdog)
+#    prepare                     sim start pose (all joints 0) -> transport via J3 90 deg (a direct
+#                                goal is a J3 half turn, refused by ADR-011)
 #    arm  transport|home         MoveArm to a named pose, 10 s
 #    joints J1 .. J7 [SECONDS]   MoveArm joint goal in degrees (default 15 s, minimum 8 s)
 #    base DX DY DYAW_DEG         MoveBase relative to the current pose (DX forward, DY left [m])
@@ -46,7 +48,7 @@ say()  { printf '%s\n' "$*"; }
 step() { printf '\n== %s\n' "$*"; }
 die()  { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
-usage() { sed -n '3,31p' "$SELF" | sed -e 's/^#  \{0,1\}//' -e 's/^#$//'; }
+usage() { sed -n '3,33p' "$SELF" | sed -e 's/^#  \{0,1\}//' -e 's/^#$//'; }
 
 # ---------------------------------------------------------------- environment
 find_ws() {
@@ -189,7 +191,7 @@ start_sim() {
   step "status"
   status_sim
   say ""
-  say "Next: $SELF run sim arm transport   |   $SELF run sim task 0.865 0 0.619   |   $SELF stop sim"
+  say "Next: $SELF run sim prepare   |   $SELF run sim task 0.865 0 0.619   |   $SELF stop sim"
 }
 
 _launch() {
@@ -277,6 +279,9 @@ run_sim() {
     status) status_sim ;;
     reset)
       ros2 service call "$(cfg centaurus.reset_service)" std_srvs/srv/Trigger 2>&1 | grep -oE "success=[A-Za-z]+|message='[^']*'" ;;
+    prepare)
+      say "J3 to 90 deg first (from the sim start pose a direct transport goal is a J3 half turn)"
+      run_sim joints 0 0 90 0 0 0 0 10 && run_sim arm transport ;;
     arm)
       [ $# -eq 1 ] || die "usage: run sim arm transport|home"
       ros2 action send_goal "$(cfg centaurus.move_arm_action)" centaurus_interfaces/action/MoveArm \
