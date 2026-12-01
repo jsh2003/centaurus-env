@@ -104,6 +104,8 @@ Priority if time is short: all Musts first; FR-6 (MoveIt collision planning) is 
   (do not build or edit).
 - Repo `~/centaurus-env` (`git@github.com:jsh2003/centaurus-env.git`); our packages are symlinked from
   `packages/` into `~/clearpath_ws/src`. SSH key needs `ssh-add ~/.ssh/github` (passphrase) before push.
+- Session script (1 Dec): `scripts/session/centaurus.sh setup|start|run|stop sim` wraps the sim launch below on its
+  own domain (default 11, local discovery only); modes `robot` / `twin` are refused until their open points are closed.
 - Sim launch (19 Nov): `ros2 launch centaurus_bringup centaurus_sim.launch.py` — Gazebo warehouse world
   **headless by default** (server only, `headless:=false` for the GUI; verified 19 Nov: load ~5 instead of 15),
   Clearpath stack, `move_group`, ground-truth bridge, our three nodes; **no Nav2/AMCL, no `cmd_vel_relay`**.
