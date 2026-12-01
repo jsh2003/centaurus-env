@@ -25,15 +25,24 @@ runbook, checks them offline with the kinematics of arm_interface, and sends ONE
 Sequences (degrees, joint order 1..7):
     exit      technician park (J2 -84.3, J4 +93.4, J6 +92.4) -> a lift J2 -> b elbow over the top
               -> c home. One-time: afterwards only the mirror form is used.
-    shutdown  transport -> t1 (J1 90) -> t2 (J1 179) -> park (mirror form). J1 is turned in two
-              halves: arm_interface refuses 0 -> 179 deg in one goal as a near half turn (ADR-011).
-    startup   the shutdown steps backwards, ending in transport.
+    shutdown  transport -> t1 (J1 90) -> t2 (J1 179) -> prepark (95 % of the way to the mirror
+              park, wrist a few cm above the plate). J1 is turned in two halves: arm_interface
+              refuses 0 -> 179 deg in one goal as a near half turn (ADR-011). The software stops at
+              pre-park (option A, Rico 1 Dec): full park is a contact pose in the model
+              (results/2026-11-30/park_steps_digital_twin.md). Then a pad under the wrist and
+              power off.
+    startup   the shutdown steps backwards, ending in transport. Its first step also starts from
+              the pose the unpowered arm settles into on the pad: anywhere on the joint segment
+              from pre-park to the mirror park, within START_TOLERANCE_DEG.
     tech_enter  Digital Twin only: the exit steps backwards (home -> technician park), to rehearse
               the exit in the sim. Refused with --target real.
 
 --send checks before sending that the measured joints are within START_TOLERANCE_DEG of the step's
 start (continuous joints compared modulo 360), so a step can only run from where it is meant to.
-It never sends a named pose and never chains steps.
+After the result it reads the joints again and reports whether the arm is within
+GOAL_TOLERANCE_DEG of the goal: on R100-0135 the controller reports success at the end of the
+trajectory time even when the Kinova is in fault and has not moved (F1, 26 Nov and 1 Dec), so the
+success flag alone is not trusted. It never sends a named pose and never chains steps.
 
 Lab tool (scripts/lab/README.md): not part of the coordination software, not run by CI.
 Digital Twin first (VR-1), then the robot on blocks, safety person with both e-stops, >= 15 s per
@@ -52,12 +61,17 @@ import yaml
 
 DEG = math.pi / 180.0
 START_TOLERANCE_DEG = 5.0
+GOAL_TOLERANCE_DEG = 2.0  # arrival check after the result (F1: success without arrival)
+SETTLE_S = 1.0  # wait after the result before the arrival check
 MIN_DURATION_S = 15.0  # runbook §8.1: at least 15 s per step (software minimum 8 s, SR-3)
 
 TRANSPORT = (0.0, -20.0, 180.0, -144.0, 0.0, -50.0, 90.0)
 HOME = (0.0, 15.0, 180.0, -130.0, 0.0, 55.0, 90.0)
 PARK_TECH = (0.0, -84.3, 180.0, 93.4, 0.0, 92.4, 90.0)
 PARK_MIRROR = (179.0, 83.0, 180.0, -93.4, 0.0, -92.4, 90.0)
+# 95 % of the fold from t2 to the mirror park: collision-free with the FR-6 path check on, ran both
+# ways in the Digital Twin on 30 Nov (results/2026-11-30/park_steps_digital_twin.md).
+PRE_PARK = (179.0, 77.8, 180.0, -95.9, 0.0, -90.3, 90.0)
 
 # name -> list of (step, start, goal)
 SEQUENCES = {
@@ -70,11 +84,20 @@ SEQUENCES = {
         ('t1', TRANSPORT, (90.0, -20.0, 180.0, -144.0, 0.0, -50.0, 90.0)),
         ('t2', (90.0, -20.0, 180.0, -144.0, 0.0, -50.0, 90.0),
          (179.0, -20.0, 180.0, -144.0, 0.0, -50.0, 90.0)),
-        ('park', (179.0, -20.0, 180.0, -144.0, 0.0, -50.0, 90.0), PARK_MIRROR),
+        ('prepark', (179.0, -20.0, 180.0, -144.0, 0.0, -50.0, 90.0), PRE_PARK),
     ],
 }
 SEQUENCES['startup'] = [(f'{name}-back', goal, start)
                         for name, start, goal in reversed(SEQUENCES['shutdown'])]
+# Extra start poses a step accepts besides its own start: after power-off at pre-park the arm
+# settles onto the pad, somewhere between pre-park and the mirror park (J2 up to +5 deg).
+SETTLE_SAMPLES = 21
+ALT_STARTS = {
+    ('startup', 'prepark-back'): [
+        tuple(p + (q - p) * k / (SETTLE_SAMPLES - 1) for p, q in zip(PRE_PARK, PARK_MIRROR))
+        for k in range(SETTLE_SAMPLES)
+    ],
+}
 # Digital Twin only: the exit steps backwards, from home into the technician park form, so that
 # the one-time exit can be rehearsed in the sim (the sim arm never starts in park).
 SEQUENCES['tech_enter'] = [(f'{name}-back', goal, start)
@@ -158,6 +181,21 @@ def wrapped_error_deg(measured_rad, expected_deg, continuous):
     return err
 
 
+def pose_errors_deg(measured_rad, pose_deg, continuous):
+    """Return the per-joint errors in degrees between measured joints (rad) and a pose (deg)."""
+    return [wrapped_error_deg(m, p, c) for m, p, c in zip(measured_rad, pose_deg, continuous)]
+
+
+def best_start(measured_rad, candidates, continuous):
+    """Return (largest joint error in degrees, candidate) for the candidate closest to the arm."""
+    best = None
+    for cand in candidates:
+        worst = max(abs(e) for e in pose_errors_deg(measured_rad, cand, continuous))
+        if best is None or worst < best[0]:
+            best = (worst, cand)
+    return best
+
+
 def do_send(seq, step_name, target, duration_s):
     """Send ONE step as a MoveArm joint goal after the start-pose check and a typed 'yes'."""
     import rclpy
@@ -198,11 +236,15 @@ def do_send(seq, step_name, target, duration_s):
         print('no arm joint states: goal NOT sent')
         return 1
     continuous = [math.isinf(lo) for lo in URDF_LOWER]
-    errors = [wrapped_error_deg(latest[n], s, c) for n, s, c in zip(names, start, continuous)]
+    measured = [latest[n] for n in names]
+    worst, ref = best_start(measured, [start] + ALT_STARTS.get((seq, step_name), []), continuous)
+    errors = pose_errors_deg(measured, ref, continuous)
+    if ref != start:
+        print('start: the pose the arm settled into on the pad (between pre-park and park)')
     print('joint   measured  step start  goal   (deg)')
-    for i, (n, s, g, e) in enumerate(zip(names, start, goal, errors)):
-        print(f'  J{i + 1}   {latest[n] / DEG:8.1f}  {s:8.1f}  {g:8.1f}  (start error {e:+.1f})')
-    if max(abs(e) for e in errors) > START_TOLERANCE_DEG:
+    for i, (m, s, g, e) in enumerate(zip(measured, ref, goal, errors)):
+        print(f'  J{i + 1}   {m / DEG:8.1f}  {s:8.1f}  {g:8.1f}  (start error {e:+.1f})')
+    if worst > START_TOLERANCE_DEG:
         print(f'arm is not at the start of step {seq} {step_name} '
               f'(> {START_TOLERANCE_DEG} deg): goal NOT sent')
         return 1
@@ -232,9 +274,34 @@ def do_send(seq, step_name, target, duration_s):
     if result.end_effector_pose.header.frame_id:
         print(f'end effector ({p.x:.3f}, {p.y:.3f}, {p.z:.3f}) in '
               f'{result.end_effector_pose.header.frame_id}')
+    # F1: the controller reports success at the end of the trajectory time even when the arm did
+    # not arrive, so read the joints again and compare them with the goal.
+    settle_end = time.monotonic() + SETTLE_S
+    while time.monotonic() < settle_end:
+        rclpy.spin_once(node, timeout_sec=0.1)
+    latest.clear()
+    deadline = time.monotonic() + 5.0
+    while not all(n in latest for n in names) and time.monotonic() < deadline:
+        rclpy.spin_once(node, timeout_sec=0.2)
+    rc = 0 if result.success else 1
+    if not all(n in latest for n in names):
+        print('no arm joint states after the move: arrival NOT confirmed. Stop the sequence.')
+        rc = 1
+    else:
+        goal_errors = pose_errors_deg([latest[n] for n in names], goal, continuous)
+        worst_goal = max(abs(e) for e in goal_errors)
+        print('arrival check (deg): '
+              + '  '.join(f'J{i + 1} {e:+.1f}' for i, e in enumerate(goal_errors)))
+        if worst_goal > GOAL_TOLERANCE_DEG:
+            print(f'NOT at the goal: largest joint error {worst_goal:.1f} deg > '
+                  f'{GOAL_TOLERANCE_DEG} deg, whatever the success flag says (F1). Stop: do not '
+                  'send the next step; check the Kinova LED (runbook section 9).')
+            rc = 1
+        else:
+            print(f'arrived: every joint within {GOAL_TOLERANCE_DEG} deg of the goal')
     node.destroy_node()
     rclpy.shutdown()
-    return 0 if result.success else 1
+    return rc
 
 
 def main():

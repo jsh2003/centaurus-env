@@ -30,7 +30,7 @@ All tools publish on `/r100_0135/cmd_vel` (the `twist_mux` input `external`), ne
 | `ridgeback_bashrc.sh` | lab VM | Adds the short command `ridgeback manual` |
 | `trial47.sh` | lab VM | Test 4.7, one reliability trial over direct Ethernet (robot 192.168.131.1) |
 | `trial47_wifi.sh` | lab VM | Test 4.7, one reliability trial over the router Wi-Fi (robot 192.168.4.2) |
-| `park_steps.py` | robot or lab VM (sourced workspace) | Runbook §8.1 park-pose steps as `MoveArm` joint goals: `--check` offline, `--send SEQUENCE STEP` one step after a start-pose check and a typed `yes` (**moves the arm**; Digital Twin first, then on blocks) |
+| `park_steps.py` | robot or lab VM (sourced workspace) | Runbook §8.1 park-pose steps as `MoveArm` joint goals: `--check` offline, `--send SEQUENCE STEP` one step after a start-pose check and a typed `yes`, then a joint check that the arm arrived (F1). `shutdown` ends at pre-park (option A, 1 Dec); `startup` also starts from the pose the arm settles into on the pad (**moves the arm**; Digital Twin first, then on blocks) |
 
 The robot-side service `config/r100-0135_wifi-powersave-off.service` is described in
 `docs/Ridgeback_R100-0135_ROS2_Interface.md` §1.1.
