@@ -13,7 +13,7 @@ scripts/session/centaurus.sh status sim
 | Mode | What | State |
 |---|---|---|
 | `sim` | Digital Twin only (Gazebo, Clearpath, MoveIt, our three nodes, operator heartbeat) | **works** (tested 1 Dec 2026 on the cloud VM) |
-| `robot` | commands to R100-0135 only | refused with the open points: arm in park (team decision A–C), robot not on current `main`, runbook helpers not in the repo |
+| `robot` | R100-0135 from the laptop VM on the lab router (domain 0), robot on blocks | **built, not yet run on the robot** (guards and refusals tested with a fake arm on an isolated domain, 1 Dec 2026) |
 | `twin` | real robot in RViz on the laptop VM, commanded from RViz | refused with the open points: S3 (MoveIt execution on the robot), no RViz → action bridge yet, `kortex_description` missing on the laptop VM |
 
 ## Mode `sim`
@@ -49,10 +49,59 @@ scripts/session/centaurus.sh status sim
 
 Logs: `~/centaurus-session-logs/` (`sim_latest.log`; scenario results under `results/<date>/`).
 
+## Mode `robot` (laptop VM → R100-0135)
+
+**Safety first.** `docs/SAFETY.md`, the lab runbook and `docs/ROBOT_LAB_GUIDE.md` apply: three roles,
+zone marked, robot on blocks for the first motion, both e-stops staffed. The script adds guards; it
+does not replace them.
+
+- **setup robot**: bridged 192.168.4.x address, router and robot reachable, SSH login without
+  password (`ssh-copy-id robot@192.168.4.2`), `tmux` on both sides (installs `tmux` on the laptop
+  after `y`). Compares the commit in `~/centaurus_lab_ws` and on the robot (`~/centaurus_ws`,
+  marker file `.centaurus_commit`) with this checkout and offers to **deploy** it: only after `y`,
+  only from a clean checkout, only with our software stopped; the old workspaces are kept as
+  `*_backup_<date>`. Robot and laptop must run the same commit (FR-2, VR-1).
+- **start robot**: preflight on the robot: 100 pings to the Kinova must show **0 % loss** and both arm
+  controllers must be `active`. If not, it offers to stop and start `clearpath-manipulators` (you type
+  the robot's sudo password; the stuck-session fix of 25 Nov). Then it names the arm pose
+  (transport / home / park / out_of_limits / other), starts our software in tmux session `centaurus`
+  on the robot (or keeps it if it runs), starts the operator heartbeat in tmux session
+  `centaurus-robot` on the laptop, runs the **mandatory e-stop check** with the safety person (press:
+  `estop: true` must reach our software; release + reset button: `false`), and resets.
+- **run robot** commands: `status`, `reset`, `arm transport|home`, `base DX DY DYAW_DEG`,
+  `task X Y Z`, `park SEQUENCE STEP`, `test NAME [TRIALS]`, `driver-restart`.
+  - Every motion is printed and needs a typed **`yes`** (operator reads aloud, checker confirms).
+  - `scripts/session/arm_pose.py` (pure Python, tested) refuses before anything is sent:
+
+    | Arm pose | `arm NAME` | `base`, `task`, `test` | `park` |
+    |---|---|---|---|
+    | transport | yes | yes | (`park_steps.py` checks the step start) |
+    | home | yes | no: transport first (SR-6) | (same) |
+    | park (either form) | **no**: a direct move drives the flange into the plate | no | yes |
+    | J2 / J4 / J6 beyond 120 / 145 / 120° | **no**: STOP, the arm owner moves it back | no | (same) |
+    | anything else | no (runbook 5.4) | no | (same) |
+  - No free `joints` goals on the robot (never run on hardware; the FR-6 path check is off there).
+- **stop robot**: stops the laptop heartbeat and our software on the robot, checks the publisher count
+  on the base input, prints the shutdown steps and offers `sudo systemctl stop clearpath-robot`
+  (before the Kinova goes off).
+- **status robot**: network, our processes on both sides, task / arm / base status, arm pose.
+
+Environment: `CENTAURUS_ROBOT` (default `robot@192.168.4.2`), `CENTAURUS_LAB_WS` (default
+`~/centaurus_lab_ws`).
+
 ## Tested (1 Dec 2026, cloud VM, `main` `38a1a50`)
 
 `setup sim` → `start sim` (ready after about 105 s, reset OK) → `run sim prepare` → `run sim base 0.5 0 0`
 (stopped at 0.40 m, inside the 10 cm stop criterion) → `run sim task 1.3 0 0.6` (SUCCEEDED) →
 `run sim test cancel 1` (trial passed: STOP after 0.11 s, reset required) → `stop sim` (3 s, nothing left).
+
+### Mode `robot` (1 Dec 2026, laptop VM, no robot)
+
+Refusals without the lab network (`setup` / `start` / `status` stop at the network check with the fix),
+usage errors, and `joints` refused. With a fake arm on an isolated domain (84, local only): park and
+out-of-limit poses refuse `arm`, `base` and `task`; home refuses `base` / `task` (SR-6); transport and
+home reach the confirmation, and anything but `yes` sends nothing; no base pose → no goal. `arm_pose.py`:
+14 tests (`python3 -m pytest scripts/session/tests`). **Not yet run on the robot**: preflight, deploy,
+start, e-stop check and stop need the next lab session.
 
 Nothing here may run from CI (CLAUDE.md §2).

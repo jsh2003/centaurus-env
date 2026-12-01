@@ -13,7 +13,8 @@
 #  Modes:
 #    sim    Digital Twin only (Gazebo), on its own ROS domain (default 11, never 0) and
 #           ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST: the sim can never talk to R100-0135.
-#    robot  commands to R100-0135 only        - not yet (refused with the reason, see blocked_*)
+#    robot  R100-0135 from the laptop VM on the lab router (domain 0): see robot_mode.sh and
+#           README.md; every motion is shown and needs a typed "yes"; refused from park
 #    twin   robot and RViz from the laptop VM - not yet (refused with the reason)
 #
 #  run commands (sim):
@@ -77,8 +78,8 @@ ros_env() {
 }
 
 cfg() {
-  # cfg KEY -> value from the installed common.yaml (+ sim.yaml), dotted key, e.g. centaurus.move_arm_action
-  python3 - "$1" <<'EOF'
+  # cfg KEY [TARGET] -> value from the installed common.yaml + TARGET.yaml (sim | real, default sim)
+  python3 - "$1" "${2:-sim}" <<'EOF'
 import os, sys, yaml
 from ament_index_python.packages import get_package_share_directory
 share = os.path.join(get_package_share_directory('centaurus_bringup'), 'config')
@@ -89,7 +90,7 @@ def flat(d, p=''):
             flat(v, f'{p}{k}.')
         else:
             merged[f'{p}{k}'] = v
-for name in ('common.yaml', 'sim.yaml'):
+for name in ('common.yaml', f'{sys.argv[2]}.yaml'):
     with open(os.path.join(share, name)) as f:
         flat(yaml.safe_load(f)['/**']['ros__parameters'])
 print(merged[sys.argv[1]])
@@ -238,31 +239,40 @@ stop_sim() {
 status_sim() {
   if sim_running; then say "tmux session $SESSION: running"; else say "tmux session $SESSION: not running"; return 0; fi
   ros_env
-  python3 - <<'EOF'
-import math, time, rclpy
+  ros_status sim
+}
+
+ros_status() {
+  # ros_status sim|real -> task, arm, base status and arm joints, topic names from the config
+  python3 - "$(cfg arm.joint_states_topic "$1")" "$(cfg arm.joint_prefix "$1")" \
+    "$(cfg centaurus.arm_status_topic "$1")" "$(cfg centaurus.base_status_topic "$1")" \
+    "$(cfg centaurus.task_status_topic "$1")" <<'EOF'
+import math, sys, time, rclpy
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import JointState
 from centaurus_interfaces.msg import ArmStatus, BaseStatus, TaskStatus
-rclpy.init(); n = rclpy.create_node('centaurus_session_status'); got = {}
+joints_topic, prefix, arm_t, base_t, task_t = sys.argv[1:6]
+names = [f'{prefix}joint_{i}' for i in range(1, 8)]
+rclpy.init(); n = rclpy.create_node('centaurus_session_status'); got = {}; q = {}
 def keep(k):
     return lambda m: got.setdefault(k, m)
 def joints(m):
-    if m.name and any(x.startswith('arm_0_joint') for x in m.name):
-        got.setdefault('joints', m)
-n.create_subscription(JointState, '/r100_0000/platform/joint_states', joints, qos_profile_sensor_data)
-n.create_subscription(ArmStatus, '/centaurus/arm/status', keep('arm'), 10)
-n.create_subscription(BaseStatus, '/centaurus/base/status', keep('base'), 10)
-n.create_subscription(TaskStatus, '/centaurus/task_status', keep('task'), 10)
+    q.update(zip(m.name, m.position))
+n.create_subscription(JointState, joints_topic, joints, qos_profile_sensor_data)
+n.create_subscription(ArmStatus, arm_t, keep('arm'), 10)
+n.create_subscription(BaseStatus, base_t, keep('base'), 10)
+n.create_subscription(TaskStatus, task_t, keep('task'), 10)
 end = time.time() + 8
-while time.time() < end and len(got) < 4:
+while time.time() < end and (len(got) < 3 or not all(k in q for k in names)):
     rclpy.spin_once(n, timeout_sec=0.2)
-t, a, b, j = got.get('task'), got.get('arm'), got.get('base'), got.get('joints')
+t, a, b = got.get('task'), got.get('arm'), got.get('base')
 print(f'  task: {t.state} reset_required={t.reset_required} {t.message!r}' if t else '  task: no TaskStatus')
 print(f'  arm:  in_transport_posture={a.in_transport_posture} moving={a.moving} last_error={a.last_error!r}' if a else '  arm: no ArmStatus')
-print(f'  base: x={b.x:.3f} y={b.y:.3f} yaw={math.degrees(b.yaw):.1f} deg moving={b.moving} watchdog_tripped={b.watchdog_tripped}' if b else '  base: no BaseStatus')
-if j:
-    d = {k: math.degrees(v) for k, v in zip(j.name, j.position) if k.startswith('arm_0_joint')}
-    print('  joints [deg]: ' + ' '.join(f'J{k[-1]} {d[k]:.1f}' for k in sorted(d)))
+print(f'  base: x={b.x:.3f} y={b.y:.3f} yaw={math.degrees(b.yaw):.1f} deg moving={b.moving} estop={b.estop} watchdog_tripped={b.watchdog_tripped}' if b else '  base: no BaseStatus')
+if all(k in q for k in names):
+    print('  joints [deg]: ' + ' '.join(f'J{i + 1} {math.degrees(q[k]):.1f}' for i, k in enumerate(names)))
+else:
+    print('  joints: no arm joint states')
 rclpy.shutdown()
 EOF
 }
@@ -329,18 +339,6 @@ EOF
 }
 
 # ---------------------------------------------------------------- not yet
-blocked_robot() {
-  cat <<'EOF'
-mode robot: not available yet. Open points (docs/ROBOT_LAB_GUIDE.md, lab runbook):
-  - the arm stands in park: no named pose and no task from there; the team decides how park is
-    entered and left (options A-C, results/2026-11-30/park_steps_digital_twin.md)
-  - the robot runs 5b8cb26 + the d7-first-combined-motion overlay, not current main: deploy first
-  - the runbook helpers (~/centaurus_helpers.sh on the robot) are not in the repository yet
-Until then follow docs/ROBOT_LAB_GUIDE.md step by step.
-EOF
-  exit 3
-}
-
 blocked_twin() {
   cat <<'EOF'
 mode twin: not available yet. Open points:
@@ -359,11 +357,23 @@ main() {
   case "$action" in
     _launch) shift; _launch "$@"; return ;;
     _heartbeat) _heartbeat; return ;;
+    _robot_heartbeat)
+      # shellcheck source=robot_mode.sh
+      source "$REPO_DIR/scripts/session/robot_mode.sh"; _robot_heartbeat; return ;;
     ""|-h|--help|help) usage; return 0 ;;
   esac
   case "$mode" in
     sim) ;;
-    robot) blocked_robot ;;
+    robot)
+      # shellcheck source=robot_mode.sh
+      source "$REPO_DIR/scripts/session/robot_mode.sh"
+      shift 2
+      case "$action" in
+        setup) setup_robot ;; start) start_robot ;; run) run_robot "$@" ;;
+        status) status_robot ;; stop) stop_robot ;;
+        *) usage; die "unknown action '$action'" ;;
+      esac
+      return ;;
     twin) blocked_twin ;;
     *) usage; die "mode must be sim, robot or twin" ;;
   esac
