@@ -91,6 +91,7 @@ def valid_params():
         'centaurus.arm_status_topic': '/centaurus/arm/status',
         'centaurus.move_base_action': '/centaurus/base/move_base',
         'centaurus.base_status_topic': '/centaurus/base/status',
+        'centaurus.base_reset_service': '/centaurus/base/reset',
         'centaurus.heartbeat_topic': '/centaurus/heartbeat',
         'centaurus.operator_heartbeat_topic': '/centaurus/operator_heartbeat',
         'task.operator_heartbeat_timeout_s': 0.5,

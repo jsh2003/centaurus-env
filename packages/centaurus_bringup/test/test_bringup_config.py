@@ -100,14 +100,14 @@ def test_cmd_vel_is_twist_mux_input(name, namespace):
 
 def test_named_poses_are_gated_per_target():
     """
-    Gate the named poses per target: verified in the sim, not on the robot yet (VR-1, 19 Nov).
+    Gate the named poses per target: verified in the sim (19 Nov) and on R100-0135 (24 Nov) (VR-1).
 
     The poses lie inside the software joint limits (J4 within 145 deg, Retract's -146 deg is not).
     """
     poses = {k: value(v) for k, v in load('named_poses.yaml').items()}
     assert 'arm.named_poses_verified' not in poses
     assert value(load('sim.yaml')['arm.named_poses_verified']) is True
-    assert value(load('real.yaml')['arm.named_poses_verified']) is False
+    assert value(load('real.yaml')['arm.named_poses_verified']) is True
     # PyYAML, not rclpy's helper: the latter turns a list with .inf into a string (the rcl parser
     # of the nodes reads it as a double array, checked 19 Nov)
     arm = yaml.safe_load((CONFIG / 'common.yaml').read_text())['/**']['ros__parameters']['arm']
@@ -119,12 +119,24 @@ def test_named_poses_are_gated_per_target():
             assert lo <= math.degrees(q) <= hi
 
 
-def test_real_geometry_stays_a_placeholder():
-    """Keep the real arm geometry at the 0.0 placeholder until Jean's Assem39 values (refused)."""
+def test_real_geometry_measured_height_and_placeholder_arm_position():
+    """Use the measured Ridgeback top height (24 Nov); arm x, y stay 0.0 until Jean's Assem39."""
     real = {k: value(v) for k, v in load('real.yaml').items()}
-    assert real['splitter.ridgeback_top_height_m'] == 0.0
+    assert real['splitter.ridgeback_top_height_m'] == pytest.approx(0.294)
+    assert real['splitter.arm_base_x_m'] == pytest.approx(0.215)
+    assert real['splitter.arm_base_y_m'] == 0.0
     sim = {k: value(v) for k, v in load('sim.yaml').items()}
     assert sim['splitter.ridgeback_top_height_m'] == pytest.approx(0.296)
+
+
+@pytest.mark.parametrize('name', ['sim.yaml', 'real.yaml'])
+def test_rotation_limit_keeps_the_arm_tip_at_most_0_1_mps(name):
+    """Keep the tip of the extended arm <= 0.1 m/s during base rotation in both targets (SR-3)."""
+    common = {k: value(v) for k, v in load('common.yaml').items()}
+    target = {k: value(v) for k, v in load(name).items()}
+    radius = math.hypot(target['splitter.arm_base_x_m'], target['splitter.arm_base_y_m'])
+    radius += common['splitter.reach_m']
+    assert common['base.max_angular_speed_radps'] * radius <= 0.1 + 1e-9
 
 
 def test_launch_uses_sim_time_only_in_sim():

@@ -45,6 +45,7 @@ from centaurus_tests.doubles.mock_arm_server import MockArmServer
 import pytest
 from rclpy.action import ActionClient
 from rclpy.qos import QoSProfile, ReliabilityPolicy
+from std_srvs.srv import Trigger
 
 
 class Rig:
@@ -189,3 +190,50 @@ def test_estop_stops_base_and_reports_it(ros, base_params):
     assert ros.wait_for(lambda: rig.odom.first_zero_command_after(t_press) is not None, 1.0)
     assert ros.wait_for(lambda: statuses and statuses[-1].estop
                         and statuses[-1].watchdog_tripped, 2.0)
+
+
+def _status_after(rig, ros, predicate, timeout_s=3.0):
+    """Return True once a BaseStatus matching predicate arrives."""
+    statuses = []
+    rig.helper.create_subscription(BaseStatus, f'{rig.prefix}/base/status', statuses.append, 10)
+    return ros.wait_for(lambda: statuses and predicate(statuses[-1]), timeout_s)
+
+
+def _reset(rig, ros):
+    """Call the base watchdog reset service once and return the response."""
+    client = rig.helper.create_client(Trigger, f'{rig.prefix}/base/reset')
+    assert client.wait_for_service(timeout_sec=5.0)
+    return ros.wait_future(client.call_async(Trigger.Request()), 5.0)
+
+
+def test_reset_service_clears_latch_after_estop_release(ros, base_params):
+    """Clear the latched watchdog through the reset service once the e-stop is released (SR-4)."""
+    rig = Rig(ros, base_params)
+    rig.estop.press()
+    assert _status_after(rig, ros, lambda s: s.watchdog_tripped)
+    rig.estop.release()
+    time.sleep(0.3)
+    assert _status_after(rig, ros, lambda s: s.watchdog_tripped)  # still latched (SR-4)
+    response = _reset(rig, ros)
+    assert response.success, response.message
+    assert _status_after(rig, ros, lambda s: not s.watchdog_tripped)
+
+
+def test_reset_service_refuses_with_reason_while_estop_pressed(ros, base_params):
+    """Refuse the reset and name the cause while an input is still unsafe (SR-5)."""
+    rig = Rig(ros, base_params)
+    rig.estop.press()
+    assert _status_after(rig, ros, lambda s: s.watchdog_tripped)
+    response = _reset(rig, ros)
+    assert not response.success and 'e-stop' in response.message
+    assert _status_after(rig, ros, lambda s: s.watchdog_tripped)
+
+
+def test_reset_service_refuses_while_goal_active(ros, base_params):
+    """Never touch the watchdog while a MoveBase goal runs (SR-5)."""
+    rig = Rig(ros, base_params)
+    handle = rig.send(5.0, 0.0, 0.0)
+    assert ros.wait_for(rig.moving, 3.0)
+    response = _reset(rig, ros)
+    assert not response.success and 'active' in response.message
+    ros.wait_future(handle.cancel_goal_async(), 2.0)

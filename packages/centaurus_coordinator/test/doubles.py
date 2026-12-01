@@ -37,6 +37,7 @@ Units and frames: m, rad; StubBaseClient poses and goals in its odometry frame (
 from centaurus_coordinator.core.clients import (ArmClient, ArmSnapshot, BaseClient, BaseSnapshot,
                                                 EndEffectorPose, StepHandle, StepResult,
                                                 StepStatus)
+from centaurus_coordinator.core.result import Ok, Refused, Result
 from centaurus_coordinator.core.task_frame import Pose2D
 
 HANG = -1  # polls_until_done value: the step never finishes
@@ -316,6 +317,9 @@ class StubBaseClient(BaseClient):
         self.handles: list[StubStepHandle] = []
         self.estop = False
         self.watchdog_tripped = False
+        # '' = reset_watchdog() clears the latch; non-empty = it is refused with this reason
+        self.watchdog_reset_refusal = ''
+        self.watchdog_resets = 0  # number of reset_watchdog() calls
         self.status_age_s = 0.0
         # None = moving while a handle is not done; True / False = scripted BaseStatus.moving
         # (e.g. a hanging MoveBase while the base stands still).
@@ -370,3 +374,19 @@ class StubBaseClient(BaseClient):
             moving = self.moving_override
         return BaseSnapshot(self.pose, self.frame_id, moving, self.estop,
                             self.watchdog_tripped, self.status_age_s)
+
+    def reset_watchdog(self) -> Result:
+        """
+        Count the call; clear watchdog_tripped unless watchdog_reset_refusal is set.
+
+        Returns
+        -------
+        Result
+            Ok() after clearing, or Refused(watchdog_reset_refusal).
+
+        """
+        self.watchdog_resets += 1
+        if self.watchdog_reset_refusal:
+            return Refused(self.watchdog_reset_refusal)
+        self.watchdog_tripped = False
+        return Ok()

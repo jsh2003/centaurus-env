@@ -60,7 +60,8 @@ no localhost or shared-file assumptions).
 |---|---|---|---|---|
 | operator → task_server | `/centaurus/execute_task` | action | `centaurus_interfaces/action/ExecuteTask` | action default |
 | task_server → all | `/centaurus/task_status` (2 Hz) | topic | `centaurus_interfaces/msg/TaskStatus` | reliable, depth 10 |
-| operator → task_server | `/centaurus/reset` (SR-4 manual reset) | service | `std_srvs/srv/Trigger` | service default |
+| operator → task_server | `/centaurus/reset` (SR-4 manual reset; also clears a latched base watchdog, in IDLE too) | service | `std_srvs/srv/Trigger` | service default |
+| task_server → base_interface | `/centaurus/base/reset` (clear the latched watchdog if every input is fresh and safe and no goal runs; added 25 Nov 2026) | service | `std_srvs/srv/Trigger` | service default |
 | task_server → arm_interface | `/centaurus/arm/move_arm` | action | `centaurus_interfaces/action/MoveArm` | action default |
 | task_server → arm_interface | `/centaurus/arm/compute_arm_goal` | service | `centaurus_interfaces/srv/ComputeArmGoal` | service default |
 | arm_interface → all | `/centaurus/arm/status` | topic | `centaurus_interfaces/msg/ArmStatus` | reliable, depth 10 |
@@ -170,10 +171,18 @@ every pair not listed is refused with a reason and the state stays unchanged.
 | ARM_TRANSPORT / BASE_MOVE / ARM_REACH | SAFETY_STOP | STOP | safety_supervisor: e-stop, watchdog, status lost (SR-5), arm left transport during BASE_MOVE (SR-6); task_runner: base step fallback timeout while `BaseStatus.moving` (ADR-007), arm step timeout (`task.arm_step_timeout_s`) while `ArmStatus.moving` (same rule, Hof 18 Nov) |
 | DONE | ACKNOWLEDGED | IDLE | task_runner right after the result was sent |
 | FAILED | ACKNOWLEDGED | IDLE | task_runner right after the result — **by itself, no retry** |
-| STOP | RESET | IDLE | operator `/centaurus/reset` (SR-4), only while both robots stand still |
+| STOP | RESET | IDLE | operator `/centaurus/reset` (SR-4), only while both robots stand still; a latched base watchdog is cleared in the same call |
 
 `STOP` is reached only from the three moving states; it discards pending goals and sets
 `reset_required` until the reset.
+
+Base watchdog latch (lab 25 Nov 2026): `base_interface` latches its watchdog at start-up (no input yet)
+and after every e-stop or lost input (SR-4), and `task_server` refuses every task while
+`BaseStatus.watchdog_tripped` is true (SR-5). Only a new MoveBase goal cleared the latch, which
+`task_server` never sends while refusing — every task stayed refused. `/centaurus/reset` therefore
+also calls `/centaurus/base/reset`, in STOP and in IDLE: the base clears the latch only when every
+input is fresh and safe (no e-stop, heartbeat and odometry fresh, Wi-Fi up) and no goal runs, and
+otherwise returns the reason, which the operator reset passes on. Never in a moving state.
 
 ## 5. Modules
 

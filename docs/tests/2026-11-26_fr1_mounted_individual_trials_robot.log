@@ -1,0 +1,1124 @@
+### processes before 11:01:46.728 UTC
+    PID     ELAPSED CMD
+  10978       08:37 /usr/bin/python3 /home/robot/centaurus_ws/install/centaurus_arm/lib/centaurus_arm/arm_interface --ro
+  10979       08:37 /usr/bin/python3 /home/robot/centaurus_ws/install/centaurus_base/lib/centaurus_base/base_interface -
+  10980       08:37 /usr/bin/python3 /home/robot/centaurus_ws/install/centaurus_coordinator/lib/centaurus_coordinator/ta
+### status 11:01:46.753 UTC
+WARNING: topic [/centaurus/arm/status] does not appear to be published yet
+Could not determine the type for the passed topic
+WARNING: topic [/centaurus/base/status] does not appear to be published yet
+Could not determine the type for the passed topic
+waiting for service to become available...
+requester: making request: std_srvs.srv.Trigger_Request()
+
+response:
+std_srvs.srv.Trigger_Response(success=False, message='nothing to reset: state IDLE, base watchdog not tripped (reset only in STOP or with a tripped base watchdog)')
+
+### status 11:02:54.099 UTC
+header:
+  stamp:
+    sec: 1795690975
+    nanosec: 213265613
+  frame_id: arm_0_base_link
+in_transport_posture: false
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795690978
+    nanosec: 909660415
+  frame_id: odom
+moving: false
+estop: false
+watchdog_tripped: false
+x: 2.5597736524713555
+y: 1.3660064322022016
+yaw: 1.1315714399435306
+---
+start pose X0=2.55977650735373 Y0=1.36600345245181 YAW0=1.131532239046356
+### joints 11:04:48.168 UTC
+A message was lost!!!
+	total count change:1
+	total count: 1---
+header:
+  stamp:
+    sec: 1795691090
+    nanosec: 475288238
+  frame_id: base_link
+name:
+- arm_0_joint_1
+- arm_0_joint_2
+- arm_0_joint_3
+- arm_0_joint_4
+- arm_0_joint_5
+- arm_0_joint_6
+- arm_0_joint_7
+position:
+- -0.01993535865589724
+- -0.17343410493366562
+- 3.0628360559373156
+- -2.5392623140532637
+- -0.0022935143307760697
+- -0.8628727153011617
+- 1.5725962242176268
+velocity:
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+effort:
+- -0.027149192988872528
+- 1.1379002332687378
+- -0.06839364767074585
+- -3.4814658164978027
+- 0.08060906082391739
+- 1.0302590131759644
+- 0.22246325016021729
+---
+### arm -> transport 11:06:20.109 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: transport
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: 963b1a79a4b74f20addcafdc6d7681de
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795691191
+      nanosec: 94237609
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.13419029941604713
+      y: 0.0013549277243447694
+      z: 0.3378418118737181
+    orientation:
+      x: 0.7061203224139168
+      y: 0.7061589211195557
+      z: 0.036972369597773
+      w: 0.036969071988051654
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+### status 11:06:31.337 UTC
+header:
+  stamp:
+    sec: 1795691194
+    nanosec: 906270973
+  frame_id: arm_0_base_link
+in_transport_posture: true
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795691197
+    nanosec: 909060679
+  frame_id: odom
+moving: false
+estop: false
+watchdog_tripped: false
+x: 2.559771364606997
+y: 1.3660015634502258
+yaw: 1.131518530463615
+---
+### arm -> home 11:09:46.345 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: home
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: 0262d3bae3cd451bbd5eb3b9a22dd87b
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795691397
+      nanosec: 234261568
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.3872691500168295
+      y: 0.0013726682666032155
+      z: 0.3534318240489749
+    orientation:
+      x: 0.6374785936054476
+      y: 0.6375224366070944
+      z: 0.305940635004945
+      w: 0.3059191288071834
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+### arm -> transport 11:09:57.475 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: transport
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: 4a8acaadb3dc416fa99027b5577eb3b2
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795691409
+      nanosec: 147262200
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.38726904715907484
+      y: 0.0013727679188048972
+      z: 0.35343170058810824
+    orientation:
+      x: 0.6374786602178405
+      y: 0.637522660239503
+      z: 0.30594038457524364
+      w: 0.3059187744058335
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+### base -> x 2.6874 y 1.6375 yaw 1.131532239046356 11:10:09.410 UTC
+Waiting for an action server to become available...
+Sending goal:
+     frame_id: odom
+x: 2.6874
+y: 1.6375
+yaw: 1.131532239046356
+
+Goal accepted with ID: 113d3abbb55f49e0844d9744860dd8ae
+
+Result:
+    success: false
+reason: arm not in transport posture (SR-6)
+final_x: 2.55982442373267
+final_y: 1.3661093857107154
+final_yaw: 1.1315639777673203
+error_m: .nan
+error_deg: .nan
+
+Goal finished with status: ABORTED
+### status 11:10:11.943 UTC
+header:
+  stamp:
+    sec: 1795691415
+    nanosec: 314262719
+  frame_id: arm_0_base_link
+in_transport_posture: false
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795691417
+    nanosec: 109072193
+  frame_id: odom
+moving: false
+estop: false
+watchdog_tripped: true
+x: 2.559828298449854
+y: 1.366117631952231
+yaw: 1.1315449096503931
+---
+### status 11:11:11.956 UTC
+header:
+  stamp:
+    sec: 1795691473
+    nanosec: 909308306
+  frame_id: arm_0_base_link
+in_transport_posture: false
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795691476
+    nanosec: 909880989
+  frame_id: odom
+moving: false
+estop: true
+watchdog_tripped: true
+x: 2.5597959429589396
+y: 1.366095306226815
+yaw: 1.131543743804734
+---
+### status 11:11:49.042 UTC
+header:
+  stamp:
+    sec: 1795691510
+    nanosec: 115270868
+  frame_id: arm_0_base_link
+in_transport_posture: false
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795691512
+    nanosec: 909226554
+  frame_id: odom
+moving: false
+estop: false
+watchdog_tripped: true
+x: 2.5598001309921257
+y: 1.3661042190357398
+yaw: 1.1315634258449832
+---
+waiting for service to become available...
+requester: making request: std_srvs.srv.Trigger_Request()
+
+response:
+std_srvs.srv.Trigger_Response(success=True, message='reset: IDLE')
+
+### status 11:12:11.313 UTC
+header:
+  stamp:
+    sec: 1795691532
+    nanosec: 406305636
+  frame_id: arm_0_base_link
+in_transport_posture: false
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795691533
+    nanosec: 909678182
+  frame_id: odom
+moving: false
+estop: false
+watchdog_tripped: false
+x: 2.5597987258698476
+y: 1.3661012287782277
+yaw: 1.1315636397817537
+---
+### diag 11:12:41.368 UTC
+A message was lost!!!
+	total count change:1
+	total count: 1---
+header:
+  stamp:
+    sec: 1795691563
+    nanosec: 790287446
+  frame_id: base_link
+name:
+- arm_0_joint_1
+- arm_0_joint_2
+- arm_0_joint_3
+- arm_0_joint_4
+- arm_0_joint_5
+- arm_0_joint_6
+- arm_0_joint_7
+position:
+- -3.6218990825176434e-05
+- 0.13754303246256144
+- 3.141557766179513
+- -2.318815692712538
+- -1.3315805450275775e-05
+- 0.2096254321729207
+- 1.5708152352386362
+velocity:
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- -1.059005686440764e-05
+- 1.058206161073831e-05
+effort:
+- -0.17753757536411285
+- 6.49630069732666
+- -0.06452321261167526
+- -4.104554176330566
+- 0.07146728783845901
+- -0.21417106688022614
+- 0.13874423503875732
+---
+name='arm_0_joint_trajectory_controller'
+state='active'
+name='joint_state_broadcaster'
+state='active'
+ace]: arm_interface ready: controller /r100_0135/manipulato
+rs/arm_0_joint_trajectory_controller/follow_joint_trajector
+y, IK moveit, path check off
+[arm_interface-1] [WARN] [1795690390.917771102] [arm_interf
+ace]: ArmStatus silent (SR-5): no complete arm joint state
+yet (SR-5)
+[arm_interface-1] [INFO] [1795690391.417611651] [arm_interf
+ace]: ArmStatus resumed: arm joint states fresh again
+[arm_interface-1] [INFO] [1795690391.656321808] [arm_interf
+ace]: robot description received: joint limits in use
+^[[A^[[A^[[A^[[B^[[B^[[B^[[B^[[B^[[B^[[B^[[B^[[B^[[A^[[A^[[
+A^[[A^[[A^[[A^[[A^[[A^[[A^[[A^[[A^[[A^[[A^[[A^[[A^[[A^[[A^[
+[A^[[A^[[A^[[A^[[A^[[A^[[A[base_interface-2] [INFO] [179569
+0598.249421758] [base_interface]: base watchdog cleared
+[task_server-3] /opt/ros/jazzy/lib/python3.12/site-packages
+/rclpy/service.py:78: RuntimeWarning: failed to send respon
+se (timeout): client will not receive response, at ./src/rm
+w_response.cpp:153, at ./src/rcl/service.c:400
+[task_server-3]   self.__service.service_send_response(resp
+onse, header.request_id)
+[arm_interface-1] [WARN] [1795690910.171295742] [arm_interf
+ace]: ArmStatus silent (SR-5): arm joint state stale: 0.33
+s > 0.30 s (Kinova link lost?, SR-5)
+[base_interface-2] [WARN] [1795690910.182494172] [base_inte
+rface]: heartbeat gap: seq 5191 -> 5193
+[arm_interface-1] [INFO] [1795690910.217676628] [arm_interf
+ace]: ArmStatus resumed: arm joint states fresh again
+[base_interface-2] [WARN] [1795691090.179683430] [base_inte
+rface]: heartbeat gap: seq 6990 -> 6992
+[arm_interface-1] [WARN] [1795691090.194238375] [arm_interf
+ace]: ArmStatus silent (SR-5): arm joint state stale: 0.34
+s > 0.30 s (Kinova link lost?, SR-5)
+[arm_interface-1] [INFO] [1795691090.233476881] [arm_interf
+ace]: ArmStatus resumed: arm joint states fresh again
+[base_interface-2] [WARN] [1795691411.650853816] [base_inte
+rface]: MoveBase refused: arm not in transport posture (SR-
+6)
+[base_interface-2] [INFO] [1795691531.099821067] [base_inte
+rface]: base watchdog cleared
+
+Nov 26 11:10:15 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691415.670754671] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.571479 ms (missed cycles : 2).
+Nov 26 11:10:16 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691416.692587870] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1376.874 us (Expected < 1000.000 us) --> Read time : 5.009 us, Update time : 23.855 us, Write time : 1348.010 us
+Nov 26 11:10:16 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691416.692874162] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.690993 ms (missed cycles : 2).
+Nov 26 11:10:17 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691417.813577019] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1332.099 us (Expected < 1000.000 us) --> Read time : 5.339 us, Update time : 27.139 us, Write time : 1299.621 us
+Nov 26 11:10:17 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691417.813624253] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.441578 ms (missed cycles : 2).
+Nov 26 11:10:18 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691418.850503279] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1258.786 us (Expected < 1000.000 us) --> Read time : 4.707 us, Update time : 23.812 us, Write time : 1230.267 us
+Nov 26 11:10:18 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691418.850550756] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.368116 ms (missed cycles : 2).
+Nov 26 11:10:19 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691419.875184832] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.001513 ms (missed cycles : 2).
+Nov 26 11:10:20 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691420.168319826] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1076.621 us (Expected < 1000.000 us) --> Read time : 4.233 us, Update time : 19.975 us, Write time : 1052.413 us
+Nov 26 11:10:20 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691420.892277412] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.095028 ms (missed cycles : 2).
+Nov 26 11:10:21 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691421.203303292] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1035.253 us (Expected < 1000.000 us) --> Read time : 5.031 us, Update time : 27.179 us, Write time : 1003.043 us
+Nov 26 11:10:21 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691421.898296757] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.114412 ms (missed cycles : 2).
+Nov 26 11:10:22 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691422.264266488] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1021.040 us (Expected < 1000.000 us) --> Read time : 5.746 us, Update time : 28.350 us, Write time : 986.944 us
+Nov 26 11:10:23 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691423.645355780] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1114.777 us (Expected < 1000.000 us) --> Read time : 4.118 us, Update time : 21.891 us, Write time : 1088.768 us
+Nov 26 11:10:23 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691423.645399296] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.216632 ms (missed cycles : 2).
+Nov 26 11:10:24 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691424.910345114] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.161329 ms (missed cycles : 2).
+Nov 26 11:10:24 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691424.992347917] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1102.454 us (Expected < 1000.000 us) --> Read time : 5.592 us, Update time : 94.026 us, Write time : 1002.836 us
+Nov 26 11:10:26 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691426.117226017] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.042491 ms (missed cycles : 2).
+Nov 26 11:10:26 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691426.919845882] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1597.421 us (Expected < 1000.000 us) --> Read time : 6.037 us, Update time : 1191.899 us, Write time : 399.485 us
+Nov 26 11:10:27 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691427.139736448] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.553896 ms (missed cycles : 2).
+Nov 26 11:10:28 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691428.213276949] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1035.874 us (Expected < 1000.000 us) --> Read time : 4.003 us, Update time : 21.698 us, Write time : 1010.173 us
+Nov 26 11:10:28 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691428.213321311] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.138586 ms (missed cycles : 2).
+Nov 26 11:10:29 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691429.217494767] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.311145 ms (missed cycles : 2).
+Nov 26 11:10:30 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691430.217279845] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1036.145 us (Expected < 1000.000 us) --> Read time : 4.617 us, Update time : 26.634 us, Write time : 1004.894 us
+Nov 26 11:10:30 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691430.441184364] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.001063 ms (missed cycles : 2).
+Nov 26 11:10:31 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691431.817296442] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1052.916 us (Expected < 1000.000 us) --> Read time : 4.951 us, Update time : 29.648 us, Write time : 1018.317 us
+Nov 26 11:10:31 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691431.817343913] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.161201 ms (missed cycles : 2).
+Nov 26 11:10:32 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691432.817308303] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1064.877 us (Expected < 1000.000 us) --> Read time : 5.501 us, Update time : 26.801 us, Write time : 1032.575 us
+Nov 26 11:10:32 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691432.817358592] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.175875 ms (missed cycles : 2).
+Nov 26 11:10:33 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691433.818185909] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.002097 ms (missed cycles : 2).
+Nov 26 11:10:33 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691433.891303260] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1006.572 us (Expected < 1000.000 us) --> Read time : 5.020 us, Update time : 92.265 us, Write time : 909.287 us
+Nov 26 11:10:34 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691434.824296212] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.113914 ms (missed cycles : 2).
+Nov 26 11:10:34 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691434.943311043] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1074.151 us (Expected < 1000.000 us) --> Read time : 4.790 us, Update time : 23.631 us, Write time : 1045.730 us
+Nov 26 11:10:35 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691435.829263249] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.079799 ms (missed cycles : 2).
+Nov 26 11:10:35 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691435.995305152] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1061.749 us (Expected < 1000.000 us) --> Read time : 5.722 us, Update time : 25.156 us, Write time : 1030.871 us
+Nov 26 11:10:36 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691436.852353817] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.170256 ms (missed cycles : 2).
+Nov 26 11:10:37 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691437.047277346] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1010.587 us (Expected < 1000.000 us) --> Read time : 4.615 us, Update time : 23.371 us, Write time : 982.601 us
+Nov 26 11:10:38 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691438.074321277] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.137592 ms (missed cycles : 2).
+Nov 26 11:10:38 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691438.172502946] [r100_0135.manipulators.controller_manager]: Overrun might occur, Total time : 1254.627 us (Expected < 1000.000 us) --> Read time : 5.478 us, Update time : 317.489 us, Write time : 931.660 us
+Nov 26 11:10:39 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [WARN] [1795691439.852445328] [r100_0135.manipulators.controller_manager]: Overrun detected! The controller manager missed its desired rate of 1000 Hz. The loop took 1.261517 ms (missed cycles : 2).
+Nov 26 11:09:47 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [INFO] [1795691387.183169459] [r100_0135.manipulators.arm_0_joint_trajectory_controller]: Received new action goal
+Nov 26 11:09:47 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [INFO] [1795691387.183204479] [r100_0135.manipulators.arm_0_joint_trajectory_controller]: Accepted new action goal
+Nov 26 11:09:57 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [INFO] [1795691397.183281424] [r100_0135.manipulators.arm_0_joint_trajectory_controller]: Goal reached, success!
+Nov 26 11:09:59 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [INFO] [1795691399.043310038] [r100_0135.manipulators.arm_0_joint_trajectory_controller]: Received new action goal
+Nov 26 11:09:59 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [INFO] [1795691399.043333299] [r100_0135.manipulators.arm_0_joint_trajectory_controller]: Accepted new action goal
+Nov 26 11:10:09 cpr-r100-0135 clearpath-manipulators-start[1248]: [ros2_control_node-2] [INFO] [1795691409.044257134] [r100_0135.manipulators.arm_0_joint_trajectory_controller]: Goal reached, success!
+### fault cleared in Web App, driver restart 11:51:14.472 UTC
+PING 192.168.131.40 (192.168.131.40) 56(84) bytes of data.
+
+--- 192.168.131.40 ping statistics ---
+100 packets transmitted, 100 received, 0% packet loss, time 20589ms
+rtt min/avg/max/mdev = 0.135/0.195/0.269/0.028 ms
+name='arm_0_joint_trajectory_controller'
+state='active'
+name='joint_state_broadcaster'
+state='active'
+### processes after-fault 11:52:12.865 UTC
+    PID     ELAPSED CMD
+  10978       59:03 /usr/bin/python3 /home/robot/centaurus_ws/install/centaurus_arm/lib/centaurus_arm/arm_interface --ro
+  10979       59:03 /usr/bin/python3 /home/robot/centaurus_ws/install/centaurus_base/lib/centaurus_base/base_interface -
+  10980       59:03 /usr/bin/python3 /home/robot/centaurus_ws/install/centaurus_coordinator/lib/centaurus_coordinator/ta
+### status 11:52:12.882 UTC
+header:
+  stamp:
+    sec: 1795693934
+    nanosec: 15122329
+  frame_id: arm_0_base_link
+in_transport_posture: false
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795693937
+    nanosec: 109285212
+  frame_id: odom
+moving: false
+estop: false
+watchdog_tripped: false
+x: 2.559799468932284
+y: 1.3661086816990702
+yaw: 1.1315317413281818
+---
+### joints 11:52:17.291 UTC
+A message was lost!!!
+	total count change:1
+	total count: 1---
+header:
+  stamp:
+    sec: 1795693938
+    nanosec: 366127666
+  frame_id: base_link
+name:
+- arm_0_joint_1
+- arm_0_joint_2
+- arm_0_joint_3
+- arm_0_joint_4
+- arm_0_joint_5
+- arm_0_joint_6
+- arm_0_joint_7
+position:
+- -4.793689962134806e-05
+- 0.1376619675723687
+- 3.141546314586826
+- -2.318890793855278
+- -1.4381069886049147e-05
+- 0.20961115097157515
+- 1.570820028928598
+velocity:
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+effort:
+- -0.12658894062042236
+- 6.484094619750977
+- -0.0845022052526474
+- -4.0476460456848145
+- 0.0843062624335289
+- -0.2648017704486847
+- 0.15425144135951996
+---
+### arm -> transport 11:53:22.458 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: transport
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: 469bfee230e0471c9addb1244ccc3159
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795694014
+      nanosec: 686119382
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.13421191923909623
+      y: 0.001353315136656173
+      z: 0.33786590984623865
+    orientation:
+      x: 0.7061209158542844
+      y: 0.7061564861407025
+      z: 0.03698870698033681
+      w: 0.03698790113599471
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+### status 11:53:34.934 UTC
+header:
+  stamp:
+    sec: 1795694018
+    nanosec: 113179720
+  frame_id: arm_0_base_link
+in_transport_posture: true
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795694019
+    nanosec: 509230020
+  frame_id: odom
+moving: false
+estop: false
+watchdog_tripped: false
+x: 2.5597954742563007
+y: 1.3661001804164628
+yaw: 1.131562544669226
+---
+start pose X0=2.5597942198423698 Y0=1.3661017146312198 YAW0=1.131497273251365
+### arm -> home 11:56:43.812 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: home
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: ff8888803c984469839f6c710fa72eb8
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795694217
+      nanosec: 276231505
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.45667561145867064
+      y: 0.0013645786443635516
+      z: 0.43369498460569167
+    orientation:
+      x: 0.5000057430279561
+      y: 0.5000229684662192
+      z: 0.49999485060253296
+      w: 0.4999764367610182
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+### arm -> transport 11:57:49.753 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: transport
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: e1a1985534b94331a85a6857e05054fa
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795694283
+      nanosec: 220119697
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.134197037897587
+      y: 0.0013526998859352411
+      z: 0.33786244125846543
+    orientation:
+      x: 0.7061232209469257
+      y: 0.7061568398407195
+      z: 0.03696311648766595
+      w: 0.036962716421112575
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+### base -> x 2.6874 y 1.6376 yaw 1.131497273251365 11:58:47.154 UTC
+Waiting for an action server to become available...
+Sending goal:
+     frame_id: odom
+x: 2.6874
+y: 1.6376
+yaw: 1.131497273251365
+
+Goal accepted with ID: 40dad4f84b064b80b88f0907cc09631b
+
+Result:
+    success: true
+reason: ''
+final_x: 2.64474386523286
+final_y: 1.5475746747925234
+final_yaw: 1.1313529006813834
+error_m: 0.09961980230849835
+error_deg: 0.008271938937407195
+
+Goal finished with status: SUCCEEDED
+### status 11:59:41.874 UTC
+header:
+  stamp:
+    sec: 1795694384
+    nanosec: 298142236
+  frame_id: arm_0_base_link
+in_transport_posture: true
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795694387
+    nanosec: 109020228
+  frame_id: odom
+moving: false
+estop: false
+watchdog_tripped: false
+x: 2.6502719107811332
+y: 1.5609656097742772
+yaw: 1.1308546541930635
+---
+### arm -> home 12:00:54.041 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: home
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: cf365b1625d246709cc8197ad929f276
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795694466
+      nanosec: 311146914
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.4566753438370529
+      y: 0.0013632210656699488
+      z: 0.43369281757755085
+    orientation:
+      x: 0.5000049070465681
+      y: 0.5000205172336125
+      z: 0.4999959312152476
+      w: 0.49997864358688643
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+### arm -> transport 12:01:18.766 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: transport
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: 9f422e082a8e451f8c8946c0ecd0c40c
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795694490
+      nanosec: 259122287
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.1342006795376253
+      y: 0.0013524118943729786
+      z: 0.33786379753953555
+    orientation:
+      x: 0.706123535187559
+      y: 0.7061556100527364
+      z: 0.036971763399167586
+      w: 0.0369715587503225
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+start pose X0=2.6502742226783944 Y0=1.5609721025543566 YAW0=1.130828498311251
+### base -> x 2.5225 y 1.2895 yaw 1.130828498311251 12:01:50.334 UTC
+Waiting for an action server to become available...
+Sending goal:
+     frame_id: odom
+x: 2.5225
+y: 1.2895
+yaw: 1.130828498311251
+
+Goal accepted with ID: 110db0a4527249cc9a0709acbe7abf54
+
+Result:
+    success: true
+reason: ''
+final_x: 2.565365161482604
+final_y: 1.3797395857288668
+final_yaw: 1.13096062227185
+error_m: 0.09990297744035065
+error_deg: 0.007570145314870767
+
+Goal finished with status: SUCCEEDED
+### status 12:02:01.222 UTC
+header:
+  stamp:
+    sec: 1795694522
+    nanosec: 293185583
+  frame_id: arm_0_base_link
+in_transport_posture: true
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795694525
+    nanosec: 309275212
+  frame_id: odom
+moving: false
+estop: false
+watchdog_tripped: false
+x: 2.561041835315125
+y: 1.3718152358427362
+yaw: 1.1317269117155533
+---
+### arm -> home 12:03:13.335 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: home
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: c742753116b84ec0a24c2addebdc7cf8
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795694605
+      nanosec: 45120060
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.4557818525752382
+      y: 0.0013620616291567273
+      z: 0.4164700663373546
+    orientation:
+      x: 0.5250930687476568
+      y: 0.5251095124441175
+      z: 0.4735776365340476
+      w: 0.47356255264610675
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+### arm -> transport 12:03:35.679 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: transport
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: 7740b4aa1c284a43a2213f5140de2500
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795694626
+      nanosec: 689117513
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.13420060635499212
+      y: 0.0013516552168338313
+      z: 0.33786249999861173
+    orientation:
+      x: 0.7061243157335999
+      y: 0.7061549083081587
+      z: 0.03697057276788533
+      w: 0.036971244924486335
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+start pose X0=2.561038859879697 Y0=1.3718198460401 YAW0=1.131731176025192
+### base -> x 2.6886 y 1.6434 yaw 1.131731176025192 12:03:59.813 UTC
+Waiting for an action server to become available...
+Sending goal:
+     frame_id: odom
+x: 2.6886
+y: 1.6434
+yaw: 1.131731176025192
+
+Goal accepted with ID: c43b9569c4e34931b6cf2cc01f864778
+
+Result:
+    success: true
+reason: ''
+final_x: 2.6469894640425875
+final_y: 1.5537047755566529
+final_yaw: 1.1316396865526066
+error_m: 0.09887704481124797
+error_deg: 0.005241960649022151
+
+Goal finished with status: SUCCEEDED
+### status 12:04:10.785 UTC
+header:
+  stamp:
+    sec: 1795694654
+    nanosec: 113177384
+  frame_id: arm_0_base_link
+in_transport_posture: true
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795694657
+    nanosec: 109520890
+  frame_id: odom
+moving: false
+estop: false
+watchdog_tripped: false
+x: 2.650847053750529
+y: 1.561046914338711
+yaw: 1.1309895172656068
+---
+### arm -> home 12:05:22.036 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: home
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: 5733ce74311649e6885e11131bb9f52d
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795694734
+      nanosec: 320115523
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.45667351326940653
+      y: 0.0013622474869091179
+      z: 0.43369421272563424
+    orientation:
+      x: 0.5000048250345454
+      y: 0.5000206491788318
+      z: 0.4999952298799995
+      w: 0.4999792950055046
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+### joints-after-home 12:06:00.118 UTC
+position:
+- -2.024002428413496e-05
+- 0.2618599414244351
+- 3.1415742777782714
+- -2.2689541265713116
+- -4.793689962312442e-06
+- 0.9599137114707684
+- 1.5708076452295296
+velocity:
+### arm -> transport 12:06:09.089 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: transport
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: 7f2b29879daa4814af80a8bde3e0b08e
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795694781
+      nanosec: 914127824
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.13419332873247572
+      y: 0.0013516987165286755
+      z: 0.3378574722846085
+    orientation:
+      x: 0.7061245831730275
+      y: 0.706155339864266
+      z: 0.03696380422192985
+      w: 0.03696466146665982
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+start pose X0=2.650841674803874 Y0=1.5610344967900058 YAW0=1.1310557084500257
+### base -> x 2.5231 y 1.2896 yaw 1.1310557084500257 12:06:35.559 UTC
+Waiting for an action server to become available...
+Sending goal:
+     frame_id: odom
+x: 2.5231
+y: 1.2896
+yaw: 1.1310557084500257
+
+Goal accepted with ID: 49ab572f1d1f406e809c018be2c3f049
+
+Result:
+    success: true
+reason: ''
+final_x: 2.564762035396182
+final_y: 1.3777305568472171
+final_yaw: 1.1316578589652142
+error_m: 0.09748189700428117
+error_deg: 0.03450068315193074
+
+Goal finished with status: SUCCEEDED
+### status 12:06:47.356 UTC
+header:
+  stamp:
+    sec: 1795694808
+    nanosec: 415120753
+  frame_id: arm_0_base_link
+in_transport_posture: true
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795694810
+    nanosec: 912655784
+  frame_id: odom
+moving: false
+estop: false
+watchdog_tripped: false
+x: 2.5614790481297427
+y: 1.3715294193181242
+yaw: 1.131100554023294
+---
+### arm -> home 12:07:59.514 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: home
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: 0a4d113ea41c48638967d25967b55848
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795694892
+      nanosec: 423118546
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.4566748829245527
+      y: 0.0013622475642169618
+      z: 0.4336906939325841
+    orientation:
+      x: 0.5000084659325837
+      y: 0.5000233580879037
+      z: 0.499992520832413
+      w: 0.4999756538811574
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+### joints-after-home 12:08:21.503 UTC
+position:
+- -1.9707392066692364e-05
+- 0.26186315386250003
+- 3.1415742777782714
+- -2.2689535939390932
+- -3.7284255265390698e-06
+- 0.9599109151516239
+- 1.5708057810167664
+velocity:
+### arm -> transport 12:08:35.291 UTC
+Waiting for an action server to become available...
+Sending goal:
+     named_pose: transport
+joint_positions: []
+duration_s: 10.0
+
+Goal accepted with ID: c2b07e7cfd4044f0ac3cb9bf2ee699c8
+
+Result:
+    success: true
+reason: ''
+end_effector_pose:
+  header:
+    stamp:
+      sec: 1795694928
+      nanosec: 566145115
+    frame_id: arm_0_base_link
+  pose:
+    position:
+      x: 0.1341892370308296
+      y: 0.0013515619119185498
+      z: 0.3378552467404926
+    orientation:
+      x: 0.7061249759888674
+      y: 0.7061555278146164
+      z: 0.03695797292335103
+      w: 0.036959397437993806
+path_checked: false
+
+Goal finished with status: SUCCEEDED
+start pose X0=2.561476292911295 Y0=1.3715213684964127 YAW0=1.1311039961216842
+### base -> x 2.6892 y 1.643 yaw 1.1311039961216842 12:09:01.175 UTC
+Waiting for an action server to become available...
+Sending goal:
+     frame_id: odom
+x: 2.6892
+y: 1.643
+yaw: 1.1311039961216842
+
+Goal accepted with ID: 7e194c945e5843caae794a62f57a87c7
+
+Result:
+    success: true
+reason: ''
+final_x: 2.647355651742248
+final_y: 1.5540941194765683
+final_yaw: 1.1317182600051074
+error_m: 0.09826090307320998
+error_deg: 0.03519472802746693
+
+Goal finished with status: SUCCEEDED
+### status 12:09:11.203 UTC
+header:
+  stamp:
+    sec: 1795694954
+    nanosec: 290483048
+  frame_id: arm_0_base_link
+in_transport_posture: true
+moving: false
+last_error: ''
+---
+header:
+  stamp:
+    sec: 1795694957
+    nanosec: 309059433
+  frame_id: odom
+moving: false
+estop: false
+watchdog_tripped: false
+x: 2.6509641274357274
+y: 1.5604364113014078
+yaw: 1.132509943507788
+---
+### processes after 12:09:43.739 UTC
+    PID     ELAPSED CMD
+  10978    01:16:34 /usr/bin/python3 /home/robot/centaurus_ws/install/centaurus_arm/lib/centaurus_arm/arm_interface --ro
+  10979    01:16:34 /usr/bin/python3 /home/robot/centaurus_ws/install/centaurus_base/lib/centaurus_base/base_interface -
+  10980    01:16:34 /usr/bin/python3 /home/robot/centaurus_ws/install/centaurus_coordinator/lib/centaurus_coordinator/ta

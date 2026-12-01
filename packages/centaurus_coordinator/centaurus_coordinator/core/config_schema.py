@@ -52,6 +52,7 @@ REQUIRED_NAMES = (  # dotted keys that must be non-empty strings for every targe
     'centaurus.arm_status_topic',
     'centaurus.move_base_action',
     'centaurus.base_status_topic',
+    'centaurus.base_reset_service',
     'centaurus.heartbeat_topic',
     'centaurus.operator_heartbeat_topic',
     'arm.trajectory_action',

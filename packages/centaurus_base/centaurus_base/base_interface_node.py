@@ -34,12 +34,20 @@ What it does:
     0.1 s, Test #4). This node may run on the Ridgeback PC so that the stop
     still works when the Wi-Fi to the coordinator is lost.
 
-Called by: task_server (MoveBase, Heartbeat), scenario scripts (MoveBase).
+    The watchdog LATCHES (SR-4): at start-up (no input yet) and after every e-stop or lost
+    input. A new MoveBase goal or the reset service clears it, but only when every input is
+    fresh and safe again; task_server's operator reset calls that service (lab 25 Nov 2026:
+    otherwise every task stays refused with 'base watchdog tripped').
+
+Called by: task_server (MoveBase, Heartbeat, watchdog reset), scenario scripts (MoveBase).
 Calls: Ridgeback twist_mux input and odometry (names from the target YAML).
 
 Node interfaces (names are parameters, never hard-coded):
     Action server  centaurus.move_base_action   centaurus_interfaces/action/MoveBase
                    (/centaurus/base/move_base), default action QoS
+    Service        centaurus.base_reset_service std_srvs/srv/Trigger (/centaurus/base/reset):
+                   clear the latched watchdog if all inputs are fresh and safe and no goal
+                   is active; otherwise success false with the reason
     Publisher      centaurus.base_status_topic  centaurus_interfaces/msg/BaseStatus
                    (/centaurus/base/status), QoS reliable, depth 10, base.status_rate_hz
     Subscription   centaurus.heartbeat_topic    centaurus_interfaces/msg/Heartbeat
@@ -88,16 +96,18 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool
+from std_srvs.srv import Trigger
 
 MIN_CONTROL_RATE_HZ = 20.0  # wheel controller reference_timeout 0.1 s (Test #4) -> >= 20 Hz
 STOP_HOLD_S = 1.0           # explicit zero commands after every stop (ADR-012: no implicit stop)
 FEEDBACK_PERIOD_S = 0.2     # MoveBase feedback period
 INPUT_POLL_S = 0.05         # poll period while a new goal waits for its inputs
 NAME_FIELDS = ('move_base_action', 'base_status_topic', 'heartbeat_topic', 'arm_status_topic',
-               'cmd_vel_topic', 'cmd_frame_id', 'odom_topic')
+               'base_reset_service', 'cmd_vel_topic', 'cmd_frame_id', 'odom_topic')
 OPTIONAL_NAME_FIELDS = ('estop_topic', 'wifi_topic')  # '' = input not available / not used
 SECTION = {'move_base_action': 'centaurus', 'base_status_topic': 'centaurus',
-           'heartbeat_topic': 'centaurus', 'arm_status_topic': 'centaurus'}  # others: base.*
+           'heartbeat_topic': 'centaurus', 'arm_status_topic': 'centaurus',
+           'base_reset_service': 'centaurus'}  # others: base.*
 
 
 @dataclass(frozen=True)
@@ -115,6 +125,8 @@ class BaseConfig:
         Heartbeat topic name.
     arm_status_topic
         ArmStatus topic name.
+    base_reset_service
+        Trigger service that clears the latched watchdog (operator reset, SR-4).
     cmd_vel_topic
         twist_mux input (base.cmd_vel_topic); must not be platform/cmd_vel.
     cmd_frame_id
@@ -159,6 +171,7 @@ class BaseConfig:
     base_status_topic: str
     heartbeat_topic: str
     arm_status_topic: str
+    base_reset_service: str
     cmd_vel_topic: str
     cmd_frame_id: str
     odom_topic: str
@@ -332,6 +345,8 @@ class BaseInterfaceNode(Node):
             goal_callback=self._on_move_base_goal, cancel_callback=self._on_move_base_cancel,
             callback_group=self._group)
         self._status_pub = self.create_publisher(BaseStatus, c.base_status_topic, 10)
+        self.create_service(Trigger, c.base_reset_service, self._on_reset_watchdog,
+                            callback_group=self._group)
         best_effort = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
         self.create_subscription(Heartbeat, c.heartbeat_topic, self._on_heartbeat, best_effort,
                                  callback_group=self._group)
@@ -343,6 +358,49 @@ class BaseInterfaceNode(Node):
         if c.wifi_topic:
             self.create_subscription(Bool, c.wifi_topic, self._on_wifi, best_effort,
                                      callback_group=self._group)
+
+    def _on_reset_watchdog(self, request: Trigger.Request,
+                           response: Trigger.Response) -> Trigger.Response:
+        """
+        Clear the latched watchdog if all inputs are fresh and safe and no goal is active.
+
+        Parameters
+        ----------
+        request
+            Incoming service request.
+        response
+            Response object to fill and return.
+
+        Returns
+        -------
+        Trigger.Response
+            success True with 'base watchdog cleared' (or 'not tripped'), else success False
+            with the reason (an active goal, or the stale / unsafe inputs).
+
+        """
+        with self._lock:
+            now_s = time.monotonic()
+            if self._active is not None:
+                response.success = False
+                response.message = 'base watchdog reset refused: a MoveBase goal is active'
+                return response
+            sample = self._pose_source.latest()
+            if sample is not None:
+                self._watchdog.feed_odometry(sample.stamp_s)
+            if not self._watchdog.latched:
+                response.success, response.message = True, 'base watchdog not tripped'
+            elif self._watchdog.reset(now_s):
+                response.success, response.message = True, 'base watchdog cleared'
+            else:
+                response.success = False
+                response.message = ('base watchdog reset refused: '
+                                    + ', '.join(self._watchdog.current_reasons(now_s)))
+            self._verdict = self._watchdog.evaluate(now_s)
+        if response.success:
+            self.get_logger().info(response.message)
+        else:
+            self.get_logger().warning(response.message)
+        return response
 
     def _on_move_base_goal(self, goal: MoveBase.Goal) -> GoalResponse:
         """

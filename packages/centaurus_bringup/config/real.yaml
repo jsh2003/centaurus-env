@@ -15,19 +15,20 @@
       fk_service: ''                                         # MoveIt GetPositionFK; TODO VERIFY on the robot ('' = no end-effector pose, nothing else is blocked)
       state_validity_service: ''                               # MoveIt GetStateValidity for the FR-6 path check ('' = path not checked); TODO VERIFY on the robot
       robot_description_topic: /r100_0135/manipulators/robot_description  # published by /r100_0135/manipulators/robot_state_publisher; seen 19 Nov (ros2 topic list, arm on the Netgear switch)
-      moveit_group: ''                                       # MoveIt planning group; TODO VERIFY on lab machine
+      moveit_group: ''                                       # MoveIt planning group; TODO VERIFY on lab machine (arm_0 in robot.srdf, 24 Nov; unused with ik_backend numeric)
+      ik_backend: numeric                                    # lab 24 Nov 2026: no MoveIt on R100-0135 yet (robot.yaml manipulators.moveit.enable false); numeric IK on the URDF chain, as real_unattached.yaml
       tip_link: arm_0_end_effector_link                      # verified 19 Nov (/r100_0135/manipulators/tf_static); no gripper, no tool_frame
-      named_poses_verified: false                              # named poses not yet checked with the mounted arm (VR-1: Digital Twin first, then the lab); set true only after the lab check
+      named_poses_verified: true                               # set true 24 Nov 2026 in the lab on R100-0135 (mounted arm), approved by Melanie Hof; review by Joshua and Manuel in the PR (VR-1)
     base:
       cmd_vel_topic: /r100_0135/centaurus/cmd_vel            # OWN twist_mux input (ADR-006, priority 5); TODO VERIFY: input to be created on R100-0135 (shared input was /r100_0135/cmd_vel, verified 9 Nov)
-      cmd_frame_id: ''                                       # header.frame_id of TwistStamped commands; TODO VERIFY on the robot
+      cmd_frame_id: base_link                                # header.frame_id of TwistStamped commands; lab 24 Nov 2026: base_frame_id of platform_velocity_controller (/etc/clearpath/platform/config/control.yaml)
       odom_topic: /r100_0135/platform/odom/filtered          # EKF wheel odometry + IMU, nav_msgs/Odometry; verified 9 Nov
       estop_topic: /r100_0135/platform/emergency_stop        # e-stop Bool, best-effort QoS; verified 9 Nov (behaviour still to check)
       wifi_topic: /r100_0135/platform/wifi_connected         # Wi-Fi Bool, candidate SR-5 input; verified 9 Nov (appears late after bringup)
     splitter:
-      arm_base_x_m: 0.0                                        # arm base x on the plate from base_link [m]; TODO VERIFY (Jean's Assem39, docs/hardware/README.md)
-      arm_base_y_m: 0.0                                        # arm base y on the plate from base_link [m]; TODO VERIFY (Assem39)
-      ridgeback_top_height_m: 0.0                              # Ridgeback top surface above the floor [m]; TODO VERIFY (Assem39); 0.0 = placeholder, task_server refuses to start
+      arm_base_x_m: 0.215                                      # arm axis 215 mm FORWARD of the Ridgeback centre (base_link, +x); given by the team 24 Nov 2026 (mounting plate, D7); direction confirmed by Lartey
+      arm_base_y_m: 0.0                                        # arm axis on the centre line (y = 0); given 24 Nov 2026 together with x
+      ridgeback_top_height_m: 0.294                            # Ridgeback top surface above the floor [m]; measured 24 Nov 2026 with tape, wheels on the floor, 25 mm plate on top (Clearpath URDF ~0.296); Assem39 still to confirm
     tests:
       ground_truth_topic: ''                                   # no ground truth on the robot: VR-2 is measured externally (floor marks)
       ground_truth_model: ''                                   # no Gazebo model on the robot

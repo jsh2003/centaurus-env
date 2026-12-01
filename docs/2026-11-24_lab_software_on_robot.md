@@ -14,14 +14,15 @@
 
 - [ ] Every PR needed is merged into `main` (operator stop budget, S8a); note the commit hash: ______.
 - [ ] The same commit ran in the Digital Twin (VR-1).
-- [ ] On the laptop VM (has GitHub access), make the source archive of exactly that commit — the robot
-      cannot clone the private repository:
+- [ ] Make **one** source archive of exactly that commit, used for the robot **and** the laptop VM (same
+      interfaces on both sides) — the robot cannot clone the private repository:
       ```bash
-      git -C ~/centaurus-env fetch && git -C ~/centaurus-env checkout <commit>
       git -C ~/centaurus-env archive --format=tar.gz -o ~/centaurus-<commit>.tgz <commit> \
-        packages/centaurus_interfaces packages/centaurus_arm packages/centaurus_base \
-        packages/centaurus_coordinator packages/centaurus_bringup
+        packages/centaurus_interfaces packages/centaurus_tests packages/centaurus_arm \
+        packages/centaurus_base packages/centaurus_coordinator packages/centaurus_bringup
       ```
+      **Prepared 23 Nov** on the cloud VM for `main` = `2f89cf1`: `~/centaurus-2f89cf1.tgz` (account
+      `melanie`, 212 kB, sha256 `825ab5bba757b87a…`); copy it to the laptop with `scp`, then to the robot.
 - [ ] Laptop VM on a **cable to the lab router** (bridged on the laptop's Ethernet, SD4.2), not on the laptop
       Wi-Fi (T4.2.e config A had two wireless hops).
 - [ ] Safety: `docs/SAFETY.md` session checklist; two people, one only on the e-stops; Ridgeback on blocks,
@@ -70,8 +71,13 @@ rosdep install --from-paths src --ignore-src -r --simulate --rosdistro jazzy --d
 
 - **Stop** if the dry run wants to install anything beyond small build tools; `centaurus_bringup`
   exec-depends on `rviz2`, which we do **not** install on the robot (start with `rviz:=false`).
-- [ ] Build: `colcon build --packages-select centaurus_interfaces centaurus_arm centaurus_base
-      centaurus_coordinator centaurus_bringup --parallel-workers 2` (no `centaurus_tests` on the robot).
+- [ ] Build **all six** packages: `colcon build --packages-select centaurus_interfaces centaurus_tests
+      centaurus_arm centaurus_base centaurus_coordinator centaurus_bringup --parallel-workers 2`.
+      `centaurus_tests` is needed: `centaurus_arm`, `centaurus_base` and `centaurus_coordinator` declare it
+      as `test_depend`, and colcon refuses to build them without it (found 23 Nov). It is pure Python, no
+      apt packages. Checked 23 Nov in a clean workspace with only `/opt/ros/jazzy` (as on the robot):
+      6 packages in 14 s, executables `arm_interface`, `base_interface`, `task_server`,
+      `operator_heartbeat`, `clearpath_setup`; `centaurus.launch.py target:=real` parses.
 - [ ] `source ~/centaurus_ws/install/setup.bash && ros2 pkg executables | grep centaurus` lists
       `arm_interface`, `base_interface`, `task_server`, `operator_heartbeat`.
 - [ ] Robot description used by `arm_interface` contains the arm:
@@ -87,8 +93,6 @@ laptop VM builds the **same commit** as the robot.
 
 ```bash
 mkdir -p ~/centaurus_lab_ws/src && tar xzf ~/centaurus-<commit>.tgz -C ~/centaurus_lab_ws/src --strip-components=1
-# centaurus_tests is not in the robot archive: add it from the same commit
-git -C ~/centaurus-env archive <commit> packages/centaurus_tests | tar x -C ~/centaurus_lab_ws/src --strip-components=1
 cd ~/centaurus_lab_ws && source /opt/ros/jazzy/setup.bash
 colcon build --packages-select centaurus_interfaces centaurus_coordinator centaurus_tests --parallel-workers 2
 source install/setup.bash

@@ -14,6 +14,7 @@
       arm_status_topic: /centaurus/arm/status                # ArmStatus topic (transport posture flag); given SD5.1
       move_base_action: /centaurus/base/move_base            # MoveBase action, task_server -> base_interface; given SD5.1
       base_status_topic: /centaurus/base/status              # BaseStatus topic; given SD5.1
+      base_reset_service: /centaurus/base/reset              # std_srvs/Trigger: clear the latched base watchdog; called by the operator reset (SR-4, lab 25 Nov 2026)
       heartbeat_topic: /centaurus/heartbeat                  # Heartbeat topic, 10 Hz, best effort (SR-5); given SD5.1
       operator_heartbeat_topic: /centaurus/operator_heartbeat  # Heartbeat from the operator laptop (operator_heartbeat node), 10 Hz, best effort; task_server stops without it (SR-5); decided 18 Nov (ADR-008)
     task:
@@ -42,7 +43,7 @@
       soft_joint_upper_deg: [.inf, 120.0, .inf, 145.0, .inf, 120.0, .inf]      # software joint limits, upper [deg] per joint 1..7; decided 19 Nov (see soft_joint_lower_deg)
     base:
       max_linear_speed_mps: 0.1                              # max linear speed, vector norm [m/s] (SR-3); given
-      max_angular_speed_radps: 0.1                           # max yaw rate [rad/s]; SR-3 (V1.4): the extended arm tip <= 0.1 m/s during rotation, separate from translation (18 Nov); config_schema refuses > 0.1 / (|arm_base_xy| + reach); the sim values (arm on the base centre) allow 0.1; for the real arm offset config_schema computes the allowed value
+      max_angular_speed_radps: 0.089                         # max yaw rate [rad/s]; SR-3 (V1.4): extended arm tip <= 0.1 m/s during rotation, translation and rotation limits separate (18 Nov); arm axis 0.215 m from the rotation centre (24 Nov) -> radius 0.215 + 0.902 = 1.117 m -> <= 0.0895 rad/s; same value in sim and real (VR-1); config_schema checks it
       position_tolerance_m: 0.10                             # FR-4 arrival distance [m]; given
       yaw_tolerance_deg: 5.0                                 # FR-4 arrival heading error [deg]; given
       k_p_linear: 0.5                                        # P-gain linear [1/s]; proposal, set from sysid S1/S2

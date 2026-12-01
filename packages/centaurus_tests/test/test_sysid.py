@@ -45,11 +45,11 @@ def test_step_profile_refuses_above_the_limit_or_unknown_axis(axis, amplitude):
 
 @pytest.mark.parametrize('name', ['S1', 'S2', 'S4'])
 def test_profiles_stay_inside_the_limits(name):
-    """Keep every segment of S1, S2, S4 at or below 0.1 m/s (norm) and 0.1 rad/s."""
+    """Keep every segment of S1, S2, S4 at or below 0.1 m/s (norm) and 0.089 rad/s."""
     segments = profile_set(name)
     assert segments
     for s in segments:
-        assert math.hypot(s.vx, s.vy) <= 0.1 + 1e-12 and abs(s.wz) <= 0.1 + 1e-12
+        assert math.hypot(s.vx, s.vy) <= 0.1 + 1e-12 and abs(s.wz) <= 0.089 + 1e-12
     with pytest.raises(ValueError):
         profile_set('S3')
 

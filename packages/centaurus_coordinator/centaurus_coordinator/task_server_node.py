@@ -35,7 +35,8 @@ Node interfaces (names are parameters from the target YAML; never hard-coded):
     Publisher      centaurus.task_status_topic        centaurus_interfaces/msg/TaskStatus
                    (/centaurus/task_status), QoS reliable, depth 10, task.status_rate_hz and
                    additionally at once on every state change (short steps are never missed)
-    Service        centaurus.reset_service            std_srvs/srv/Trigger (/centaurus/reset)
+    Service        centaurus.reset_service            std_srvs/srv/Trigger (/centaurus/reset):
+                   leaves STOP and clears a latched base watchdog (also in IDLE, SR-4)
     Publisher      centaurus.heartbeat_topic          centaurus_interfaces/msg/Heartbeat
                    (/centaurus/heartbeat), QoS BEST EFFORT, depth 1, task.heartbeat_rate_hz
     Subscription   centaurus.operator_heartbeat_topic centaurus_interfaces/msg/Heartbeat from the
@@ -48,6 +49,8 @@ Node interfaces (names are parameters from the target YAML; never hard-coded):
     Action client  centaurus.move_base_action         centaurus_interfaces/action/MoveBase
     Subscription   centaurus.base_status_topic        centaurus_interfaces/msg/BaseStatus,
                    QoS reliable, depth 10
+    Service client centaurus.base_reset_service       std_srvs/srv/Trigger
+                   (/centaurus/base/reset), called by the operator reset only
 
 Threading: callbacks run in a MultiThreadedExecutor with one ReentrantCallbackGroup; every call
     into the (not thread-safe) TaskRunner holds one lock. The ExecuteTask execute callback waits
@@ -68,6 +71,7 @@ from centaurus_coordinator.core.clients import (ArmClient, ArmSnapshot, BaseClie
                                                 EndEffectorPose, StepHandle, StepResult,
                                                 StepStatus)
 from centaurus_coordinator.core.config_schema import TASK_SERVER_TICK_HZ, validate_config
+from centaurus_coordinator.core.result import Ok, Refused, Result
 from centaurus_coordinator.core.safety_supervisor import SafetySupervisor
 from centaurus_coordinator.core.state_machine import State
 from centaurus_coordinator.core.target_splitter import SplitterConfig, TaskTarget
@@ -89,6 +93,7 @@ from std_srvs.srv import Trigger
 TICK_RATE_HZ = TASK_SERVER_TICK_HZ  # runner tick (single source: config_schema); never blocks
 FEEDBACK_PERIOD_S = 0.2  # ExecuteTask feedback period while a task runs
 SERVER_WAIT_S = 5.0  # a motion-layer server that is not discovered within this -> step FAILED
+BASE_RESET_TIMEOUT_S = 2.0  # wait for the base watchdog reset service (operator reset only)
 UNIT_QUATERNION_TOLERANCE = 1e-3  # allowed | |q| - 1 | of the ExecuteTask target / MoveArm pose
 
 # Parameters of task_server: (dotted name, kind). Names have no defaults (CLAUDE.md §2): a missing
@@ -98,6 +103,7 @@ NAME_PARAMETERS = (
     'centaurus.task_frame_id', 'centaurus.execute_task_action', 'centaurus.task_status_topic',
     'centaurus.reset_service', 'centaurus.move_arm_action', 'centaurus.compute_arm_goal_service',
     'centaurus.arm_status_topic', 'centaurus.move_base_action', 'centaurus.base_status_topic',
+    'centaurus.base_reset_service',
     'centaurus.heartbeat_topic', 'centaurus.operator_heartbeat_topic',
     'arm.trajectory_action', 'arm.joint_prefix', 'arm.joint_states_topic', 'arm.base_frame',
     'arm.robot_description_topic',
@@ -546,11 +552,12 @@ class RosArmClient(ArmClient):
 
 
 class RosBaseClient(BaseClient):
-    """BaseClient over MoveBase / BaseStatus."""
+    """BaseClient over MoveBase / BaseStatus and the base watchdog reset service."""
 
-    def __init__(self, node: Node, move_base_action: str, base_status_topic: str) -> None:
+    def __init__(self, node: Node, move_base_action: str, base_status_topic: str,
+                 base_reset_service: str) -> None:
         """
-        Create the action client and the status subscription.
+        Create the action client, the status subscription and the reset client.
 
         Parameters
         ----------
@@ -560,6 +567,8 @@ class RosBaseClient(BaseClient):
             MoveBase action name.
         base_status_topic
             BaseStatus topic name.
+        base_reset_service
+            Trigger service of base_interface that clears its latched watchdog.
 
         """
         group = ReentrantCallbackGroup()
@@ -569,6 +578,7 @@ class RosBaseClient(BaseClient):
         self._move = ActionClient(node, MoveBase, move_base_action, callback_group=group)
         node.create_subscription(BaseStatus, base_status_topic, self._on_status, 10,
                                  callback_group=group)
+        self._reset = node.create_client(Trigger, base_reset_service, callback_group=group)
 
     def _on_status(self, msg: BaseStatus) -> None:
         """
@@ -623,6 +633,27 @@ class RosBaseClient(BaseClient):
         return BaseSnapshot(Pose2D(msg.x, msg.y, msg.yaw), msg.header.frame_id, msg.moving,
                             msg.estop, msg.watchdog_tripped, time.monotonic() - received_s)
 
+    def reset_watchdog(self) -> Result:
+        """
+        Call the base reset service and wait at most BASE_RESET_TIMEOUT_S for the answer.
+
+        Returns
+        -------
+        Result
+            Ok() if base_interface cleared its watchdog, else Refused(its message, or why
+            there was no answer).
+
+        """
+        if not self._reset.wait_for_service(timeout_sec=BASE_RESET_TIMEOUT_S):
+            return Refused('base reset service not available')
+        done = threading.Event()
+        future = self._reset.call_async(Trigger.Request())
+        future.add_done_callback(lambda _future: done.set())
+        if not done.wait(BASE_RESET_TIMEOUT_S) or future.result() is None:
+            return Refused(f'base reset service did not answer within {BASE_RESET_TIMEOUT_S} s')
+        response = future.result()
+        return Ok() if response.success else Refused(response.message)
+
 
 class TaskServerNode(Node):
     """Node 'task_server' (see module docstring for all interfaces and QoS)."""
@@ -671,7 +702,8 @@ class TaskServerNode(Node):
             self, p['centaurus.move_arm_action'], p['centaurus.compute_arm_goal_service'],
             p['centaurus.arm_status_topic'], p['arm.base_frame'])
         self._base_client = base_client or RosBaseClient(
-            self, p['centaurus.move_base_action'], p['centaurus.base_status_topic'])
+            self, p['centaurus.move_base_action'], p['centaurus.base_status_topic'],
+            p['centaurus.base_reset_service'])
         splitter = SplitterConfig(
             standoff_m=float(p['splitter.standoff_m']),
             arm_base_x_m=float(p['splitter.arm_base_x_m']),
@@ -953,10 +985,13 @@ class TaskServerNode(Node):
     def _on_reset(self, request: Trigger.Request,
                   response: Trigger.Response) -> Trigger.Response:
         """
-        Operator reset (SR-4): success only from STOP with both robots standing still.
+        Operator reset (SR-4): leave STOP and clear a latched base watchdog (SR-5).
 
+        Success from STOP with both robots standing still, and also in IDLE when the base
+        watchdog is tripped (base_interface start or e-stop; every task is refused until then).
         The latest ArmStatus / BaseStatus may still say 'moving' right after the robots
-        stopped, so a reset in STOP is retried for at most status_timeout_s.
+        stopped, so a reset in STOP is retried for at most status_timeout_s. The base is asked
+        without the node lock (RosBaseClient.reset_watchdog waits up to BASE_RESET_TIMEOUT_S).
 
         Parameters
         ----------
@@ -974,11 +1009,14 @@ class TaskServerNode(Node):
         deadline = time.monotonic() + self._status_timeout_s
         while True:
             with self._lock:
-                result = self._runner.reset()
+                result = self._runner.reset_task()
                 in_stop = self._runner.snapshot().state is State.STOP
             if result.ok or not in_stop or time.monotonic() > deadline:
                 break
             time.sleep(0.05)
+        if result.ok:
+            # outside the node lock: may wait for base_interface; ticks and heartbeats go on
+            result = self._runner.clear_base_watchdog()
         response.success = result.ok
         response.message = 'reset: IDLE' if result.ok else result.reason
         return response

@@ -39,6 +39,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
+from centaurus_coordinator.core.result import Result
 from centaurus_coordinator.core.task_frame import Pose2D
 
 
@@ -269,5 +270,19 @@ class BaseClient(ABC):
         -------
         BaseSnapshot
             Latest status snapshot including its age [s].
+
+        """
+
+    @abstractmethod
+    def reset_watchdog(self) -> Result:
+        """
+        Ask base_interface to clear its latched watchdog (operator reset, SR-4 / SR-5).
+
+        Returns
+        -------
+        Result
+            Ok() once the latch is cleared; Refused(reason) if an input is still stale or
+            unsafe (e.g. e-stop active), a MoveBase goal is active, or base_interface does not
+            answer.
 
         """

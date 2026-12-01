@@ -28,7 +28,18 @@ large holes (part frame of the STEP model shifted by +211.25 mm in y).
 
 Used by the software: plate thickness 25 mm = `splitter.t_mount_m: 0.025`.
 
-## Open: arm base position on the Ridgeback
+## Arm base position on the Ridgeback
+
+**Given 24 Nov 2026 (team, entered by Lartey):** the arm axis lies **215 mm forward** of the Ridgeback
+centre (`base_link`, +x) on the centre line (y = 0). Entered as `splitter.arm_base_x_m: 0.215`,
+`arm_base_y_m: 0.0` in `packages/centaurus_bringup/config/real.yaml`. Consequence for SR-3: radius
+0.215 + 0.902 m = 1.117 m, so the base turns at most 0.089 rad/s (`common.yaml`, hard limit in `robot.yaml`).
+This is close to the preliminary Assem39 reading below (211.25 mm); the 3.75 mm difference is not explained
+yet [CHECK with Gielen: measured or CAD value]. Still open: the **height** of the Ridgeback top surface
+(`splitter.ridgeback_top_height_m`, `task_server` refuses until set), the plate rotation about z, and the
+arm mount `xyz` in the Clearpath `robot.yaml` (relative to `default_mount`, see `config/robot_r100-0135_DRAFT.yaml`).
+
+### Earlier reading (17 Nov)
 
 `splitter.arm_base_x_m` / `arm_base_y_m` (and the `xyz` / `rpy` of the arm mount in `robot.yaml`,
 ADR-008) are **not** in the plate drawing or the plate model. They are defined in Jean's assembly
@@ -51,7 +62,7 @@ file without SOLIDWORKS, **not confirmed**):
 `common.yaml` and `robot.yaml`.
 
 Needed from the assembly (the STEP export, or Jean measuring in SOLIDWORKS):
-1. x, y of the plate centre relative to the Ridgeback centre (`base_link`), x forward, y left.
+1. ~~x, y of the plate centre relative to the Ridgeback centre (`base_link`), x forward, y left.~~ Given 24 Nov: (+0.215, 0) m.
    Check: is it (±0.21125, 0) or (0, ±0.21125) m?
 2. Rotation of the plate about z (direction of the arm's mounting pattern).
 3. Height of the Ridgeback top surface under the plate above the floor (`splitter.ridgeback_top_height_m`).
