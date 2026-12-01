@@ -115,11 +115,16 @@ EOF
 }
 
 guard() {
-  # guard COMMAND -> refuse unless arm_pose.py allows it from the measured pose
+  # guard COMMAND [NAME] -> refuse unless arm_pose.py allows it from the measured pose
+  # (from a pose other than transport / home it checks the direct path with the arm model)
   local joints; joints="$(read_joints)"
   [ -n "$joints" ] || die "no arm joint states: command NOT sent (driver running? run robot status)"
-  local reason
-  reason="$(python3 "$ARM_POSE" allowed "$1" $joints)" || die "refused: $reason"
+  local pose reason
+  pose="$(python3 "$ARM_POSE" classify $joints)"
+  reason="$(python3 "$ARM_POSE" allowed "$@" $joints)" || die "refused (arm pose $pose): $reason"
+  if [ "$pose" = other ]; then
+    say "arm pose other ($joints): direct path to ${2:-transport} checked with the arm model: OK"
+  fi
 }
 
 # ---------------------------------------------------------------- setup / deploy
@@ -308,7 +313,7 @@ run_robot() {
       ros2 service call "$(cfg centaurus.reset_service real)" std_srvs/srv/Trigger 2>&1 | grep -oE "success=[A-Za-z]+|message='[^']*'" ;;
     arm)
       [ $# -eq 1 ] && { [ "$1" = transport ] || [ "$1" = home ]; } || die "usage: run robot arm transport|home"
-      guard arm
+      guard arm "$1"
       confirm_motion "MoveArm $1 in 10 s on $(cfg centaurus.move_arm_action real)" || return 1
       ros2 action send_goal "$(cfg centaurus.move_arm_action real)" centaurus_interfaces/action/MoveArm \
         "{named_pose: $1, duration_s: 10.0}" 2>&1 | grep -E "success|reason|status|position" ;;
