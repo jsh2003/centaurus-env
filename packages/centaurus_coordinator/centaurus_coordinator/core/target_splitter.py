@@ -41,8 +41,10 @@ Deliberately NOT done here: no IK (centaurus_arm), no collision check (MoveIt, F
     optimisation of candidate base poses (extension F2, research, only after M6).
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 import math
+from typing import Any
 
 from centaurus_coordinator.core.result import Ok, Refused, Result
 from centaurus_coordinator.core.task_frame import Pose2D
@@ -163,6 +165,37 @@ class SplitterConfig:
     reach_m: float
     z_min_m: float
     z_max_m: float
+
+
+def splitter_config_from(params: Mapping[str, Any]) -> SplitterConfig:
+    """
+    Build the SplitterConfig from flat splitter.* parameters (task_server and the stations tool).
+
+    Parameters
+    ----------
+    params
+        Flat dotted parameters (common.yaml + <target>.yaml).
+
+    Returns
+    -------
+    SplitterConfig
+        Arm base height = splitter.ridgeback_top_height_m + splitter.t_mount_m.
+
+    Raises
+    ------
+    KeyError
+        If a splitter parameter is missing (never filled in silently).
+
+    """
+    return SplitterConfig(
+        standoff_m=float(params['splitter.standoff_m']),
+        arm_base_x_m=float(params['splitter.arm_base_x_m']),
+        arm_base_y_m=float(params['splitter.arm_base_y_m']),
+        arm_base_height_m=float(params['splitter.ridgeback_top_height_m'])
+        + float(params['splitter.t_mount_m']),
+        reach_m=float(params['splitter.reach_m']),
+        z_min_m=float(params['splitter.z_min_m']),
+        z_max_m=float(params['splitter.z_max_m']))
 
 
 def check_reachability(target: TaskTarget, config: SplitterConfig) -> Result:

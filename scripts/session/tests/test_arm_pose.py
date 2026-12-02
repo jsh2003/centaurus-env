@@ -131,3 +131,42 @@ def test_command_line():
     assert arm_pose.main(['allowed', 'base', *map(str, HOME)]) == 1
     assert arm_pose.main(['allowed', 'arm', *map(str, TRANSPORT)]) == 2  # name missing
     assert arm_pose.main(['classify', *map(str, PARK_MIRROR)]) == 0
+
+
+PRE_PARK = (179.0, 77.8, 180.0, -95.9, 0.0, -90.3, 90.0)       # robot 1 Dec, park_steps prepark
+STUCK_HALFWAY = (0.0, -1.7, 180.0, -121.9, 0.0, -55.5, 80.9)   # robot 1 Dec 16:57, goal ignored
+
+
+@pytest.mark.parametrize('joints, name, expected', [
+    (TRANSPORT, 'transport', True),
+    ((0.0, -19.99, -180.0, -144.0, 0.0, -50.0, 90.0), 'transport', True),  # 1 Dec, J3 at -180
+    ((359.5, -20.5, 181.5, -142.5, 0.3, -48.6, 451.0), 'transport', True),  # within 2 deg, wrapped
+    (HOME, 'home', True),
+    (INTERRUPTED, 'home', False),          # 1 Dec 16:07: Kinova fault halfway, SUCCEEDED reported
+    (INTERRUPTED, 'transport', False),
+    (STUCK_HALFWAY, 'transport', False),   # 1 Dec 16:57: the arm ignored the goal
+    ((0.0, -20.0, 180.0, -141.5, 0.0, -50.0, 90.0), 'transport', False),  # 2.5 deg off
+])
+def test_arrived(joints, name, expected):
+    """After a MoveArm the joints must be within 2 deg of the named pose (F1)."""
+    assert arm_pose.arrived(joints, name) is expected
+
+
+def test_arrival_errors_wrap_continuous_joints():
+    """Continuous joints are compared modulo 360, J2 / J4 / J6 are not."""
+    errors = arm_pose.arrival_errors((359.0, -20.0, -179.0, -144.0, 0.0, -50.0, 90.0), 'transport')
+    assert errors == pytest.approx([-1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0])
+
+
+def test_pre_park_counts_as_park():
+    """Pre-park (rest pose of option A, 1 Dec) is a park pose: only the park steps may run."""
+    assert arm_pose.classify(PRE_PARK) == 'park'
+    for command in ('arm', 'base', 'task'):
+        assert not arm_pose.allowed(command, PRE_PARK, 'transport')[0]
+
+
+def test_command_line_arrived():
+    """'arrived' returns 0 at the pose, 1 away from it, 2 for an unknown name."""
+    assert arm_pose.main(['arrived', 'transport', *map(str, TRANSPORT)]) == 0
+    assert arm_pose.main(['arrived', 'home', *map(str, INTERRUPTED)]) == 1
+    assert arm_pose.main(['arrived', 'park', *map(str, TRANSPORT)]) == 2

@@ -29,6 +29,7 @@
       arm_base_y_m: 0.0                                        # arm base y from base_link [m]; sim TF 19 Nov
       ridgeback_top_height_m: 0.296                            # sim: arm base height above the floor minus t_mount = 0.0259 (Gazebo model z of base_link) + 0.295 (TF) - 0.025 = 0.296 m; verified 19 Nov
     tests:
+      publish_operator_heartbeat: true                         # the scenario script is the operator in the Digital Twin (no laptop): it publishes the operator heartbeat itself (SR-5, ADR-008)
       ground_truth_topic: /centaurus/sim/ground_truth          # sim only, read by centaurus_tests: Gazebo poses (model in the world + links in the model) bridged by centaurus_sim.launch.py as tf2_msgs/TFMessage (O-4, VR-2 in the sim)
       ground_truth_model: r100_0000/robot                      # Gazebo model of the robot (name = <namespace>/robot, gz topic /model/<name>/pose); verified 19 Nov
       raw_odom_topic: /r100_0000/platform/odom                 # raw wheel odometry for the sysid comparison (CLAUDE.md §6); verified 12 Nov (~16 Hz)

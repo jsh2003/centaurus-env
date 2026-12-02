@@ -11,6 +11,10 @@
   <depend>centaurus_interfaces</depend>
   <depend>geometry_msgs</depend>
   <depend>std_srvs</depend>
+  <!-- stations tool (ADR-015): reads stations.yaml and the centaurus_bringup config at run time.
+       centaurus_bringup itself is not declared: it launches our nodes (cycle), as in centaurus_tests -->
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

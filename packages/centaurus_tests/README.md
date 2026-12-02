@@ -24,7 +24,7 @@ human, against the Digital Twin first (VR-1), and are never run from CI. `colcon
 | `centaurus_tests/mocks/fake_odometry.py` | alias | Re-exports `doubles/fake_odometry.py` |
 | `centaurus_tests/mocks/fake_trajectory_server.py` | alias | Re-exports `doubles/fake_trajectory_server.py` |
 | `centaurus_tests/scenarios/common.py` | scenario infra | `ScenarioConfig` + common command-line options |
-| `centaurus_tests/scenarios/client.py` | scenario infra (19 Nov) | `ScenarioClient`: names from the installed bringup YAML, operator heartbeat, action/service clients, status recorder, Gazebo ground truth (`truth()`: model, `base_link`, end-effector point), `move_arm_two_steps`, `return_to`; VR-2 geometry helpers |
+| `centaurus_tests/scenarios/client.py` | scenario infra (19 Nov) | `ScenarioClient`: names from the installed bringup YAML, operator heartbeat (sim only, 2 Dec), action/service clients, status recorder, Gazebo ground truth (`truth()`: model, `base_link`, end-effector point), `move_arm_two_steps`, `return_to`; VR-2 geometry helpers |
 | `centaurus_tests/scenarios/test_arm_poses.py` | L3/L4 scenario | Named poses repeatedly (incl. the transport flag); one 5 s request must be refused (FR-5, SR-3, SR-6) |
 | `centaurus_tests/scenarios/test_base_goals.py` | L3/L4 scenario | Base goals relative to the start, measured stop pose 10 cm / 5°, Gazebo stop error in the sim (FR-4) |
 | `centaurus_tests/scenarios/test_task.py` | L3/L4 scenario | Full coordinated task, 10 targets, ≥ 8 of 10 inside the 10 cm sphere and 5° (Gazebo pose in the sim, operator input on the robot) (FR-7, VR-2) |
@@ -73,9 +73,17 @@ ros2 run centaurus_tests record_profiles --target sim --profile S1 --output resu
 ros2 run centaurus_tests analyse_steps results/<date>/sysid/sim_S1.csv
 ```
 
-The scripts are the operator: they publish the operator heartbeat (`task_server` stops without it,
-SR-5), read every name from the installed `centaurus_bringup` configuration of the target, and bring the
-robot back to the start pose between trials (arm to transport, base to the start; not part of a trial).
+The scripts are the operator: they read every name from the installed `centaurus_bringup` configuration
+of the target and bring the robot back to the start pose between trials with one `ExecuteTask` goal in
+mode `base_only` through `task_server` (arm to transport, base to the start; not part of a trial; ADR-015,
+2 Dec). `task_server` keeps its stop chain during the return; in the sim the first transport move of a
+session still goes through the ADR-011 intermediate step. `test_arm_poses`, `test_base_goals` and
+`test_parallel` still send `MoveArm` / `MoveBase` directly: they test the motion layers themselves. In the sim they also publish the operator heartbeat (`task_server` stops
+without it, SR-5). **On the robot they do not** (`tests.publish_operator_heartbeat: false`, 2 Dec): the
+`operator_heartbeat` node on the laptop must be the only source, otherwise a script running on the robot
+hides a laptop drop. **On the robot they never reset after a STOP they did not cause** (SR-4): `return_to`
+stops the run with "reset required" and the operator decides; only the sim resets automatically.
+(`test_cancel` still resets right after its own cancel, because the reset is what it tests.)
 The first arm move of a sim session goes through an intermediate pose: the sim arm starts at J3 = 0 and the
 named poses use J3 = π (ADR-011, DECISIONS D-12). In the sim, VR-2 is measured against the Gazebo pose
 (`tests.ground_truth_topic`), never against odometry; on the robot the scripts ask for the external

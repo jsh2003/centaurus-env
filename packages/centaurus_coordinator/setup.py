@@ -44,6 +44,7 @@ setup(
         'console_scripts': [
             'task_server = centaurus_coordinator.task_server_node:main',
             'operator_heartbeat = centaurus_coordinator.operator_heartbeat_node:main',
+            'stations = centaurus_coordinator.stations_tool:main',
         ],
     },
 )
