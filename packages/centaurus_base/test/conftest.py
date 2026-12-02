@@ -103,6 +103,10 @@ def base_params():
                 'heartbeat_topic': f'{prefix}/heartbeat',
                 'arm_status_topic': f'{prefix}/arm/status',
                 'base_reset_service': f'{prefix}/base/reset',
+                'operator_heartbeat_topic': '',
+            },
+            'task': {
+                'operator_heartbeat_timeout_s': 0.5,
             },
             'base': {
                 'cmd_vel_topic': f'{prefix}/cmd_vel',

@@ -26,7 +26,8 @@ Deliberately NOT done here: no ROS (L1), no implementation (tests only).
 
 import math
 
-from centaurus_arm.core.transport_check import is_in_transport_posture, joint_deviation
+from centaurus_arm.core.transport_check import (arrival_problem, is_in_transport_posture,
+                                                joint_deviation)
 import pytest
 
 
@@ -95,3 +96,20 @@ def test_negative_tolerance_raises():
     """
     with pytest.raises(ValueError):
         is_in_transport_posture(TRANSPORT, TRANSPORT, -0.1)
+
+
+def test_arrival_within_tolerance_is_empty():
+    """Return '' when every joint is within the arrival tolerance (FR-5)."""
+    goal = [0.0, -0.35, 3.14, -2.51, 0.0, -0.87, 1.57]
+    current = [q + 0.02 for q in goal]
+    assert arrival_problem(current, goal, 0.035) == ''
+
+
+def test_arrival_names_the_worst_joint_and_wraps():
+    """Name the joint furthest from the goal; a full turn counts as arrived (FR-5, F1)."""
+    goal = [0.0, -0.35, 3.14, -2.51, 0.0, -0.87, 1.57]
+    current = list(goal)
+    current[2] -= 2 * math.pi        # continuous joint reported one turn away: arrived
+    current[1] += math.radians(12.4)  # soak 1 on 2 Dec: J2 stopped about 12 deg short
+    problem = arrival_problem(current, goal, 0.035)
+    assert 'joint 2' in problem and '12.4' in problem and 'FR-5' in problem

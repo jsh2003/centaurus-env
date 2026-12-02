@@ -81,7 +81,7 @@ from centaurus_arm.core.limits import (check_joint_count, check_move_duration,
 from centaurus_arm.core.link_check import joint_state_problem
 from centaurus_arm.core.named_poses import load_named_poses, select_pose
 from centaurus_arm.core.result import Ok, Refused, Result
-from centaurus_arm.core.transport_check import is_in_transport_posture
+from centaurus_arm.core.transport_check import arrival_problem, is_in_transport_posture
 from centaurus_arm.core.urdf_limits import joint_limits_from_urdf
 from centaurus_interfaces.action import MoveArm
 from centaurus_interfaces.msg import ArmStatus
@@ -107,6 +107,7 @@ PATH_STEP_RAD = 0.05       # one path sample per this change of the largest movi
 PATH_MAX_SAMPLES = 200     # upper bound of path samples
 VALIDITY_TIMEOUT_S = 1.0   # timeout of one check_state_validity call
 POSE_WAIT_S = 0.5          # wait for a joint state newer than the controller result
+ARRIVAL_POLL_S = 0.02      # poll period of the arrival check after the controller result (FR-5)
 FEEDBACK_PERIOD_S = 0.2    # MoveArm feedback period
 RESULT_MARGIN_S = 30.0     # the controller must report within duration + this, else cancel
 ARM_JOINTS = 7
@@ -135,6 +136,10 @@ class ArmConfig:
         Minimum movement duration [s] (8.0, SR-3).
     transport_tolerance_rad
         Per-joint tolerance of the transport check [rad].
+    arrival_tolerance_rad
+        Per-joint tolerance of the arrival check after the controller result [rad] (FR-5).
+    arrival_timeout_s
+        How long the measured joints may take to reach the goal after the controller result [s].
     status_rate_hz
         ArmStatus rate [Hz].
     named_poses_verified
@@ -184,6 +189,8 @@ class ArmConfig:
     joint_names: tuple[str, ...]
     min_move_duration_s: float
     transport_tolerance_rad: float
+    arrival_tolerance_rad: float
+    arrival_timeout_s: float
     status_rate_hz: float
     named_poses_verified: bool
     joint_state_timeout_s: float
@@ -356,6 +363,8 @@ class ArmInterfaceNode(Node):
             joint_names=tuple(f'{prefix}joint_{i}' for i in range(1, ARM_JOINTS + 1)),
             min_move_duration_s=float(get('arm.min_move_duration_s', 'number')),
             transport_tolerance_rad=float(get('arm.transport_tolerance_rad', 'number')),
+            arrival_tolerance_rad=float(get('arm.arrival_tolerance_rad', 'number')),
+            arrival_timeout_s=float(get('arm.arrival_timeout_s', 'number')),
             status_rate_hz=float(get('arm.status_rate_hz', 'number')),
             named_poses_verified=get('arm.named_poses_verified', 'flag'),
             joint_state_timeout_s=float(get('arm.joint_state_timeout_s', 'number')),
@@ -648,10 +657,52 @@ class ArmInterfaceNode(Node):
         path = self._check_path(start, target, mask)
         if not path.ok:
             return self._finish(goal_handle, False, path.reason)
+        self.get_logger().info(
+            'MoveArm: sending goal [deg] ' + ' '.join(f'{math.degrees(q):.1f}' for q in target)
+            + f' in {float(goal.duration_s):.1f} s'
+            + (f" (named pose '{goal.named_pose}')" if goal.named_pose else ''))
         sent = self._send_trajectory(tuple(target), float(goal.duration_s), goal_handle)
         if not sent.ok:
             return self._finish(goal_handle, False, sent.reason, path.value)
+        problem = self._wait_for_arrival(tuple(target))
+        if problem:
+            return self._finish(goal_handle, False, problem, path.value)
         return self._finish(goal_handle, True, '', path.value, self._achieved_pose(sent.value))
+
+    def _wait_for_arrival(self, target: tuple[float, ...]) -> str:
+        """
+        Wait until the MEASURED joints are within arm.arrival_tolerance_rad of the goal (FR-5).
+
+        Parameters
+        ----------
+        target
+            Commanded joint angles [rad].
+
+        Returns
+        -------
+        str
+            '' when arrived within arm.arrival_timeout_s; otherwise the reason. Joint states
+            older than arm.joint_state_timeout_s give a reason naming SR-5 (Kinova link lost),
+            so task_server stops with a manual reset.
+
+        """
+        c = self._config
+        deadline = time.monotonic() + c.arrival_timeout_s
+        problem = 'no arm joint states after the move'
+        while True:
+            now = time.monotonic()
+            with self._lock:
+                joints, rx_s = self._joints, self._joints_rx_s
+            stale = joint_state_problem(rx_s, now, c.joint_state_timeout_s)
+            if stale:
+                problem = f'arm joint states lost after the move: {stale} (SR-5)'
+            elif joints is not None:
+                problem = arrival_problem(joints, target, c.arrival_tolerance_rad)
+                if not problem:
+                    return ''
+            if now >= deadline:
+                return problem
+            time.sleep(ARRIVAL_POLL_S)
 
     def _check_path(self, start, target, mask) -> Result:
         """

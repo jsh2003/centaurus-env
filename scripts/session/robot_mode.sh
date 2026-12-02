@@ -431,6 +431,30 @@ wake_robot() {
   ros_status real
 }
 
+# ---------------------------------------------------------------- bounded action client
+bounded_goal() {
+  # bounded_goal SECONDS PATTERN COMMAND...: run an action client, show the lines matching
+  # PATTERN, and stop the client after SECONDS or on Ctrl+C. Lab 2 Dec (R7a): after a link loss
+  # 'ros2 action send_goal' waited forever and ignored Ctrl+C. Stopping the client never moves
+  # or stops the robot: task_server and base_interface keep their own state (run robot status).
+  local t="$1" pattern="$2"; shift 2
+  ( exec "$@" 2>&1 ) > >(grep --line-buffered -E "$pattern") &
+  local pid=$! waited=0 rc=0
+  trap "kill -KILL $pid 2>/dev/null; say 'client stopped (Ctrl+C); the robot keeps its own state: $SELF run robot status'" INT TERM
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 1; waited=$((waited + 1))
+    if [ "$waited" -ge "$t" ]; then
+      kill -KILL "$pid" 2>/dev/null
+      say "no result after $t s: client stopped; the robot keeps its own state: $SELF run robot status"
+      break
+    fi
+  done
+  wait "$pid" 2>/dev/null || rc=$?
+  trap - INT TERM
+  sleep 0.2  # let grep print the last lines
+  return "$rc"
+}
+
 # ---------------------------------------------------------------- run
 run_robot() {
   local cmd="${1:-}"; shift || true
@@ -448,8 +472,9 @@ run_robot() {
       guard arm "$1"
       [ "$1" = home ] && say "NOTE (1 Dec): the Kinova faulted twice near home in home <-> transport (10 s); watch the LED."
       confirm_motion "MoveArm $1 in 10 s on $(cfg centaurus.move_arm_action real)" || return 1
-      ros2 action send_goal "$(cfg centaurus.move_arm_action real)" centaurus_interfaces/action/MoveArm \
-        "{named_pose: $1, duration_s: 10.0}" 2>&1 | grep -E "success|reason|status|position"
+      bounded_goal "${ARM_GOAL_TIMEOUT_S:-60}" "success|reason|status|position" \
+        ros2 action send_goal "$(cfg centaurus.move_arm_action real)" centaurus_interfaces/action/MoveArm \
+        "{named_pose: $1, duration_s: 10.0}"
       arm_arrived "$1" ;;
     base)
       [ $# -eq 3 ] || die "usage: run robot base DX DY DYAW_DEG (relative to the current pose)"
@@ -471,15 +496,15 @@ print(f'{{frame_id: {b.header.frame_id}, x: {b.x + c*dx - s*dy:.4f}, y: {b.y + s
 EOF
 )" || die "no base pose: goal NOT sent"
       confirm_motion "MoveBase $1 m forward, $2 m left, $3 deg (goal $goal), max 0.1 m/s; robot on blocks?" || return 1
-      ros2 action send_goal --feedback "$(cfg centaurus.move_base_action real)" centaurus_interfaces/action/MoveBase "$goal" 2>&1 \
-        | grep -E "success|reason|final_|error_m|status" ;;
+      bounded_goal "${BASE_GOAL_TIMEOUT_S:-120}" "success|reason|final_|error_m|status" \
+        ros2 action send_goal --feedback "$(cfg centaurus.move_base_action real)" centaurus_interfaces/action/MoveBase "$goal" ;;
     task)
       [ $# -eq 3 ] || die "usage: run robot task X Y Z (task frame, tool axis down)"
       guard task
       confirm_motion "ExecuteTask to ($1, $2, $3) in the task frame: arm -> transport, base, arm -> target" || return 1
-      ros2 action send_goal --feedback "$(cfg centaurus.execute_task_action real)" centaurus_interfaces/action/ExecuteTask \
-        "{target: {header: {frame_id: $(cfg centaurus.task_frame_id real)}, pose: {position: {x: $1, y: $2, z: $3}, orientation: {x: 1.0, y: 0.0, z: 0.0, w: 0.0}}}}" 2>&1 \
-        | grep -E "state:|success|reason|position_error|orientation_error|status" ;;
+      bounded_goal "${TASK_GOAL_TIMEOUT_S:-180}" "state:|success|reason|position_error|orientation_error|status" \
+        ros2 action send_goal --feedback "$(cfg centaurus.execute_task_action real)" centaurus_interfaces/action/ExecuteTask \
+        "{target: {header: {frame_id: $(cfg centaurus.task_frame_id real)}, pose: {position: {x: $1, y: $2, z: $3}, orientation: {x: 1.0, y: 0.0, z: 0.0, w: 0.0}}}}" ;;
     rest)
       [ $# -eq 0 ] || die "usage: run robot rest"
       rest_robot ;;

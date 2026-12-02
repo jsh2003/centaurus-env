@@ -82,6 +82,8 @@ def arm_params():
                 'reach_m': 0.902,
                 'min_move_duration_s': 8.0,
                 'transport_tolerance_rad': 0.05,
+                'arrival_tolerance_rad': 0.035,
+                'arrival_timeout_s': 1.0,
                 'status_rate_hz': 10.0,
                 'ik_backend': 'numeric',
                 'named_poses_verified': poses_verified,

@@ -104,6 +104,7 @@ class FakeTrajectoryServer(Node):
         self._lock = threading.Lock()
         self.positions = [float(p) for p in start]
         self.goals: list[FollowJointTrajectory.Goal] = []
+        self.freeze = False  # True: report success but leave the joints where they are (F1)
         self.cancel_requests = 0
         group = ReentrantCallbackGroup()
         self._server = ActionServer(
@@ -166,7 +167,7 @@ class FakeTrajectoryServer(Node):
             result.error_string = 'scripted failure (fake_trajectory_server)'
             return result
         points = request.trajectory.points
-        if points:
+        if points and not self.freeze:
             with self._lock:
                 self.positions = [float(p) for p in points[-1].positions]
         goal_handle.succeed()
