@@ -1,0 +1,45 @@
+# stations.yaml — home, base area and named stations for the `stations` tool (centaurus_coordinator, ADR-015).
+# Every motion of the tool is ONE ExecuteTask goal to task_server: a 'base' station (and home) is mode base_only
+# (arm to transport, base to the pose), a 'reach' station a full task (transport, base, arm to the end-effector
+# target). The tool never sends MoveBase / MoveArm itself, never resets and never publishes the heartbeat.
+#
+# HOME FRAME: base_link pose stored by `stations ... home-set`, with the robot standing on the home floor marks:
+# x = heading at home, y left, z up from the floor. Every value below is in this frame. Not the task frame (that
+# one is fixed again at every ExecuteTask start, ADR-013).
+# The base drives a STRAIGHT LINE between two base poses (own controller, no planning, no avoidance, Spec V1.4
+# §6.3). A reach station's base pose depends on where the robot comes from (approach direction, splitter): the
+# tool predicts it with the task_server splitter and refuses it outside base_area.
+#
+# ONE FILE FOR THE DIGITAL TWIN AND THE ROBOT (VR-1, same settings). The values below are the Digital Twin
+# values (free area of the warehouse world in front of and left of the spawn point; reach targets 1 and 2 of
+# test_task, 10/10 in the DT on 19 Nov). Before the lab: measure the taped zone, set base_area, mark the
+# stations, run every station and route in the DT with this file, then set verified: true.
+/**:
+  ros__parameters:
+    stations:
+      verified: false                    # true ONLY after every station and route ran in the Digital Twin with this file AND the stations are marked inside the taped zone (VR-1); the tool refuses target real while false; TODO lab
+      unmoved_tolerance_m: 0.05          # the base may not move more than this between two commands (pushed, driven by hand, odometry reset -> re-home) [m]; proposal
+      unmoved_tolerance_deg: 3.0         # same for the heading [deg]; proposal
+      base_area:                         # rectangle where base_link goals may lie, home frame [m]. Lab: taped zone minus the arm margin of the extended guidelines v1.0 (about 1.65 m from every base_link position to the tape). DT values; TODO lab
+        x_min_m: -0.30
+        x_max_m: 1.00
+        y_min_m: -0.30                   # DT: a standing person at (1.0, -1.0) and a shelf at (0.4, -2.0) from the spawn point
+        y_max_m: 0.80
+      names: [table_a, table_b, side]    # stations below; 'home' is reserved (base pose (0, 0, 0))
+      table_a:
+        kind: reach                      # end-effector target: transport, base, arm reach (full task)
+        x_m: 1.20                        # flange centre [m], home frame (test_task target 1)
+        y_m: 0.00
+        z_m: 0.60                        # above the floor [m]
+        tool_axis: [0.0, 0.0, -1.0]      # tool axis down, unit vector, home frame
+      table_b:
+        kind: reach
+        x_m: 1.20                        # test_task target 2
+        y_m: 0.30
+        z_m: 0.50
+        tool_axis: [0.0, 0.0, -1.0]
+      side:
+        kind: base                       # base_link pose only, arm stays in transport (base_only)
+        x_m: 0.50
+        y_m: 0.50
+        yaw_deg: 90.0

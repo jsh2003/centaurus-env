@@ -75,7 +75,8 @@ from centaurus_coordinator.core.result import Ok, Refused, Result
 from centaurus_coordinator.core.safety_supervisor import SafetySupervisor
 from centaurus_coordinator.core.state_machine import State
 from centaurus_coordinator.core.target_splitter import (base_only_target, MODE_BASE_ONLY,
-                                                        MODE_FULL, SplitterConfig, TaskTarget)
+                                                        MODE_FULL, splitter_config_from,
+                                                        TaskTarget)
 from centaurus_coordinator.core.task_frame import Pose2D
 from centaurus_coordinator.core.task_runner import RunnerConfig, TaskRunner
 from centaurus_interfaces.action import ExecuteTask, MoveArm, MoveBase
@@ -705,15 +706,7 @@ class TaskServerNode(Node):
         self._base_client = base_client or RosBaseClient(
             self, p['centaurus.move_base_action'], p['centaurus.base_status_topic'],
             p['centaurus.base_reset_service'])
-        splitter = SplitterConfig(
-            standoff_m=float(p['splitter.standoff_m']),
-            arm_base_x_m=float(p['splitter.arm_base_x_m']),
-            arm_base_y_m=float(p['splitter.arm_base_y_m']),
-            arm_base_height_m=float(p['splitter.ridgeback_top_height_m'])
-            + float(p['splitter.t_mount_m']),
-            reach_m=float(p['splitter.reach_m']),
-            z_min_m=float(p['splitter.z_min_m']),
-            z_max_m=float(p['splitter.z_max_m']))
+        splitter = splitter_config_from(p)
         config = RunnerConfig(
             arm_transport_duration_s=float(p['task.arm_transport_duration_s']),
             arm_reach_duration_s=float(p['task.arm_reach_duration_s']),
