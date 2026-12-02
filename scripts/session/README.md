@@ -118,6 +118,35 @@ does not replace them.
   on the base input, prints the shutdown steps and offers `sudo systemctl stop clearpath-robot`
   (before the Kinova goes off).
 - **status robot**: network, our processes on both sides, task / arm / base status, arm pose.
+- **restart robot**: restarts only our three nodes on the robot (after R7c / R7d kill one of them) and
+  calls the operator reset. No e-stop check: that stays in `start robot` and in `run robot
+  estop-check` at the end of the session (agreed 2 Dec, SR-1).
+- **run robot estop-check**: the e-stop check of `start robot` on its own (end of a session).
+- `run robot arm|base|task` stop their action client on Ctrl+C or after a timeout (60 / 120 /
+  180 s; `ARM_GOAL_TIMEOUT_S`, `BASE_GOAL_TIMEOUT_S`, `TASK_GOAL_TIMEOUT_S`). Stopping the client
+  never moves or stops the robot: `run robot status` shows its state (lab 2 Dec, R7a).
+
+## Verification run (`verify robot` / `verify sim`, 2 Dec 2026)
+
+`centaurus.sh verify robot` runs `verify_requirements.py`: every open software requirement in one
+run, with evidence per stage in `~/centaurus-session-logs/verify_<target>_<date>/` (`summary.json`
+after every stage, `summary.md` at the end). `python3 scripts/session/verify_requirements.py
+--list` prints the stages; `--resume DIR --from STAGE` continues a stopped run; `--only` runs a
+subset; `--trials N` (default 10, VR-2).
+
+- Every stage that moves shows what moves and needs a typed `yes`. A failed stage stops and asks:
+  retry, continue (recorded) or abort; the fix is agreed with the requirements lead, then the
+  stage runs again.
+- Before it: `setup robot` (deploy of the commit, FR-2) and `start robot` (e-stop check).
+- R7a cuts the laptop link with iptables on the laptop (laptop sudo, typed once). R7b stops
+  `clearpath-manipulators` through a temporary `/etc/sudoers.d/centaurus-r7b` that allows only
+  `systemctl stop|start clearpath-manipulators` (robot password typed once); stage `cleanup`
+  removes it and checks that it is gone.
+- `verify_bag.py` evaluates the bags on the robot: loss time (last message before the cut), first
+  zero command, first odometry sample still for 1 s, task states, peak speeds. Checked against the
+  lab bags of 2 Dec (R7a 0.96 / 1.065 s, R7b 1.158 / 0.957 s, R7c 0.889 s).
+- `verify sim` runs the same stages in the Digital Twin (R7a pauses the operator heartbeat node,
+  R7b pauses `arm_interface`); robot-only stages are left out. Run it first (VR-1).
 
 Environment: `CENTAURUS_ROBOT` (default `robot@192.168.4.2`), `CENTAURUS_LAB_WS` (default
 `~/centaurus_lab_ws`).

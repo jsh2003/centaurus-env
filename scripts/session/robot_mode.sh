@@ -298,20 +298,7 @@ start_robot() {
     other) say "NOTE: arm pose not transport / home: named poses will be refused (runbook 5.4)." ;;
   esac
   step "our software on the robot (tmux session $ROBOT_SESSION)"
-  if robot_software_running; then
-    say "already running: kept"
-  else
-    local log; log="~/centaurus_launch_$(date +%Y%m%d_%H%M).log"
-    rsh "tmux new-session -d -s $ROBOT_SESSION \"bash -c 'source /opt/ros/jazzy/setup.bash && source ~/kortex_ws/install/setup.bash && source $ROBOT_WS/install/setup.bash && export ROS_DOMAIN_ID=0 RMW_IMPLEMENTATION=rmw_fastrtps_cpp && ros2 launch centaurus_bringup centaurus.launch.py target:=real mount:=attached rviz:=false 2>&1 | tee $log; exec bash'\"" \
-      || die "could not start tmux on the robot (session $ROBOT_SESSION already there? run robot status)"
-    local t=0
-    until rsh "grep -q 'arm_interface ready' $log && grep -q 'base_interface ready' $log" 2>/dev/null; do
-      rsh "grep -qE 'process has died|refuses to start' $log" 2>/dev/null && { rsh "grep -E 'process has died|refuses to start' $log | head -5"; die "a node died on the robot; log $log there"; }
-      [ $t -ge 90 ] && die "not ready after 90 s; log $log on the robot"
-      sleep 3; t=$((t + 3)); printf '.'
-    done
-    say " ready (log $log on the robot)"
-  fi
+  launch_software
   step "operator heartbeat on the laptop (tmux session $LAPTOP_SESSION)"
   if tmux has-session -t "$LAPTOP_SESSION" 2>/dev/null; then say "already running"; else
     tmux new-session -d -s "$LAPTOP_SESSION" -n heartbeat "$SELF _robot_heartbeat; exec bash"; sleep 3; say "started"
@@ -322,6 +309,43 @@ start_robot() {
   robot_env; ros_status real
   say ""
   say "Next: $SELF run robot status   |   $SELF run robot arm transport   |   $SELF stop robot"
+}
+
+launch_software() {
+  # start our three nodes in the robot tmux session (kept if already running) and wait until ready
+  if robot_software_running; then
+    say "already running: kept"
+  else
+    local log; log="~/centaurus_launch_$(date +%Y%m%d_%H%M%S).log"
+    rsh "tmux new-session -d -s $ROBOT_SESSION \"bash -c 'source /opt/ros/jazzy/setup.bash && source ~/kortex_ws/install/setup.bash && source $ROBOT_WS/install/setup.bash && export ROS_DOMAIN_ID=0 RMW_IMPLEMENTATION=rmw_fastrtps_cpp && ros2 launch centaurus_bringup centaurus.launch.py target:=real mount:=attached rviz:=false 2>&1 | tee $log; exec bash'\"" \
+      || die "could not start tmux on the robot (session $ROBOT_SESSION already there? run robot status)"
+    local t=0
+    until rsh "grep -q 'arm_interface ready' $log && grep -q 'base_interface ready' $log" 2>/dev/null; do
+      rsh "grep -qE 'process has died|refuses to start' $log" 2>/dev/null && { rsh "grep -E 'process has died|refuses to start' $log | head -5"; die "a node died on the robot; log $log there"; }
+      [ $t -ge 90 ] && die "not ready after 90 s; log $log on the robot"
+      sleep 3; t=$((t + 3)); printf '.'
+    done
+    say " ready (log $log on the robot)"
+  fi
+}
+
+restart_robot() {
+  # restart only our three nodes (after R7c / R7d kill one of them), then the operator reset.
+  # Agreed 2 Dec (Hof): no e-stop check here; the full check stays in 'start robot' at the start
+  # of the session and 'run robot estop-check' at its end (SR-1).
+  check_network; check_ssh
+  step "stop our software on the robot (clearpath-robot keeps running)"
+  rsh "tmux send-keys -t $ROBOT_SESSION C-c 2>/dev/null; for i in \$(seq 1 15); do pgrep -f 'centaurus_(arm|base|coordinator)/lib/' >/dev/null || break; sleep 1; done; pkill -9 -f 'centaurus_(arm|base|coordinator)/lib/' 2>/dev/null; tmux kill-session -t $ROBOT_SESSION 2>/dev/null; true"
+  step "start our software again"
+  launch_software
+  robot_env
+  step "operator reset (clears STOP and the latched base watchdog)"
+  local t=0 out=''
+  until out="$(timeout 15 ros2 service call "$(cfg centaurus.reset_service real)" std_srvs/srv/Trigger 2>&1 | grep -oE "success=[A-Za-z]+|message='[^']*'" | tr '\n' ' ')"; [ "${out#success=True}" != "$out" ]; do
+    [ $t -ge 30 ] && { say "reset not accepted: $out"; return 1; }
+    sleep 3; t=$((t + 3))
+  done
+  say "$out"
 }
 
 _robot_heartbeat() {
@@ -458,13 +482,15 @@ bounded_goal() {
 # ---------------------------------------------------------------- run
 run_robot() {
   local cmd="${1:-}"; shift || true
-  [ -n "$cmd" ] || die "run robot needs a command: status | reset | arm | base | task | rest | wake | park | test | driver-restart"
+  [ -n "$cmd" ] || die "run robot needs a command: status | reset | arm | base | task | rest | wake | park | test | driver-restart | estop-check"
   case "$cmd" in
     status) status_robot; return ;;
     driver-restart) kinova_recover; preflight; return ;;
   esac
   robot_env
   case "$cmd" in
+    estop-check)
+      check_network; check_ssh; estop_check ;;
     reset)
       ros2 service call "$(cfg centaurus.reset_service real)" std_srvs/srv/Trigger 2>&1 | grep -oE "success=[A-Za-z]+|message='[^']*'" ;;
     arm)
