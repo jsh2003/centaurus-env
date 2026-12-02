@@ -61,9 +61,22 @@ does not replace them.
   marker file `.centaurus_commit`) with this checkout and offers to **deploy** it: only after `y`,
   only from a clean checkout, only with our software stopped; the old workspaces are kept as
   `*_backup_<date>`. Robot and laptop must run the same commit (FR-2, VR-1).
-- **start robot**: preflight on the robot: 100 pings to the Kinova must show **0 % loss** and both arm
-  controllers must be `active`. If not, it offers to stop and start `clearpath-manipulators` (you type
-  the robot's sudo password; the stuck-session fix of 25 Nov). Then it names the arm pose
+  It also checks the **Kinova start-up wait** on the robot and offers to install it after `y` (sudo):
+  the systemd drop-in `config/r100-0135_manipulators-wait-for-kinova.conf` makes `clearpath-manipulators`
+  wait until the Kortex API port (TCP 10000) of the arm answers, plus 30 s, before the driver starts.
+  Reason (2 Dec): after a reboot the driver met a Kinova that was still booting; the arm link then lost
+  10–17 % of pings even with the driver stopped. Not yet verified over a reboot.
+- **start robot**: first **waits for the robot bringup**: `clearpath-robot` must run (offers to start it,
+  sudo) and both arm controllers must be `active` (at most 240 s, dots while waiting). Then the preflight:
+  100 pings to the Kinova must show **0 % loss**. If the link is not ready it runs the **arm link
+  recovery**, which tells the two known faults apart:
+  1. stop `clearpath-manipulators` and ping without the driver. 0 % → the stuck session was in the driver
+     (F8, 25 Nov / 1 Dec): start it again and wait for the controllers.
+  2. still loss without any driver → the Kinova itself holds the session (23 / 30 Nov, 2 Dec): after you
+     confirm the arm is supported (rest on the pad) and the e-stop is pressed, it stops `clearpath-robot`,
+     asks you to switch the Kinova off and on, pings until 0 %, starts `clearpath-robot` and waits for
+     the controllers. Loss after the power cycle → cable at the arm base / Netgear port (F9).
+  `run robot driver-restart` runs the same recovery. Then it names the arm pose
   (transport / home / park / out_of_limits / other), starts our software in tmux session `centaurus`
   on the robot (or keeps it if it runs), starts the operator heartbeat in tmux session
   `centaurus-robot` on the laptop, runs the **mandatory e-stop check** with the safety person (press:
