@@ -175,6 +175,14 @@ scripts/session/centaurus.sh run robot task 1.2 0 0.6
 Run it **on the robot**: `test_soak` compares the PIDs of our nodes with `pgrep`, so it only sees them on the
 computer they run on. Keep the operator heartbeat running on the laptop.
 
+> **Changed 2 Dec (PR "scenario scripts never reset by themselves on the robot", SR-4, SR-5):** with
+> `--target real` the scenario no longer publishes `/centaurus/operator_heartbeat` (`tests.publish_operator_heartbeat:
+> false` in `real.yaml`). Before this, the script on the robot fed `task_server` itself, so a laptop drop was never
+> detected during the soak and the NFR-3 heartbeat check below could not see laptop gaps. Now the laptop
+> `operator_heartbeat` node is the only source: without it every task is refused. The scenario also no longer
+> resets after a STOP it did not cause: a STOP ends the soak with "reset required" in the CSV. Record it as a
+> finding (NFR-2/NFR-3), check the robot, reset and start a new run; do not change the timeout during the session.
+
 ```bash
 ssh -t robot@192.168.4.2 tmux new -A -s soak
 ```
