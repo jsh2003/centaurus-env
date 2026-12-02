@@ -61,23 +61,48 @@ does not replace them.
   marker file `.centaurus_commit`) with this checkout and offers to **deploy** it: only after `y`,
   only from a clean checkout, only with our software stopped; the old workspaces are kept as
   `*_backup_<date>`. Robot and laptop must run the same commit (FR-2, VR-1).
-- **start robot**: preflight on the robot: 100 pings to the Kinova must show **0 % loss** and both arm
-  controllers must be `active`. If not, it offers to stop and start `clearpath-manipulators` (you type
-  the robot's sudo password; the stuck-session fix of 25 Nov). Then it names the arm pose
+  It also checks the **Kinova start-up wait** on the robot and offers to install it after `y` (sudo):
+  the systemd drop-in `config/r100-0135_manipulators-wait-for-kinova.conf` makes `clearpath-manipulators`
+  wait until the Kortex API port (TCP 10000) of the arm answers, plus 30 s, before the driver starts.
+  Reason (2 Dec): after a reboot the driver met a Kinova that was still booting; the arm link then lost
+  10–17 % of pings even with the driver stopped. Not yet verified over a reboot.
+- **start robot**: first **waits for the robot bringup**: `clearpath-robot` must run (offers to start it,
+  sudo) and both arm controllers must be `active` (at most 240 s, dots while waiting). Then the preflight:
+  100 pings to the Kinova must show **0 % loss**. If the link is not ready it runs the **arm link
+  recovery**, which tells the two known faults apart:
+  1. stop `clearpath-manipulators` and ping without the driver. 0 % → the stuck session was in the driver
+     (F8, 25 Nov / 1 Dec): start it again and wait for the controllers.
+  2. still loss without any driver → the Kinova itself holds the session (23 / 30 Nov, 2 Dec): after you
+     confirm the arm is supported (rest on the pad) and the e-stop is pressed, it stops `clearpath-robot`,
+     asks you to switch the Kinova off and on, pings until 0 %, starts `clearpath-robot` and waits for
+     the controllers. Loss after the power cycle → cable at the arm base / Netgear port (F9).
+  `run robot driver-restart` runs the same recovery. Then it names the arm pose
   (transport / home / park / out_of_limits / other), starts our software in tmux session `centaurus`
   on the robot (or keeps it if it runs), starts the operator heartbeat in tmux session
   `centaurus-robot` on the laptop, runs the **mandatory e-stop check** with the safety person (press:
   `estop: true` must reach our software; release + reset button: `false`), and resets.
 - **run robot** commands: `status`, `reset`, `arm transport|home`, `base DX DY DYAW_DEG`,
-  `task X Y Z`, `park SEQUENCE STEP`, `test NAME [TRIALS]`, `driver-restart`.
+  `task X Y Z`, `rest`, `wake`, `park SEQUENCE STEP`, `test NAME [TRIALS]`, `driver-restart`.
   - Every motion is printed and needs a typed **`yes`** (operator reads aloud, checker confirms).
+  - **Arrival check after `arm` (F1):** the script reads the joints 1 s after the result and needs
+    every joint within 2° of the named pose (`arm_pose.py arrived`). On 26 Nov and 1 Dec the controller
+    reported success while the Kinova was in fault (red LED) or ignored the goal; the script then says
+    STOP whatever the action result was.
+  - **`rest`** (transport → pre-park, the rest pose before power-off) and **`wake`** (pre-park, or the pose
+    the arm settled into on the pad → transport) run the park steps of `scripts/lab/park_steps.py`
+    (option A, PR #64), validated on R100-0135 on 1 Dec 2026 (6 of 6 steps arrived, 0.0° error).
+    One `yes` covers the two 90° turns of the folded arm (J1 0 → 90 → 179 or back; one 180° goal is
+    refused by ADR-011) and one the lift or fold near the plate. `park_steps.py` still checks the start
+    pose and the arrival of every step; the first failed step stops the rest. `rest` only from transport;
+    afterwards a pad under the wrist **without pushing the arm** (the wrist housing is 1–2 cm above the
+    plate at pre-park), then `stop robot` and power off.
   - `scripts/session/arm_pose.py` (tested) refuses before anything is sent:
 
     | Arm pose | `arm NAME` | `task` | `base`, `test` | `park` |
     |---|---|---|---|---|
     | transport | yes | yes | yes | (`park_steps.py` checks the step start) |
     | home | yes | yes (the task moves the arm to transport first) | no: transport first (SR-6) | (same) |
-    | park (either form) | **no**: a direct move drives the flange into the plate | no | no | yes |
+    | park (either form, and pre-park) | **no**: a direct move drives the flange into the plate | no | no | yes (`wake` from pre-park) |
     | J2 / J4 / J6 beyond 120 / 145 / 120° | **no**: STOP, the arm owner moves it back | no | no | (same) |
     | anything else (`other`) | only if the direct path to NAME is safe | only if the direct path to transport is safe | no | (same) |
 
@@ -111,5 +136,14 @@ out-of-limit poses refuse `arm`, `base` and `task`; home refuses `base` / `task`
 home reach the confirmation, and anything but `yes` sends nothing; no base pose → no goal. `arm_pose.py`:
 tests in `scripts/session/tests` (`python3 -m pytest scripts/session/tests`; the path-check tests skip without the sourced workspace). **Not yet run on the robot**: preflight, deploy,
 start, e-stop check and stop need the next lab session.
+
+### `rest`, `wake` and the arrival check (2 Dec 2026, laptop, no robot)
+
+`arm_pose.py arrived`: tests in `scripts/session/tests` (the 1 Dec robot poses: interrupted move,
+ignored goal, pre-park). `rest` / `wake` with stubbed ROS calls and a fake `park_steps.py`: all steps
+in order with one `yes` per stage; `rest` refused from home; a failed step or a "no" stops the rest;
+the arrival check says STOP for the 1 Dec interrupted pose and when no joint states arrive. The park
+steps themselves ran on the robot on 1 Dec through `park_steps.py` and the lab helpers; `rest` / `wake`
+through this script have **not yet run on the robot**.
 
 Nothing here may run from CI (CLAUDE.md §2).
