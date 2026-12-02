@@ -53,8 +53,9 @@ Stages (requirement in brackets; * = moves the robot):
   * nfr2_soak         test_soak 30 min on the robot, with ping logs of both links (NFR-2, NFR-3)
     sr3_webapp        Kortex Web App speed limits checked by the operator and recorded (SR-3)
     estop_end         e-stop check at the end of the session (SR-1, SR-4)
-    cleanup           robot sudo rule removed and checked, laptop iptables clean, data copied,
-                      summary.md written per requirement
+    cleanup           robot sudo rule removed and checked, laptop iptables clean, our launch logs
+                      and the journals of clearpath-robot / clearpath-manipulators since the start
+                      of the run collected, all robot data copied, summary.md per requirement
 
     In the Digital Twin (--target sim) R7a pauses the operator heartbeat node and R7b pauses
     arm_interface (ArmStatus goes silent like on a lost Kinova link); access, sr5_r7c/d,
@@ -420,7 +421,8 @@ class Verifier:
         self.summary_path = self.dir / 'summary.json'
         self.summary = (json.loads(self.summary_path.read_text())
                         if self.summary_path.exists() else
-                        {'target': args.target, 'started': stamp, 'stages': {}})
+                        {'target': args.target, 'started': stamp,
+                         'started_unix': round(time.time()), 'stages': {}})
         remote = f'~/verify_{self.dir.name}' if self.target.real else str(self.dir / 'target')
         self.target.data_dir = remote
         if not self.target.real:
@@ -1119,6 +1121,16 @@ class Verifier:
             details['robot_sudo_rule'] = gone
             left = run(f'sudo -n iptables -S | grep -c {ROBOT_HOST}', quiet=True)[1]
             details['laptop_iptables_rules_left'] = left
+            since = int(self.summary.get('started_unix', time.time() - 6 * 3600)) - 600
+            d = t.data_dir
+            t.sh(f'mkdir -p {d}/launch {d}/journal && '
+                 f"find ~ -maxdepth 1 -name 'centaurus_launch_*.log' -newermt @{since} "
+                 f'-exec cp -p {{}} {d}/launch/ \\; ; '
+                 f'for u in clearpath-robot clearpath-manipulators; do journalctl -u $u '
+                 f'--since @{since} --no-pager -o short-iso-precise > {d}/journal/$u.log 2>&1; '
+                 f'done; true', timeout=300, quiet=True)
+            details['robot_logs'] = t.sh(f'ls {d}/launch {d}/journal | tr "\\n" " "',
+                                         quiet=True)[1]
             run(f'rsync -a {ROBOT}:{t.data_dir}/ {self.dir}/robot/', timeout=1800)
             details['robot_data'] = str(self.dir / 'robot')
             ok = gone == 'removed' and left.strip() in ('0', '')
