@@ -213,5 +213,5 @@ def test_scenarios_publish_the_operator_heartbeat_only_in_sim():
 
     Requirement: SR-5, NFR-3.
     """
-    assert load('sim.yaml')['tests.publish_operator_heartbeat'] is True
-    assert load('real.yaml')['tests.publish_operator_heartbeat'] is False
+    assert value(load('sim.yaml')['tests.publish_operator_heartbeat']) is True
+    assert value(load('real.yaml')['tests.publish_operator_heartbeat']) is False
