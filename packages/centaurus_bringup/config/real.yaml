@@ -30,6 +30,7 @@
       arm_base_y_m: 0.0                                        # arm axis on the centre line (y = 0); given 24 Nov 2026 together with x
       ridgeback_top_height_m: 0.294                            # Ridgeback top surface above the floor [m]; measured 24 Nov 2026 with tape, wheels on the floor, 25 mm plate on top (Clearpath URDF ~0.296); Assem39 still to confirm
     tests:
+      publish_operator_heartbeat: false                        # never on the robot: the operator_heartbeat node on the laptop is the only source, so a laptop drop stops task_server (SR-5, ADR-015, 2 Dec)
       ground_truth_topic: ''                                   # no ground truth on the robot: VR-2 is measured externally (floor marks)
       ground_truth_model: ''                                   # no Gazebo model on the robot
       raw_odom_topic: /r100_0135/platform/odom                 # raw wheel odometry for the sysid comparison; verified 9 Nov (docs/Ridgeback_R100-0135_ROS2_Interface.md)

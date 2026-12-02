@@ -20,9 +20,14 @@ Owner role: verification (Rico) with the module owners.
 What it does:
     * Reads every interface name from the installed bringup configuration (common.yaml, then
       <target>.yaml, then named_poses.yaml): no name is written in a scenario script.
-    * Acts as the operator: publishes the operator heartbeat (SR-5, ADR-008), sends ExecuteTask /
-      MoveArm / MoveBase goals, cancels them, calls the reset service, and records TaskStatus,
-      ArmStatus and BaseStatus with their monotonic receive times.
+    * Acts as the operator: sends ExecuteTask / MoveArm / MoveBase goals, cancels them, calls the
+      reset service, and records TaskStatus, ArmStatus and BaseStatus with their monotonic receive
+      times. Publishes the operator heartbeat (SR-5, ADR-008) only where
+      tests.publish_operator_heartbeat is true (sim). On the robot the operator_heartbeat node on
+      the laptop must stay the ONLY source: a script running on the robot would otherwise keep
+      task_server fed when the laptop drops (2 Dec 2026, ADR-015).
+    * Never leaves STOP by itself on the robot: return_to() refuses while a reset is required
+      (SR-4); only the sim resets automatically between trials.
     * In the sim, reads the Gazebo ground truth (tests.ground_truth_topic, bridged by
       centaurus_sim.launch.py): the world pose of the robot model, of base_link and of the
       end-effector point (arm_0_bracelet_link + the fixed bracelet -> end-effector transform of
@@ -246,9 +251,15 @@ class ScenarioClient(Node):
         prefix = c['arm.joint_prefix']
         self.joint_names = tuple(f'{prefix}joint_{i}' for i in range(1, 8))
         self.create_subscription(JointState, c['arm.joint_states_topic'], self._on_joints, 10)
-        self._hb = self.create_publisher(Heartbeat, c['centaurus.operator_heartbeat_topic'],
-                                         HEARTBEAT_QOS)
-        self.create_timer(1.0 / float(c['task.heartbeat_rate_hz']), self._beat)
+        self.publishes_operator_heartbeat = bool(c['tests.publish_operator_heartbeat'])
+        if self.publishes_operator_heartbeat:
+            self._hb = self.create_publisher(Heartbeat, c['centaurus.operator_heartbeat_topic'],
+                                             HEARTBEAT_QOS)
+            self.create_timer(1.0 / float(c['task.heartbeat_rate_hz']), self._beat)
+        else:
+            self.get_logger().warn(
+                'operator heartbeat NOT published by this script (tests.publish_operator_heartbeat'
+                ' false, SR-5): keep operator_heartbeat running on the operator laptop')
         self._truth: dict[str, np.ndarray] = {}
         self._truth_rx = 0.0
         self._bracelet_to_tip: np.ndarray | None = None
@@ -588,6 +599,11 @@ class ScenarioClient(Node):
         """
         latest = self.latest(self.task_status)
         if latest is not None and latest[1].reset_required:
+            if not self.auto_reset_allowed():
+                return (f'reset required after STOP ({latest[1].message!r}): this script does '
+                        'not reset the robot by itself (SR-4); the operator checks the robot, '
+                        'calls /centaurus/reset and starts the run again')
+            self.get_logger().info(f'sim: automatic reset after STOP ({latest[1].message!r})')
             self.reset()
         accepted, result = self.move_arm_two_steps('transport', 8.0, timeout_s)
         if not (accepted and result is not None and result.success):
@@ -597,6 +613,23 @@ class ScenarioClient(Node):
         if not (accepted and result is not None and result.success):
             return f"base to start: {result.reason if result else 'rejected'}"
         return ''
+
+    def auto_reset_allowed(self) -> bool:
+        """
+        Return True only in the Digital Twin: scripts may leave STOP by themselves there.
+
+        On the robot SR-4 asks that nothing moves after a stop until an operator restarts. A
+        script started by the operator may still call reset() right after a cancel it made
+        itself (test_cancel checks the reset), but never to continue after a stop it did not
+        cause.
+
+        Returns
+        -------
+        bool
+            True for target 'sim'.
+
+        """
+        return self.target == 'sim'
 
     def reset(self, timeout_s: float = 10.0) -> bool:
         """

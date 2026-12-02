@@ -202,3 +202,16 @@ def test_robot_yaml_draft_matches_real_yaml():
     assert arm['parent'] == 'default_mount'
     assert arm['xyz'] == pytest.approx([real['splitter.arm_base_x_m'],
                                         real['splitter.arm_base_y_m'], 0.0])
+
+
+def test_scenarios_publish_the_operator_heartbeat_only_in_sim():
+    """
+    Let scenario scripts publish the operator heartbeat only in the Digital Twin.
+
+    On the robot the laptop's operator_heartbeat node must be the only source, or a script on the
+    robot keeps task_server fed when the laptop drops (2 Dec 2026).
+
+    Requirement: SR-5, NFR-3.
+    """
+    assert load('sim.yaml')['tests.publish_operator_heartbeat'] is True
+    assert load('real.yaml')['tests.publish_operator_heartbeat'] is False
