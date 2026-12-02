@@ -146,13 +146,23 @@ def say(text=''):
     print(text, flush=True)
 
 
+ASSUME_YES = False  # --assume-yes (Digital Twin only): no operator at the terminal
+
+
 def ask(prompt, choices=None):
-    """Ask on the terminal; with choices, repeat until the answer is one of them."""
+    """Ask on the terminal; with choices, repeat until the answer is one of them.
+
+    Without a terminal (end of input) the safe choice is taken: 'a' (abort) or the last one.
+    """
     while True:
         try:
             answer = input(prompt).strip()
         except EOFError:
-            answer = ''
+            if choices is None:
+                return ''
+            answer = 'a' if 'a' in choices else choices[-1]
+            say(f'{prompt}{answer}  (no input: safe choice)')
+            return answer
         if choices is None or answer in choices:
             return answer
         say(f'  please answer one of: {", ".join(choices)}')
@@ -162,6 +172,9 @@ def confirm_motion(text):
     """Return True only on a typed 'yes' after showing what will move (CLAUDE.md §2)."""
     say('')
     say(f'MOTION: {text}')
+    if ASSUME_YES:
+        say('  --assume-yes (Digital Twin): started without a typed yes')
+        return True
     say('  Robot on blocks, zone clear, safety person at the Ridgeback e-stop, checker reads it')
     say('  aloud.')
     return ask('  Type yes to start, anything else skips: ') == 'yes'
@@ -498,6 +511,9 @@ class Verifier:
                     self.record(stage, status, details)
                     say(f'-> {stage}: {status.upper()}  {details.get("verdict", "")}')
                     if status in ('pass', 'skip', 'info'):
+                        break
+                    if ASSUME_YES:
+                        say('   --assume-yes: failure recorded, continuing with the next stage')
                         break
                     answer = ask('   [r]etry, [c]ontinue with the failure recorded, [a]bort: ',
                                  ('r', 'c', 'a'))
@@ -872,8 +888,8 @@ class Verifier:
                 if problem:
                     notes.append(f'{name}: not started: {problem}')
                     say(f'  {name}: not ready: {problem}')
-                    answer = ask('  fix it, then [r]etry this trial or [s]top the series: ',
-                                 ('r', 's'))
+                    answer = 's' if ASSUME_YES else ask(
+                        '  fix it, then [r]etry this trial or [s]top the series: ', ('r', 's'))
                     if answer == 's':
                         break
                     problem = self.ready_for_motion()
@@ -1181,6 +1197,9 @@ def parse_args(argv):
     p.add_argument('--from', dest='start', choices=STAGES, help='start at this stage')
     p.add_argument('--only', help='comma-separated stages to run')
     p.add_argument('--list', action='store_true', help='print the stages and exit')
+    p.add_argument('--assume-yes', action='store_true',
+                   help='Digital Twin only: start moving stages without a typed yes and record '
+                        'failures without asking (refused with --target real)')
     return p.parse_args(argv)
 
 
@@ -1192,6 +1211,13 @@ def main(argv=None):
             only = ' (robot only)' if stage in ROBOT_ONLY else ''
             say(f'{stage:17s} {", ".join(REQUIREMENTS[stage]) or "set-up"}{only}')
         return 0
+    if args.assume_yes:
+        if args.target != 'sim':
+            say('--assume-yes is refused on the robot: every motion needs a typed yes '
+                '(CLAUDE.md §2)')
+            return 2
+        global ASSUME_YES
+        ASSUME_YES = True
     return Verifier(args).main()
 
 
