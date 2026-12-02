@@ -106,7 +106,8 @@ Priority if time is short: all Musts first; FR-6 (MoveIt collision planning) is 
   `packages/` into `~/clearpath_ws/src`. SSH key needs `ssh-add ~/.ssh/github` (passphrase) before push.
 - Session script (1 Dec): `scripts/session/centaurus.sh setup|start|run|stop sim` wraps the sim launch below on its
   own domain (default 11, local discovery only); mode `robot` (laptop VM → R100-0135, guards in `arm_pose.py`, every
-  motion needs a typed `yes`) is built but not yet run on the robot; `twin` is refused until its open points are closed.
+  motion needs a typed `yes`) is built but not yet run on the robot (2 Dec: `run robot rest|wake` and a joint check
+  after every arm move, #68); `twin` is refused until its open points are closed.
 - Sim launch (19 Nov): `ros2 launch centaurus_bringup centaurus_sim.launch.py` — Gazebo warehouse world
   **headless by default** (server only, `headless:=false` for the GUI; verified 19 Nov: load ~5 instead of 15),
   Clearpath stack, `move_group`, ground-truth bridge, our three nodes; **no Nav2/AMCL, no `cmd_vel_relay`**.
@@ -215,9 +216,13 @@ arm), from `Dockerfile.kinova` on an Apple Silicon Mac (offboard 192.168.1.12) �
   driver starts; the Kortex Web App takes the arm from the driver. Session steps: `docs/ROBOT_LAB_GUIDE.md`.
 - Under Rosetta emulation the 1 kHz controller manager overruns (1.0–1.3 ms steady state).
 - **Test #6 (23 Nov, `docs/tests/2026-11-23_test6_common_environment_summary.md`), arm on the Ridgeback network:**
-  power the Kinova **before** the Ridgeback boots, else the arm controller manager waits for `robot_description`
-  for ever while `clearpath-manipulators` shows `active` (fix: `sudo systemctl restart clearpath-robot` after the
-  arm is on). **Never move the arm in the Web App while the ROS driver runs**: the driver loses its cyclic link and
+  the arm controller manager waited for `robot_description` for ever while `clearpath-manipulators` showed
+  `active` when the Kinova came on long after the Ridgeback had booted (fix: `sudo systemctl restart clearpath-robot`
+  after the arm is on). Since 25 Nov the Kinova is fed from the Ridgeback VBAT port, so it can only be switched on
+  **after** the Ridgeback: switch it on within about 10 s. On 1 Dec all four starts then began with a stuck driver
+  session (F8): stop and start `clearpath-manipulators` once the arm has booted (`start robot` of the session
+  script offers it); burst loss with every driver stopped was cured by reseating the Ethernet cable at the arm
+  base (F9, `docs/tests/2026-12-01_mounted_on_blocks_session_summary.md`). **Never move the arm in the Web App while the ROS driver runs**: the driver loses its cyclic link and
   deactivates. After such a drop-out or a Kinova e-stop the arm link lost 6–16 % of pings until the Kinova was
   power-cycled with `clearpath-robot` stopped. After a drop-out `joint_states` still delivers the last arm sample:
   check its age. The unpowered arm was found at J4 −153.4° (19 and 23 Nov), outside the URDF limit. In Jazzy
@@ -442,6 +447,13 @@ handover Docker image and publish it with a test summary. Headless Gazebo on thi
   clearpath-manipulators`, clear the fault in the Kortex Web App (laptop on the service port 192.168.131.10/24,
   `http://192.168.131.40`, no motion), laptop back on a router LAN port, `start clearpath-manipulators`, ping 0 %,
   then MoveArm `transport`.
+- **1 Dec 2026 on the mounted robot (`docs/tests/2026-12-01_mounted_on_blocks_session_summary.md`):** F1 seen
+  again three times. The Kinova faulted twice in home ↔ transport (10 s), both times near home and with **no**
+  e-stop pressed (F11, cause open: battery voltage under load, J6 following error or driver timing); a stop and start
+  of `clearpath-manipulators` cleared it without the Web App. Once the arm ignored goals with a green LED after
+  another session; only a full power-off helped (F12). **Rest pose (option A) validated on the robot:**
+  `scripts/lab/park_steps.py` shutdown t1 → t2 → prepark and back, 6 of 6 steps arrived; pre-park end effector
+  (−0.279, −0.006, 0.044) m in `arm_0_base_link`; the wrist housing is only 1–2 cm above the plate there.
 
 ## 9. How to work in this repo
 
