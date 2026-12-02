@@ -19,6 +19,8 @@ Arm-pose guard of the session script (lab runbook 5.4, SR-6, FR-6).
                                                            out_of_limits | other
     arm_pose.py allowed arm NAME J1 .. J7       exit 0 if MoveArm NAME may be sent
     arm_pose.py allowed task|base J1 .. J7      exit 0 if the command may be sent
+    arm_pose.py arrived NAME J1 .. J7           exit 0 if every joint is within ARRIVED_DEG of
+                                                the named pose (check after a MoveArm, F1)
 
 Rules (runbook 5.4, docs/ROBOT_LAB_GUIDE.md, results/2026-11-30/park_steps_digital_twin.md):
     park, out_of_limits   refused for arm, base and task. Park is the power-off pose with the
@@ -44,6 +46,10 @@ import math
 import sys
 
 NEAR_DEG = 15.0
+# F1 (26 Nov, again 1 Dec 2026): on R100-0135 the arm controller reports success at the end of the
+# trajectory time even when the Kinova is in fault and has not moved, so the session script reads
+# the joints after every MoveArm and compares them with the goal.
+ARRIVED_DEG = 2.0
 CONTINUOUS = (True, False, True, False, True, False, True)
 SOFT_LIMIT_DEG = (None, 120.0, None, 145.0, None, 120.0, None)  # common.yaml soft limits
 MIN_HEIGHT_M = 0.15   # elbow / wrist / flange above the plate: actuator radius ~0.05 m + margin
@@ -61,6 +67,16 @@ def joint_error(measured, expected, continuous):
     if continuous:
         err = (err + 180.0) % 360.0 - 180.0
     return err
+
+
+def arrival_errors(joints, name):
+    """Return the per-joint errors [deg] of seven measured joints to the named pose NAME."""
+    return [joint_error(m, e, c) for m, e, c in zip(joints, POSES[name], CONTINUOUS)]
+
+
+def arrived(joints, name):
+    """Return True if every joint is within ARRIVED_DEG of the named pose NAME."""
+    return all(abs(e) <= ARRIVED_DEG for e in arrival_errors(joints, name))
 
 
 def classify(joints):
@@ -147,6 +163,19 @@ def main(argv):
     if len(argv) == 8 and argv[0] == 'classify':
         print(classify([float(v) for v in argv[1:]]))
         return 0
+    if len(argv) == 9 and argv[0] == 'arrived':
+        if argv[1] not in POSES:
+            print(f'unknown named pose {argv[1]}')
+            return 2
+        joints = [float(v) for v in argv[2:]]
+        errors = arrival_errors(joints, argv[1])
+        print('arrival check [deg]: '
+              + '  '.join(f'J{i + 1} {e:+.1f}' for i, e in enumerate(errors)))
+        if arrived(joints, argv[1]):
+            print(f'arrived at {argv[1]}: every joint within {ARRIVED_DEG} deg')
+            return 0
+        print(f'NOT at {argv[1]}: largest joint error {max(abs(e) for e in errors):.1f} deg')
+        return 1
     if len(argv) == 10 and argv[0] == 'allowed' and argv[1] == 'arm':
         ok, reason = allowed('arm', [float(v) for v in argv[3:]], argv[2])
         if not ok:
