@@ -134,7 +134,7 @@ def test_command_line():
 
 
 PRE_PARK = (179.0, 77.8, 180.0, -95.9, 0.0, -90.3, 90.0)       # robot 1 Dec, park_steps prepark
-STUCK_HALFWAY = (0.0, -1.7, 180.0, -121.9, 0.0, -55.5, 80.9)   # robot 1 Dec 16:57, SUCCEEDED, no motion
+STUCK_HALFWAY = (0.0, -1.7, 180.0, -121.9, 0.0, -55.5, 80.9)   # robot 1 Dec 16:57, goal ignored
 
 
 @pytest.mark.parametrize('joints, name, expected', [
