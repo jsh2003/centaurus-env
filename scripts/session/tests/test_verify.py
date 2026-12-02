@@ -18,6 +18,7 @@ Run: python3 -m pytest scripts/session/tests (no ROS needed). The bag reading it
 against the lab bags of 2 Dec (R7a 0.96 / 1.065 s, R7b 1.158 / 0.957 s, R7c 0.889 s).
 """
 
+import math
 from pathlib import Path
 import sys
 from types import SimpleNamespace
@@ -77,3 +78,60 @@ def test_every_stage_has_requirements_and_a_method():
     for stage in verify_requirements.STAGES:
         assert stage in verify_requirements.REQUIREMENTS
         assert hasattr(verify_requirements.Verifier, f'stage_{stage}')
+
+
+def test_scenario_rows_pass_as_written_by_the_report():
+    """Count a CSV row as passed when report.py wrote the bool True (DT run 2 Dec: 0/10 shown)."""
+    assert verify_requirements.row_passed({'passed': 'True'})
+    assert verify_requirements.row_passed({'passed': 'yes'})
+    assert not verify_requirements.row_passed({'passed': 'False'})
+    assert not verify_requirements.row_passed({})
+
+
+def test_relative_pose_gives_the_start_in_the_current_base_frame():
+    """The drive back target: the series start seen from where the base stands now."""
+    x, y, yaw = verify_requirements.relative_pose((1.0, 1.0, math.pi / 2), (0.0, 0.0, 0.0))
+    assert abs(x + 1.0) < 1e-9 and abs(y - 1.0) < 1e-9 and abs(yaw + math.pi / 2) < 1e-9
+    x, y, yaw = verify_requirements.relative_pose((0.35, 0.0, 0.0), (0.0, 0.0, 0.0))
+    assert abs(x + 0.35) < 1e-9 and abs(y) < 1e-9 and abs(yaw) < 1e-9
+
+
+def _report(tmp_path, target):
+    """Write summary.md for one failed soak stage and return its text."""
+    fake = SimpleNamespace(
+        args=SimpleNamespace(target=target), dir=tmp_path,
+        summary_path=tmp_path / 'summary.json',
+        summary={'started': 'now', 'stages': {'nfr2_soak': {
+            'status': 'fail', 'requirements': ['NFR-2', 'NFR-3'], 'verdict': 'NFR-2 met: False'}}})
+    verify_requirements.Verifier.write_report(fake)
+    return (tmp_path / 'summary.md').read_text()
+
+
+def test_nfr3_is_not_applicable_in_the_digital_twin(tmp_path):
+    """No router network in the sim: NFR-3 is N/A there, NFR-2 keeps its own result."""
+    text = _report(tmp_path, 'sim')
+    assert '| NFR-3 | nfr2_soak | N/A |' in text
+    assert '| NFR-2 | nfr2_soak | FAIL |' in text
+
+
+def test_nfr3_keeps_its_result_on_the_robot(tmp_path):
+    """On the robot the ping logs decide NFR-3."""
+    assert '| NFR-3 | nfr2_soak | FAIL |' in _report(tmp_path, 'real')
+
+
+def test_drive_back_sends_one_base_only_task_to_the_series_start():
+    """After a cut trial the base goes back with one base_only task, never MoveBase directly."""
+    sent = []
+    base = SimpleNamespace(header=SimpleNamespace(frame_id='odom'), x=0.35, y=0.0, yaw=0.0)
+    accepted = SimpleNamespace(accepted=True)
+    ros = SimpleNamespace(
+        wait_for=lambda predicate, timeout_s: True,
+        snapshot=lambda: (None, 0.0, None, 0.0, base, 0.1),
+        send_base_only=lambda x, y, yaw: sent.append((x, y, yaw)) or accepted,
+        result_of=lambda handle, timeout_s: SimpleNamespace(success=True, reason=''))
+    fake = SimpleNamespace(ros=ros, ready_for_motion=lambda: '')
+    assert verify_requirements.Verifier.drive_back(fake, ('odom', 0.0, 0.0, 0.0)) == ''
+    assert len(sent) == 1 and abs(sent[0][0] + 0.35) < 1e-9 and abs(sent[0][1]) < 1e-9
+    assert verify_requirements.Verifier.drive_back(fake, ('map', 0.0, 0.0, 0.0)).startswith(
+        'odometry frame changed')
+    assert len(sent) == 1

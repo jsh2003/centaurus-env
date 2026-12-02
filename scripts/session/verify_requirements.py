@@ -60,6 +60,9 @@ Stages (requirement in brackets; * = moves the robot):
     In the Digital Twin (--target sim) R7a pauses the operator heartbeat node and R7b pauses
     arm_interface (ArmStatus goes silent like on a lost Kinova link); access, sr5_r7c/d,
     sr3_webapp and estop_end are robot-only. Pass rule of a series: VR-2, at least 8 of 10.
+    After every R7 trial (once its analysed window has ended) the base drives back to where the
+    series started, with one base_only task through task_server, like the test scenarios do.
+    NFR-3 (the router network) has no counterpart in the Digital Twin: N/A there.
 
 Called by: the operator, through centaurus.sh verify robot|sim.
 Calls: centaurus.sh (restart robot, run robot estop-check), the centaurus_tests scenarios,
@@ -105,6 +108,8 @@ LONG_TASK = (2.0, 0.0, 0.6)          # base drives about 1.3 m (13 s at 0.1 m/s)
 SHORT_TASK = (1.3, 0.0, 0.6)         # the R4 / R7 task of the lab procedure
 UNREACHABLE = (0.865, 0.0, 2.5)      # 2.5 m above the floor: beyond the 0.902 m reach (FR-3)
 TRIGGER_AFTER_S = 3.0                # act this long after BASE_MOVE appears
+WINDOW_AFTER_CUT_S = 12.0            # analysed window of a trial ends this long after the cut
+DRIVE_BACK_TIMEOUT_S = 120.0         # wait limit of the base_only task back to the series start
 STOP_LIMIT_S = 1.0                   # SR-5 / FR-8
 PASS_FRACTION = 0.8                  # VR-2: at least 80 % of the trials
 MOVING = ('ARM_TRANSPORT', 'BASE_MOVE', 'ARM_REACH', 'VALIDATE')
@@ -147,6 +152,9 @@ def say(text=''):
 
 
 ASSUME_YES = False  # --assume-yes (Digital Twin only): no operator at the terminal
+# requirements a stage covers on the robot but that have no counterpart in the Digital Twin
+SIM_NOT_APPLICABLE = {'NFR-3': 'no router network in the Digital Twin: measured on the robot '
+                               '(ping logs of both links during the soak)'}
 
 
 def ask(prompt, choices=None):
@@ -256,6 +264,24 @@ class Target:
         return time.time() + self.offset_s
 
 
+def relative_pose(origin, pose):
+    """
+    Return pose (x, y, yaw) in the frame of origin (both planar, same frame).
+
+    Same formula as centaurus_tests.scenarios.client.relative_pose (the scenarios' drive back).
+    """
+    ox, oy, oyaw = (float(v) for v in origin)
+    px, py, pyaw = (float(v) for v in pose)
+    c, s = math.cos(oyaw), math.sin(oyaw)
+    dx, dy = px - ox, py - oy
+    return c * dx + s * dy, -s * dx + c * dy, math.remainder(pyaw - oyaw, 2.0 * math.pi)
+
+
+def row_passed(row):
+    """Return whether a scenario CSV row passed (report.py writes the bool as 'True')."""
+    return str(row.get('passed', '')).strip().lower() in ('true', 'yes')
+
+
 def ping_counts(log):
     """Return (sent, received) of a 'ping -D' log: highest icmp_seq and reply count."""
     import re
@@ -363,6 +389,18 @@ class Ros:
         goal.target.pose.position.x, goal.target.pose.position.y, goal.target.pose.position.z = xyz
         goal.target.pose.orientation.x, goal.target.pose.orientation.w = 1.0, 0.0
         goal.mode = mode
+        if not self.execute.wait_for_server(timeout_sec=10.0):
+            return None
+        return self.wait_future(self.execute.send_goal_async(goal), 10.0)
+
+    def send_base_only(self, x, y, yaw):
+        """Send a base_only ExecuteTask (ADR-015) to (x, y, yaw) in the new task frame."""
+        goal = self._m['ExecuteTask'].Goal()
+        goal.mode = 'base_only'
+        goal.target.header.frame_id = self.cfg['centaurus.task_frame_id']
+        p, q = goal.target.pose.position, goal.target.pose.orientation
+        p.x, p.y, p.z = float(x), float(y), 0.0          # base goal on the floor
+        q.x, q.y, q.z, q.w = 0.0, 0.0, math.sin(yaw / 2.0), math.cos(yaw / 2.0)
         if not self.execute.wait_for_server(timeout_sec=10.0):
             return None
         return self.wait_future(self.execute.send_goal_async(goal), 10.0)
@@ -800,7 +838,7 @@ class Verifier:
         t0 = self.target.now()
         rc, rows, out = self.scenario('test_cancel', f'--trials {self.args.trials}', '')
         self.bag_stop()
-        n = sum(r.get('passed') == 'yes' for r in rows)
+        n = sum(row_passed(r) for r in rows)
         speeds = self.bag_analyse(bag, [('cancel', 'none', t0, self.target.now())])['trials'][0]
         gap = speeds.get('task_status_max_gap_moving_s')
         status = 'pass' if rows and n == len(rows) and gap is not None and gap <= 1.0 else 'fail'
@@ -877,8 +915,14 @@ class Verifier:
                               f'{TRIGGER_AFTER_S:.0f} s '
                               f'after BASE_MOVE the script cuts: {kind}. The base must stop '
                               'within '
-                              '1 s; if the wheels still turn after 1 s, press the e-stop.'):
+                              '1 s; if the wheels still turn after 1 s, press the e-stop. After '
+                              'every trial the base drives back to where the series started '
+                              '(one base_only task through task_server, arm in transport).'):
             return 'skip', {'verdict': 'not started by the operator'}
+        _, _, _, _, base, base_age = self.ros.snapshot()
+        if base is None or base_age > 2.0:
+            return 'fail', {'verdict': 'no fresh BaseStatus: start pose of the series unknown'}
+        start = (base.header.frame_id, base.x, base.y, base.yaw)
         bag = self.bag_start(case)
         windows, notes = [], []
         try:
@@ -902,19 +946,25 @@ class Verifier:
                     notes.append(f'{name}: task not accepted')
                     continue
                 in_base_move = (lambda tk, *_: tk is not None and tk.state == 'BASE_MOVE')
-                if not self.ros.wait_for(in_base_move, 60.0):
+                if self.ros.wait_for(in_base_move, 60.0):
+                    time.sleep(TRIGGER_AFTER_S)
+                    if getattr(self.ros.snapshot()[0], 'state', '') == 'BASE_MOVE':
+                        t_cut = self.target.now()
+                        say(f'  {name}: cut at {datetime.datetime.now().strftime("%H:%M:%S")}')
+                        trigger()
+                        restore()
+                        windows.append((name, kind, t0, t_cut + WINDOW_AFTER_CUT_S))
+                        # the drive back must not fall into the analysed window
+                        time.sleep(max(1.0, t_cut + WINDOW_AFTER_CUT_S - self.target.now()))
+                    else:
+                        notes.append(f'{name}: base step ended before the cut')
+                else:
                     notes.append(f'{name}: BASE_MOVE not reached')
-                    continue
-                time.sleep(TRIGGER_AFTER_S)
-                if getattr(self.ros.snapshot()[0], 'state', '') != 'BASE_MOVE':
-                    notes.append(f'{name}: base step ended before the cut')
-                    continue
-                t_cut = self.target.now()
-                say(f'  {name}: cut at {datetime.datetime.now().strftime("%H:%M:%S")}')
-                trigger()
-                restore()
-                windows.append((name, kind, t0, t_cut + 12.0))
-                time.sleep(1.0)
+                back = self.drive_back(start)
+                if back:
+                    notes.append(f'{name}: back to the start failed: {back}')
+                    say(f'  {name}: back to the start failed: {back}; series stopped')
+                    break
         finally:
             self.emergency_cleanup()
             time.sleep(13.0)
@@ -963,6 +1013,36 @@ class Verifier:
         self.ros.wait_for(lambda tk, *_: tk is not None and tk.state not in MOVING, 15.0)
         ok, message = self.ros.reset()
         say(f'  reset: {ok} {message}')
+
+    def drive_back(self, start):
+        """
+        Drive the base back to the start pose of a series: one base_only ExecuteTask (ADR-015).
+
+        Every cut trial leaves the base about 0.35 m further on; without this the next stages
+        start metres away (Digital Twin 2 Dec: after 20 trials the soak arm hit the warehouse).
+        task_server keeps its stop chain for the drive (SR-5). Returns '' or the reason.
+        """
+        idle = (lambda tk, *_: tk is not None and tk.state not in MOVING)
+        if not self.ros.wait_for(idle, DRIVE_BACK_TIMEOUT_S):
+            return 'the task did not end'
+        problem = self.ready_for_motion()
+        if problem:
+            return problem
+        _, _, _, _, base, base_age = self.ros.snapshot()
+        if base is None or base_age > 2.0:
+            return 'no fresh BaseStatus'
+        if base.header.frame_id != start[0]:
+            return f"odometry frame changed from '{start[0]}' to '{base.header.frame_id}'"
+        x, y, yaw = relative_pose((base.x, base.y, base.yaw), start[1:])
+        say(f'  back to the start: {math.hypot(x, y):.2f} m, {math.degrees(yaw):.1f} deg')
+        handle = self.ros.send_base_only(x, y, yaw)
+        if handle is None or not handle.accepted:
+            return 'base_only task not accepted'
+        result = self.ros.result_of(handle, DRIVE_BACK_TIMEOUT_S)
+        if result is None:
+            handle.cancel_goal_async()
+            return f'no result within {DRIVE_BACK_TIMEOUT_S:.0f} s (task cancelled)'
+        return '' if result.success else result.reason
 
     def stage_sr5_r7a(self):
         """Stage sr5_r7a: see the module docstring."""
@@ -1176,8 +1256,11 @@ class Verifier:
                 by_req.setdefault(req, []).append((stage, r))
         for req in sorted(by_req, key=lambda x: (x.split('-')[0], int(x.split('-')[1]))):
             for stage, r in by_req[req]:
-                lines.append(f'| {req} | {stage} | {r["status"].upper()} | '
-                             f'{str(r.get("verdict", "")).replace("|", "/")} |')
+                status, verdict = r['status'].upper(), r.get('verdict', '')
+                if req in SIM_NOT_APPLICABLE and self.args.target == 'sim':
+                    status, verdict = 'N/A', SIM_NOT_APPLICABLE[req]
+                lines.append(f'| {req} | {stage} | {status} | '
+                             f'{str(verdict).replace("|", "/")} |')
         lines += ['', '## Not verifiable by this script', '']
         lines += [f'- **{req}**: {why}' for req, why in NOT_BY_SCRIPT]
         lines += ['', f'Details per trial: {self.summary_path}']

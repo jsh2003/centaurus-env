@@ -142,6 +142,10 @@ subset; `--trials N` (default 10, VR-2).
   `clearpath-manipulators` through a temporary `/etc/sudoers.d/centaurus-r7b` that allows only
   `systemctl stop|start clearpath-manipulators` (robot password typed once); stage `cleanup`
   removes it and checks that it is gone.
+- After every R7 trial, once its 12 s analysis window has ended, the base drives back to where the
+  series started: one `base_only` task through task_server (arm stays in transport), like the test
+  scenarios do. Reason (Digital Twin run of 2 Dec): without it 20 cut trials left the base about 7 m
+  further on, and in the soak that followed the arm reached into the warehouse.
 - `verify_bag.py` evaluates the bags on the robot: loss time (last message before the cut), first
   zero command, first odometry sample still for 1 s, task states, peak speeds. Checked against the
   lab bags of 2 Dec (R7a 0.96 / 1.065 s, R7b 1.158 / 0.957 s, R7c 0.889 s).
