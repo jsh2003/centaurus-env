@@ -74,8 +74,11 @@ ros2 run centaurus_tests analyse_steps results/<date>/sysid/sim_S1.csv
 ```
 
 The scripts are the operator: they read every name from the installed `centaurus_bringup` configuration
-of the target and bring the robot back to the start pose between trials (arm to transport, base to the
-start; not part of a trial). In the sim they also publish the operator heartbeat (`task_server` stops
+of the target and bring the robot back to the start pose between trials with one `ExecuteTask` goal in
+mode `base_only` through `task_server` (arm to transport, base to the start; not part of a trial; ADR-015,
+2 Dec). `task_server` keeps its stop chain during the return; in the sim the first transport move of a
+session still goes through the ADR-011 intermediate step. `test_arm_poses`, `test_base_goals` and
+`test_parallel` still send `MoveArm` / `MoveBase` directly: they test the motion layers themselves. In the sim they also publish the operator heartbeat (`task_server` stops
 without it, SR-5). **On the robot they do not** (`tests.publish_operator_heartbeat: false`, 2 Dec): the
 `operator_heartbeat` node on the laptop must be the only source, otherwise a script running on the robot
 hides a laptop drop. **On the robot they never reset after a STOP they did not cause** (SR-4): `return_to`

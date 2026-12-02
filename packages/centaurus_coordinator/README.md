@@ -42,6 +42,8 @@ seams, so it is unit-tested with stubs; the node only adapts ROS.
 | `centaurus_coordinator/core/clients.py` | seams (interfaces) | abstract `ArmClient`, `BaseClient`, `StepHandle`; `StepResult`, snapshots |
 | `centaurus_coordinator/core/task_runner.py` | core | `TaskRunner` (non-blocking sequence), `RunnerConfig`, `TaskSnapshot` |
 | `centaurus_coordinator/task_server_node.py` | ROS node | `TaskServerNode`, `RosArmClient`, `RosBaseClient`, `main` |
+| `centaurus_coordinator/core/stations.py` | core (ADR-015) | stations file parsing, home frame, station → ExecuteTask goal in the task frame of the moment, base-area and "robot moved" checks, task readiness (never resets), route runner |
+| `centaurus_coordinator/stations_tool.py` | operator tool (laptop) | `stations`: `home-set`, `where`, `list`, `go NAME`, `route A,B,home`; one ExecuteTask per station (base_only or full task) |
 | `centaurus_coordinator/operator_heartbeat_node.py` | ROS node (operator laptop) | `OperatorHeartbeatNode`: Heartbeat on `centaurus.operator_heartbeat_topic` at `task.heartbeat_rate_hz`; without it `task_server` stops and accepts no task (SR-5, ADR-008) |
 | `test/doubles.py` | L1 doubles (implemented) | `FakeClock`, `StubStepHandle`, `StubArmClient`, `StubBaseClient` |
 | `test/conftest.py` | fixtures | doubles, splitter/runner config, `valid_params`, `ros`, `coordinator_params` |
@@ -52,9 +54,11 @@ seams, so it is unit-tested with stubs; the node only adapts ROS.
 | `test/test_safety_supervisor.py` | L1 (green) | e-stop, watchdog, lost status, lost operator heartbeat, SR-6 interlock, reset gate |
 | `test/test_config_schema.py` | L1 (green) | TODO VERIFY names refused on real, limits, forbidden topic |
 | `test/test_task_runner.py` | L1 (green) | step order, task ↔ odometry frame conversion (ADR-007), measured stop pose, cancel → STOP, base time limit passed on from `base_interface`, fallback step timeout, IK refusal, lost status |
+| `test/test_stations.py` | L1 | stations parsing, conversions home → task frame, base-area and moved-robot refusals, routes stop at the first failure, no reset |
+| `test/test_stations_tool.py` | L2 | `stations` tool → `task_server` → mocks: route table_a, side, home; VR-1 gate; typed yes; no home |
 | `test/test_task_server_node.py` | L2 (green) | node vs `MockArmServer` / `MockBaseServer` + `OperatorHeartbeatNode`: status ≥ 1 Hz, heartbeat, full task, cancel ≤ 1 s, reset, lost operator heartbeat ≤ 1 s, no task without it |
 | `test/test_flake8.py`, `test/test_pep257.py`, `test/test_copyright.py` | linters (active) | ament linters |
-| `setup.py`, `setup.cfg`, `package.xml`, `resource/centaurus_coordinator` | packaging | console scripts `task_server` and `operator_heartbeat`; pytest limited to `test/` |
+| `setup.py`, `setup.cfg`, `package.xml`, `resource/centaurus_coordinator` | packaging | console scripts `task_server`, `operator_heartbeat` and `stations`; pytest limited to `test/` |
 | `README.md` | docs | This file |
 
 ## Done when (SD5.4 / SD5.5)
@@ -76,3 +80,49 @@ ros2 run centaurus_coordinator operator_heartbeat --ros-args \
 
 Run it in the Digital Twin as well (same code, FR-2). Without it every task is refused with
 "operator heartbeat lost".
+
+## Home, stations and routes (ADR-015, proposed 2 Dec 2026)
+
+The `stations` tool sends every motion as **one `ExecuteTask` goal** to `task_server`:
+
+| Station kind | Goal | What moves |
+|---|---|---|
+| `home` (reserved) and `kind: base` | `mode: base_only` | arm to transport, base to the pose; the arm stays folded |
+| `kind: reach` | full task | arm to transport, base (splitter), arm to the end-effector target |
+
+The tool never sends `MoveArm` / `MoveBase`, never calls the reset service and never publishes the
+operator heartbeat. Every leg is therefore covered by `task_server`'s stop chain: SR-6 interlock,
+cancel ≤ 1 s, operator heartbeat and watchdogs, manual reset.
+
+Stations are defined in `centaurus_bringup/config/stations.yaml` relative to **home**, the base pose stored by
+`home-set` while the robot stands on the home floor marks.
+- One file for the Digital Twin and the robot (VR-1).
+- `stations.verified: false` refuses the real robot.
+- `stations.base_area` must be the taped zone minus the arm margin of the extended guidelines v1.0.
+
+Digital Twin (session script running, operator heartbeat in its tmux window):
+
+```bash
+ros2 run centaurus_coordinator stations --target sim home-set
+```
+```bash
+ros2 run centaurus_coordinator stations --target sim list
+```
+```bash
+ros2 run centaurus_coordinator stations --target sim route table_a,home,side,table_b,home
+```
+
+Safety rules built into the tool:
+
+- **Ctrl-C** during a goal cancels it. `task_server` goes to STOP and needs a manual reset.
+- **Stops are final:**
+  - A route stops at the first FAILED or STOP and prints the restart command.
+  - After a STOP every command is refused until the operator has checked the robot and called `/centaurus/reset` (SR-4).
+- **Home is lost when the base moves** more than 5 cm / 3° between two commands, or when the odometry restarts:
+  - every goal is refused;
+  - stand the robot on the home marks and run `home-set` again.
+- **Odometry only:** there is no localisation, so drift adds up over a route. Check home against the floor marks after every route.
+- **On R100-0135:**
+  - every goal needs a typed `yes` after the plan is shown;
+  - run the tool on the operator laptop;
+  - the usual session rules apply: zone marked and empty, one person only at the Ridgeback e-stop, two people present, all stops checked before and after.

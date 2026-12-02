@@ -182,6 +182,8 @@ computer they run on. Keep the operator heartbeat running on the laptop.
 > `operator_heartbeat` node is the only source: without it every task is refused. The scenario also no longer
 > resets after a STOP it did not cause: a STOP ends the soak with "reset required" in the CSV. Record it as a
 > finding (NFR-2/NFR-3), check the robot, reset and start a new run; do not change the timeout during the session.
+> With ADR-015 (base_only mode, follow-up PR) the drive back to the start pose is itself an `ExecuteTask` goal, so
+> `task_server` also supervises the return; only use a robot build that contains both PRs, or neither.
 
 ```bash
 ssh -t robot@192.168.4.2 tmux new -A -s soak
