@@ -34,6 +34,9 @@ Calls: centaurus_coordinator.core.result, centaurus_coordinator.core.task_frame 
 Frames and units: inputs in the task frame [m], tool axis unit vector; outputs: base goal in the
     task frame, arm target in the ARM BASE frame (x forward, y left, z up of the arm base) [m].
 
+Base-only targets (ExecuteTask mode 'base_only', ADR-015) are not split: base_only_target()
+    only checks and converts the pose into a BaseOnlyTarget.
+
 Deliberately NOT done here: no IK (centaurus_arm), no collision check (MoveIt, FR-6), no
     optimisation of candidate base poses (extension F2, research, only after M6).
 """
@@ -46,6 +49,10 @@ from centaurus_coordinator.core.task_frame import Pose2D
 
 UNIT_TOLERANCE = 1e-6  # allowed | |tool_axis| - 1 |
 MIN_APPROACH_DISTANCE_M = 1e-6  # below this the approach direction is undefined
+MODE_FULL = ''  # ExecuteTask.mode of the full task (FR-7), the default
+MODE_BASE_ONLY = 'base_only'  # ExecuteTask.mode of a base-only task (ADR-015)
+BASE_ONLY_Z_TOLERANCE_M = 1e-3  # allowed |z| of a base_only target (floor, ADR-015)
+BASE_ONLY_TILT_TOLERANCE_DEG = 1.0  # allowed tilt of a base_only heading quaternion (ADR-015)
 
 
 @dataclass(frozen=True)
@@ -64,6 +71,64 @@ class TaskTarget:
 
     position_m: tuple[float, float, float]
     tool_axis: tuple[float, float, float]
+
+
+@dataclass(frozen=True)
+class BaseOnlyTarget:
+    """
+    Base goal of a base-only task in the task frame (ExecuteTask mode 'base_only', ADR-015).
+
+    No splitting: the pose is the base_link goal itself. The arm stays in the transport
+    posture, so there is no reach check.
+
+    Attributes
+    ----------
+    pose
+        base_link goal (x, y [m], heading [rad]) in the task frame.
+
+    """
+
+    pose: Pose2D
+
+
+def base_only_target(position_m: tuple[float, float, float],
+                     quaternion: tuple[float, float, float, float]) -> Result:
+    """
+    Turn an ExecuteTask base_only target pose into a BaseOnlyTarget, or refuse it (ADR-015).
+
+    A base-only target lies on the floor and only turns about z. A height or a tilt means the
+    sender probably mixed it up with an end-effector target, so it is refused with a reason
+    instead of being flattened silently (SR-3 spirit: refuse, never clip).
+
+    Parameters
+    ----------
+    position_m
+        Target position (x, y, z) [m] in the task frame; z must be 0 (floor).
+    quaternion
+        Target orientation (x, y, z, w), unit quaternion (checked by the caller); rotation
+        about z only.
+
+    Returns
+    -------
+        Ok(BaseOnlyTarget) or Refused with the reason, e.g. 'base_only target height 0.50 m:
+        a base goal lies on the floor (z = 0, ADR-015)'.
+
+    """
+    x, y, z = (float(v) for v in position_m)
+    if not all(math.isfinite(v) for v in (x, y, z)):
+        return Refused('base_only target position is not finite (ADR-015)')
+    if not abs(z) <= BASE_ONLY_Z_TOLERANCE_M:
+        return Refused(f'base_only target height {z:.2f} m: a base goal lies on the floor '
+                       '(z = 0, ADR-015)')
+    qx, qy, qz, qw = (float(v) for v in quaternion)
+    # local +z axis of the quaternion; its angle to the world +z is the tilt
+    up = 1.0 - 2.0 * (qx * qx + qy * qy)
+    tilt_deg = math.degrees(math.acos(max(-1.0, min(1.0, up))))
+    if not tilt_deg <= BASE_ONLY_TILT_TOLERANCE_DEG:
+        return Refused(f'base_only target orientation tilted {tilt_deg:.1f} deg: a base heading '
+                       'is a rotation about z only (ADR-015)')
+    yaw = math.atan2(2.0 * (qw * qz + qx * qy), 1.0 - 2.0 * (qy * qy + qz * qz))
+    return Ok(BaseOnlyTarget(Pose2D(x, y, yaw)))
 
 
 @dataclass(frozen=True)

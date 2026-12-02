@@ -277,7 +277,7 @@ user so the team is informed:
 
 | Package | WBS | Content |
 |---|---|---|
-| `centaurus_interfaces` (ament_cmake) | SD5.1 | Actions `ExecuteTask` (goal: target `PoseStamped` in the task frame, tool axis = local +z; feedback: state, step, remaining distance; result: success, reason, estimated position / tool-axis error), `MoveArm` (named pose or 7 joints + duration ≥ 8 s; result carries the achieved end-effector pose from FK), `MoveBase` (x, y, yaw in the **odometry frame** = `BaseStatus.header.frame_id`; only `task_server` knows the task frame and converts, ADR-007; result carries the **measured** stop pose); service `ComputeArmGoal` (IK in the arm base frame); messages `TaskStatus`, `ArmStatus`, `BaseStatus`, `Heartbeat`. **Build this first** — all mocks and tests depend on it. |
+| `centaurus_interfaces` (ament_cmake) | SD5.1 | Actions `ExecuteTask` (goal: target `PoseStamped` in the task frame, tool axis = local +z, `mode` `''` or `base_only` (ADR-015); feedback: state, step, remaining distance; result: success, reason, estimated position / tool-axis error), `MoveArm` (named pose or 7 joints + duration ≥ 8 s; result carries the achieved end-effector pose from FK), `MoveBase` (x, y, yaw in the **odometry frame** = `BaseStatus.header.frame_id`; only `task_server` knows the task frame and converts, ADR-007; result carries the **measured** stop pose); service `ComputeArmGoal` (IK in the arm base frame); messages `TaskStatus`, `ArmStatus`, `BaseStatus`, `Heartbeat`. **Build this first** — all mocks and tests depend on it. |
 | `centaurus_arm` | SD5.2 | `arm_interface` node: MoveArm + ComputeArmGoal servers, ArmStatus, FollowJointTrajectory client; joint prefix from config, named poses from YAML (gated by `named_poses_verified`), refuses < 8 s, success only on controller result; transport-posture check; `IkBackend` seam: MoveIt `GetPositionIK` (collision-aware) or numeric fallback if MoveIt is not running by 13 Nov |
 | `centaurus_base` | SD5.3 | `base_interface` node: MoveBase server ("move base to x, y, yaw"); P-controller on the pose from `PoseSource`; success only within 10 cm / 5°; refuses commands above the limits; latching watchdog (zero velocity on cancel, stale odometry, missing heartbeat, e-stop, Wi-Fi loss, shutdown); SR-6 interlock on ArmStatus |
 | `centaurus_coordinator` | SD5.4, SD5.5 | `task_server` node = thin ROS wrapper around the pure-Python `TaskRunner` (state machine + target splitter + task frame + safety supervisor + config validation) behind `ArmClient` / `BaseClient` seams; TaskStatus 2 Hz, Heartbeat 10 Hz, reset service |
@@ -296,6 +296,10 @@ user so the team is informed:
   `task_runner` reads `ArmStatus.moving` / `BaseStatus.moving` **before** cancelling — still moving →
   `STOP`, standing still → `FAILED` (ADR-007; arm rule added 18 Nov).
 - Status (`TaskStatus`) published at ≥ 1 Hz (plan: 2 Hz) in every state.
+- Base-only task (ADR-015, proposed 2 Dec, interface review by all owners): `ExecuteTask.mode = 'base_only'`
+  runs `VALIDATE → ARM_TRANSPORT → BASE_MOVE → DONE` (event `BASE_ONLY_SUCCEEDED`); target = base_link pose on
+  the floor (z = 0, heading about z). Used for home / stations and to drive back between trials, so that no
+  tool sends `MoveBase` past `task_server` (SR-4, SR-5).
 
 ### Target splitter (geometric baseline, appendix B10)
 

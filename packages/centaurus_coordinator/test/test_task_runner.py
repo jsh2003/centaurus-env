@@ -33,7 +33,7 @@ import math
 from centaurus_coordinator.core.clients import ArmSnapshot, EndEffectorPose
 from centaurus_coordinator.core.safety_supervisor import SafetySupervisor
 from centaurus_coordinator.core.state_machine import State
-from centaurus_coordinator.core.target_splitter import TaskTarget
+from centaurus_coordinator.core.target_splitter import BaseOnlyTarget, TaskTarget
 from centaurus_coordinator.core.task_frame import Pose2D
 from centaurus_coordinator.core.task_runner import TaskRunner
 from doubles import HANG, StubArmClient, StubBaseClient
@@ -549,3 +549,132 @@ def test_reset_never_asks_the_base_while_a_step_runs(fake_clock, splitter_config
     base.watchdog_tripped = True
     assert not runner.reset().ok
     assert base.watchdog_resets == 0
+
+
+# ---------------------------------------------------------------- base-only task (ADR-015)
+
+BASE_ONLY = BaseOnlyTarget(Pose2D(1.5, 0.2, 0.0))
+
+
+def test_base_only_task_runs_transport_then_base_and_ends(fake_clock, splitter_config,
+                                                          runner_config):
+    """
+    Run arm transport, then the base to the given pose (odometry frame), then DONE; no IK/reach.
+
+    Start odom (1, 2, 90 deg) = task origin; task goal (1.5, 0.2, 0) is odom (0.8, 3.5, 90 deg).
+
+    Requirement: FR-7 (step order), SR-6 (transport first), ADR-007, ADR-015.
+    """
+    arm = StubArmClient(fake_clock)
+    base = StubBaseClient(fake_clock, start_pose=Pose2D(1.0, 2.0, math.pi / 2))
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    assert runner.submit(BASE_ONLY).ok
+    states = []
+    final = run_until(runner, lambda s: states.append(s.state) or s.finished, clock=fake_clock)
+    assert final.success and final.state in (State.DONE, State.IDLE)
+    assert State.ARM_REACH not in states and State.BASE_MOVE in states
+    assert [c[0] for c in arm.calls] == ['move_named']
+    assert arm.calls[0][1] == 'transport' and arm.calls[0][2] >= 8.0
+    _, goal, frame_id = base.calls[0]
+    assert len(base.calls) == 1 and frame_id == 'odom'
+    assert (goal.x, goal.y, goal.yaw) == pytest.approx((0.8, 3.5, math.pi / 2))
+    assert arm.in_transport_posture
+
+
+def test_base_only_task_reports_the_measured_stop_error(fake_clock, splitter_config,
+                                                        runner_config):
+    """
+    Log the stop pose against the base goal (odometry): 3 cm short, 4 cm left, 0.05 rad.
+
+    Requirement: FR-4 (measured stop pose), ADR-015.
+    """
+    arm = StubArmClient(fake_clock)
+    base = StubBaseClient(fake_clock, stop_offset=(-0.03, 0.04, 0.05))
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    runner.submit(BASE_ONLY)
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert final.success
+    assert final.position_error_m == pytest.approx(0.05)
+    assert final.orientation_error_deg == pytest.approx(math.degrees(0.05))
+    assert 'base only' in final.vr2_note
+
+
+def test_base_only_task_fails_with_the_base_reason(fake_clock, splitter_config, runner_config):
+    """
+    Finish FAILED (robot stands still, no retry) with the reason of base_interface.
+
+    Requirement: FR-4, FR-7, ADR-015.
+    """
+    arm = StubArmClient(fake_clock)
+    base = StubBaseClient(fake_clock, move_fails='time limit 42.0 s exceeded')
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    runner.submit(BASE_ONLY)
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert not final.success and '42.0' in final.message
+    assert not final.reset_required
+    assert [c[0] for c in arm.calls] == ['move_named']
+
+
+def test_base_only_task_cancel_stops_and_requires_reset(fake_clock, splitter_config,
+                                                        runner_config):
+    """
+    Cancel the base in the cancel call itself, enter STOP, refuse new tasks until the reset.
+
+    Requirement: FR-8, SR-4, ADR-015.
+    """
+    arm = StubArmClient(fake_clock)
+    base = StubBaseClient(fake_clock, polls_until_done=HANG)
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    runner.submit(BASE_ONLY)
+    run_until(runner, lambda s: s.state is State.BASE_MOVE, clock=fake_clock)
+    runner.cancel('operator cancel')
+    assert base.handles[-1].cancelled
+    assert runner.snapshot().state is State.STOP and runner.snapshot().reset_required
+    assert not runner.submit(BASE_ONLY).ok
+    assert runner.reset().ok and runner.snapshot().state is State.IDLE
+
+
+def test_base_only_task_never_drives_without_the_transport_posture(fake_clock, splitter_config,
+                                                                   runner_config):
+    """
+    Fail with the SR-6 reason when ArmStatus never confirms the transport posture; no base goal.
+
+    Requirement: SR-6, ADR-015.
+    """
+    arm = LateTransportArm(fake_clock, confirm_after_s=float('inf'))
+    base = StubBaseClient(fake_clock)
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    runner.submit(BASE_ONLY)
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert not final.success and 'SR-6' in final.message
+    assert base.calls == []
+
+
+def test_base_only_task_with_nan_goal_fails_without_moving(stub_arm, stub_base, splitter_config,
+                                                           runner_config, fake_clock):
+    """Finish FAILED with a reason and send nothing to the robots (ADR-015, FR-3)."""
+    runner = make_runner(stub_arm, stub_base, splitter_config, runner_config, fake_clock)
+    runner.submit(BaseOnlyTarget(Pose2D(math.nan, 0.0, 0.0)))
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert not final.success and 'ADR-015' in final.message
+    assert stub_arm.calls == [] and stub_base.calls == []
+
+
+def test_full_task_after_a_base_only_task_runs_all_three_steps(fake_clock, splitter_config,
+                                                               runner_config):
+    """
+    Keep no base-only state between tasks: the next full task still reaches with the arm.
+
+    Requirement: FR-7, ADR-015.
+    """
+    arm = StubArmClient(fake_clock)
+    base = StubBaseClient(fake_clock)
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    runner.submit(BASE_ONLY)
+    run_until(runner, lambda s: s.finished, clock=fake_clock)
+    run_until(runner, lambda s: s.state is State.IDLE, clock=fake_clock)
+    assert runner.submit(TARGET).ok
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert final.success
+    assert [c[0] for c in arm.calls] == ['move_named', 'move_named', 'compute_arm_goal',
+                                         'move_joints']

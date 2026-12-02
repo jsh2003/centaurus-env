@@ -26,6 +26,10 @@ What it does (one tick() per timer cycle of task_server, e.g. 20 Hz; never block
     ARM_REACH      arm target recomputed from the MEASURED stop pose (odom_to_task, FR-7) ->
                    ComputeArmGoal -> move_joints
     DONE / FAILED  result reported, then ACKNOWLEDGED -> IDLE (no retry)
+    Base-only task (BaseOnlyTarget, ExecuteTask mode 'base_only', ADR-015): VALIDATE takes the
+    base goal as given (no splitting), ARM_TRANSPORT and BASE_MOVE run exactly as above, and the
+    base arrival ends the task (BASE_ONLY_SUCCEEDED -> DONE); the arm stays in transport. The
+    logged error estimate is the measured stop pose against the base goal (odometry).
     Every tick the SafetySupervisor is evaluated; stop -> SAFETY_STOP. cancel() -> CANCEL. On STOP
     the active handles are cancelled immediately (both robots stop within 1 s, FR-8) and pending
     goals are discarded (SR-4); only reset() leaves STOP.
@@ -59,7 +63,7 @@ from centaurus_coordinator.core.result import Ok, Refused, Result
 from centaurus_coordinator.core.safety_supervisor import SafetyInputs, SafetySupervisor
 from centaurus_coordinator.core.state_machine import (Event, MOVING_STATES, State,
                                                       TaskStateMachine)
-from centaurus_coordinator.core.target_splitter import SplitterConfig, TaskTarget
+from centaurus_coordinator.core.target_splitter import BaseOnlyTarget, SplitterConfig, TaskTarget
 
 
 @dataclass(frozen=True)
@@ -113,9 +117,11 @@ class TaskSnapshot:
         Logged self-estimate of the end-effector error [m] (DONE only): achieved pose from the
         MoveArm result (forward kinematics, arm base frame) moved into the task frame with the
         MEASURED base stop pose. NaN = no estimate (not DONE, or no pose reported). NOT the
-        acceptance measurement (external, CLAUDE.md §6).
+        acceptance measurement (external, CLAUDE.md §6). Base-only task (ADR-015): distance
+        between the measured stop pose and the base goal (odometry).
     orientation_error_deg
         Logged self-estimate of the tool-axis angle error [deg] (DONE only); NaN = no estimate.
+        Base-only task: heading error of the measured stop pose (odometry).
     vr2_note
         One log line for the VR-2 orientation check (DONE only, empty otherwise): target heading
         and tilt of the tool axis in the task frame, achieved heading relative to the arm base
@@ -177,14 +183,15 @@ class TaskRunner:
         self._message = ''
         self._clear_task()
 
-    def submit(self, target: TaskTarget) -> Result:
+    def submit(self, target: TaskTarget | BaseOnlyTarget) -> Result:
         """
         Accept a new task if allowed; the base pose at this moment fixes the task frame.
 
         Parameters
         ----------
         target
-            End-effector target in the task frame.
+            End-effector target in the task frame (full task), or a BaseOnlyTarget (base-only
+            task, ADR-015).
 
         Returns
         -------
@@ -353,11 +360,20 @@ class TaskRunner:
 
     def _tick_validate(self) -> None:
         """Compute the base goal; start the transport move or fail with the reason (FR-3)."""
-        goal = target_splitter.compute_base_goal(self._target, self._start_task, self.splitter)
-        if not goal.ok:
-            self._finish(Event.VALIDATION_FAILED, goal.reason)
-            return
-        self._base_goal_task = goal.value
+        if isinstance(self._target, BaseOnlyTarget):
+            goal = self._target.pose  # base-only: the goal is given, no splitting (ADR-015)
+            if not all(math.isfinite(v) for v in (goal.x, goal.y, goal.yaw)):
+                self._finish(Event.VALIDATION_FAILED,
+                             'base_only goal is not finite (ADR-015)')
+                return
+            self._base_goal_task = goal
+        else:
+            goal = target_splitter.compute_base_goal(self._target, self._start_task,
+                                                     self.splitter)
+            if not goal.ok:
+                self._finish(Event.VALIDATION_FAILED, goal.reason)
+                return
+            self._base_goal_task = goal.value
         self._start_step(self.arm.move_named('transport', self.config.arm_transport_duration_s))
         self.machine.handle(Event.VALIDATION_PASSED)
         self._step = 'arm: moving to transport posture'
@@ -392,7 +408,8 @@ class TaskRunner:
         self._goal_odom = task_frame.task_to_odom(self._base_goal_task, self._frame)
         self._start_step(self.base.move_to(self._goal_odom, self._odom_frame_id))
         self.machine.handle(Event.STEP_SUCCEEDED)
-        self._step = 'base: driving to goal'
+        self._step = ('base: driving to goal (base only, arm stays in transport)'
+                      if isinstance(self._target, BaseOnlyTarget) else 'base: driving to goal')
         self._update_remaining()
 
     def _tick_base_move(self) -> None:
@@ -402,6 +419,10 @@ class TaskRunner:
             self._handle = None
             stop_task = task_frame.odom_to_task(result.payload, self._frame)
             self._stop_task = stop_task
+            if isinstance(self._target, BaseOnlyTarget):
+                self._estimate_base_error(stop_task)
+                self._finish(Event.BASE_ONLY_SUCCEEDED, 'task done (base only)', success=True)
+                return
             position, axis = target_splitter.target_in_arm_base_frame(
                 self._target, stop_task, self.splitter)
             self._start_step(self.arm.compute_arm_goal(position, axis))
@@ -469,6 +490,28 @@ class TaskRunner:
             achieved.position_m, achieved.tool_axis, self._stop_task, self.splitter)
         self._position_error_m, self._orientation_error_deg = (
             target_splitter.end_effector_error(position, axis, self._target))
+
+    def _estimate_base_error(self, stop_task: task_frame.Pose2D) -> None:
+        """
+        Store the logged error of a base-only task: measured stop pose vs base goal (ADR-015).
+
+        Odometry only (the same source the base controller closes the loop on), so it shows how
+        well the controller stopped, never the real position error (drift, CLAUDE.md §6).
+
+        Parameters
+        ----------
+        stop_task
+            Measured stop pose of base_link in the task frame.
+
+        """
+        goal = self._base_goal_task
+        self._position_error_m = math.hypot(stop_task.x - goal.x, stop_task.y - goal.y)
+        self._orientation_error_deg = abs(math.degrees(
+            math.remainder(stop_task.yaw - goal.yaw, 2.0 * math.pi)))
+        self._vr2_note = (
+            f'base only: stop ({stop_task.x:.3f}, {stop_task.y:.3f}) m, '
+            f'{math.degrees(stop_task.yaw):.1f} deg in the task frame (odometry); goal '
+            f'({goal.x:.3f}, {goal.y:.3f}) m, {math.degrees(goal.yaw):.1f} deg')
 
     def _arm_step_timeout(self, step: str) -> None:
         """
@@ -556,7 +599,8 @@ class TaskRunner:
         Parameters
         ----------
         event
-            STEP_SUCCEEDED (last step), STEP_FAILED, VALIDATION_FAILED or CANCEL (in VALIDATE).
+            STEP_SUCCEEDED (last step), BASE_ONLY_SUCCEEDED (base-only task), STEP_FAILED,
+            VALIDATION_FAILED or CANCEL (in VALIDATE).
         reason
             Result text.
         success
