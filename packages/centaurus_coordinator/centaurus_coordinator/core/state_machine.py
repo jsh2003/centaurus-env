@@ -20,7 +20,10 @@ Owner role: coordinator / sequencer (Hof). States and names agreed at the Interm
 
     IDLE -> VALIDATE -> ARM_TRANSPORT -> BASE_MOVE -> ARM_REACH -> DONE -> IDLE
 
-    FAILED  target out of reach, base too slow / time limit, arm cannot reach from where the base
+    Base-only task (ADR-015, 2 Dec): BASE_MOVE -> DONE on BASE_ONLY_SUCCEEDED; ARM_REACH is
+    skipped and the arm stays in the transport posture. Same FAILED / STOP rules.
+
+    FAILED target out of reach, base too slow / time limit, arm cannot reach from where the base
             stopped. The robot already stands still -> back to IDLE BY ITSELF (ACKNOWLEDGED, sent
             by the task runner right after the result), no retry.
     STOP    operator cancel, safety limit exceeded, connection lost — ONLY from the three moving
@@ -66,6 +69,7 @@ class Event(Enum):
     STEP_FAILED = 'STEP_FAILED'              # step failed or timed out (robot stopped)
     CANCEL = 'CANCEL'                        # operator cancel (FR-8)
     SAFETY_STOP = 'SAFETY_STOP'              # limit exceeded, e-stop, connection lost (SR-5)
+    BASE_ONLY_SUCCEEDED = 'BASE_ONLY_SUCCEEDED'  # base arrived in a base-only task (ADR-015)
     ACKNOWLEDGED = 'ACKNOWLEDGED'            # result sent; DONE / FAILED return to IDLE
     RESET = 'RESET'                          # operator reset service (SR-4)
 
@@ -80,6 +84,7 @@ TRANSITIONS: dict[tuple[State, Event], State] = {
     (State.ARM_TRANSPORT, Event.STEP_SUCCEEDED): State.BASE_MOVE,
     (State.BASE_MOVE, Event.STEP_SUCCEEDED): State.ARM_REACH,
     (State.ARM_REACH, Event.STEP_SUCCEEDED): State.DONE,
+    (State.BASE_MOVE, Event.BASE_ONLY_SUCCEEDED): State.DONE,  # base-only task (ADR-015)
     (State.ARM_TRANSPORT, Event.STEP_FAILED): State.FAILED,
     (State.BASE_MOVE, Event.STEP_FAILED): State.FAILED,
     (State.ARM_REACH, Event.STEP_FAILED): State.FAILED,

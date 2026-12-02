@@ -20,9 +20,14 @@ Owner role: verification (Rico) with the module owners.
 What it does:
     * Reads every interface name from the installed bringup configuration (common.yaml, then
       <target>.yaml, then named_poses.yaml): no name is written in a scenario script.
-    * Acts as the operator: publishes the operator heartbeat (SR-5, ADR-008), sends ExecuteTask /
-      MoveArm / MoveBase goals, cancels them, calls the reset service, and records TaskStatus,
-      ArmStatus and BaseStatus with their monotonic receive times.
+    * Acts as the operator: sends ExecuteTask / MoveArm / MoveBase goals, cancels them, calls the
+      reset service, and records TaskStatus, ArmStatus and BaseStatus with their monotonic receive
+      times. Publishes the operator heartbeat (SR-5, ADR-008) only where
+      tests.publish_operator_heartbeat is true (sim). On the robot the operator_heartbeat node on
+      the laptop must stay the ONLY source: a script running on the robot would otherwise keep
+      task_server fed when the laptop drops (2 Dec 2026, ADR-015).
+    * Never leaves STOP by itself on the robot: return_to() refuses while a reset is required
+      (SR-4); only the sim resets automatically between trials.
     * In the sim, reads the Gazebo ground truth (tests.ground_truth_topic, bridged by
       centaurus_sim.launch.py): the world pose of the robot model, of base_link and of the
       end-effector point (arm_0_bracelet_link + the fixed bracelet -> end-effector transform of
@@ -59,6 +64,7 @@ from std_srvs.srv import Trigger
 from tf2_msgs.msg import TFMessage
 import yaml
 
+BASE_ONLY_MODE = 'base_only'  # ExecuteTask.mode: arm to transport, base to a pose (ADR-015)
 HEARTBEAT_QOS = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
 LATCHED_QOS = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                          durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -246,9 +252,15 @@ class ScenarioClient(Node):
         prefix = c['arm.joint_prefix']
         self.joint_names = tuple(f'{prefix}joint_{i}' for i in range(1, 8))
         self.create_subscription(JointState, c['arm.joint_states_topic'], self._on_joints, 10)
-        self._hb = self.create_publisher(Heartbeat, c['centaurus.operator_heartbeat_topic'],
-                                         HEARTBEAT_QOS)
-        self.create_timer(1.0 / float(c['task.heartbeat_rate_hz']), self._beat)
+        self.publishes_operator_heartbeat = bool(c['tests.publish_operator_heartbeat'])
+        if self.publishes_operator_heartbeat:
+            self._hb = self.create_publisher(Heartbeat, c['centaurus.operator_heartbeat_topic'],
+                                             HEARTBEAT_QOS)
+            self.create_timer(1.0 / float(c['task.heartbeat_rate_hz']), self._beat)
+        else:
+            self.get_logger().warn(
+                'operator heartbeat NOT published by this script (tests.publish_operator_heartbeat'
+                ' false, SR-5): keep operator_heartbeat running on the operator laptop')
         self._truth: dict[str, np.ndarray] = {}
         self._truth_rx = 0.0
         self._bracelet_to_tip: np.ndarray | None = None
@@ -569,9 +581,11 @@ class ScenarioClient(Node):
 
     def return_to(self, start, timeout_s: float = 300.0) -> str:
         """
-        Bring the robot back to a start pose between trials: arm to transport, base to start.
+        Bring the robot back to a start pose between trials: one ExecuteTask base_only goal.
 
-        Not part of a trial; it only keeps every trial starting from the same place.
+        Not part of a trial; it only keeps every trial starting from the same place. Since
+        2 Dec it goes through task_server (drive_back, ADR-015) instead of sending MoveArm and
+        MoveBase itself, so a crashed script or a lost laptop stops the base (SR-5).
 
         Parameters
         ----------
@@ -588,15 +602,78 @@ class ScenarioClient(Node):
         """
         latest = self.latest(self.task_status)
         if latest is not None and latest[1].reset_required:
+            if not self.auto_reset_allowed():
+                return (f'reset required after STOP ({latest[1].message!r}): this script does '
+                        'not reset the robot by itself (SR-4); the operator checks the robot, '
+                        'calls /centaurus/reset and starts the run again')
+            self.get_logger().info(f'sim: automatic reset after STOP ({latest[1].message!r})')
             self.reset()
-        accepted, result = self.move_arm_two_steps('transport', 8.0, timeout_s)
-        if not (accepted and result is not None and result.success):
-            return f"arm to transport: {result.reason if result else 'rejected'}"
-        time.sleep(0.5)  # one ArmStatus with the transport flag before the base moves (SR-6)
-        accepted, result = self.drive_base(*start, timeout_s=timeout_s)
-        if not (accepted and result is not None and result.success):
-            return f"base to start: {result.reason if result else 'rejected'}"
-        return ''
+        reason = self.drive_back(start, timeout_s)
+        if reason and 'ADR-011' in reason and self.target == 'sim':
+            # sim only: the first arm move of a session needs the ADR-011 intermediate step (the
+            # sim arm spawns with J3 = 0); task_server's transport move refuses the half turn
+            self.get_logger().info('sim: transport refused (ADR-011), intermediate step first')
+            accepted, result = self.move_arm_two_steps('transport', 8.0, timeout_s)
+            if not (accepted and result is not None and result.success):
+                return f"arm to transport: {result.reason if result else 'rejected'}"
+            time.sleep(0.5)  # one ArmStatus with the transport flag before the task (SR-6)
+            reason = self.drive_back(start, timeout_s)
+        return reason
+
+    def drive_back(self, start, timeout_s: float = 300.0) -> str:
+        """
+        Drive back to a start pose with an ExecuteTask base_only goal through task_server.
+
+        task_server folds the arm to transport, waits for the SR-6 interlock, drives the base and
+        keeps its stop chain (operator heartbeat, watchdogs, cancel, manual reset) for the whole
+        return (ADR-015). Nothing is sent to MoveArm / MoveBase directly.
+
+        Parameters
+        ----------
+        start
+            (frame_id, x, y, yaw) of base_pose() (odometry frame).
+        timeout_s
+            Wait limit for the result [s].
+
+        Returns
+        -------
+        str
+            '' on success, else the reason.
+
+        """
+        frame_id, x, y, yaw = self.base_pose()
+        if frame_id != start[0]:
+            return f"odometry frame changed from '{start[0]}' to '{frame_id}': start pose lost"
+        gx, gy, gyaw = relative_pose((x, y, yaw), start[1:])
+        goal = ExecuteTask.Goal()
+        goal.mode = BASE_ONLY_MODE
+        goal.target.header.frame_id = self.cfg['centaurus.task_frame_id']
+        position, orientation = goal.target.pose.position, goal.target.pose.orientation
+        position.x, position.y, position.z = float(gx), float(gy), 0.0  # base goal on the floor
+        orientation.x, orientation.y = 0.0, 0.0  # heading = rotation about z only
+        orientation.z, orientation.w = math.sin(gyaw / 2.0), math.cos(gyaw / 2.0)
+        handle = self.send(self.execute, goal)
+        if not handle.accepted:
+            return 'back to start: ExecuteTask rejected (task_server busy or reset required)'
+        result = self.result(handle, timeout_s)
+        return '' if result.success else f'back to start: {result.reason}'
+
+    def auto_reset_allowed(self) -> bool:
+        """
+        Return True only in the Digital Twin: scripts may leave STOP by themselves there.
+
+        On the robot SR-4 asks that nothing moves after a stop until an operator restarts. A
+        script started by the operator may still call reset() right after a cancel it made
+        itself (test_cancel checks the reset), but never to continue after a stop it did not
+        cause.
+
+        Returns
+        -------
+        bool
+            True for target 'sim'.
+
+        """
+        return self.target == 'sim'
 
     def reset(self, timeout_s: float = 10.0) -> bool:
         """
@@ -666,6 +743,33 @@ class ScenarioClient(Node):
         self._spin.join(timeout=5.0)
         self.destroy_node()
         rclpy.try_shutdown()  # before interpreter exit: a live DDS thread aborts the process
+
+
+def relative_pose(origin, pose) -> tuple[float, float, float]:
+    """
+    Return pose (x, y, yaw) expressed in the frame of origin (both in the same planar frame).
+
+    Same formula as centaurus_coordinator.core.task_frame.odom_to_task (not imported: that
+    package test-depends on centaurus_tests).
+
+    Parameters
+    ----------
+    origin
+        (x, y, yaw) of the new frame's origin [m, rad].
+    pose
+        (x, y, yaw) to convert [m, rad].
+
+    Returns
+    -------
+    tuple[float, float, float]
+        (x, y, yaw) in the frame of origin, yaw wrapped to [-pi, pi].
+
+    """
+    ox, oy, oyaw = (float(v) for v in origin)
+    px, py, pyaw = (float(v) for v in pose)
+    c, s = math.cos(oyaw), math.sin(oyaw)
+    dx, dy = px - ox, py - oy
+    return c * dx + s * dy, -s * dx + c * dy, math.remainder(pyaw - oyaw, 2.0 * math.pi)
 
 
 def task_frame_from(base_world: np.ndarray) -> np.ndarray:

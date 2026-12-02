@@ -74,7 +74,9 @@ from centaurus_coordinator.core.config_schema import TASK_SERVER_TICK_HZ, valida
 from centaurus_coordinator.core.result import Ok, Refused, Result
 from centaurus_coordinator.core.safety_supervisor import SafetySupervisor
 from centaurus_coordinator.core.state_machine import State
-from centaurus_coordinator.core.target_splitter import SplitterConfig, TaskTarget
+from centaurus_coordinator.core.target_splitter import (base_only_target, MODE_BASE_ONLY,
+                                                        MODE_FULL, splitter_config_from,
+                                                        TaskTarget)
 from centaurus_coordinator.core.task_frame import Pose2D
 from centaurus_coordinator.core.task_runner import RunnerConfig, TaskRunner
 from centaurus_interfaces.action import ExecuteTask, MoveArm, MoveBase
@@ -704,15 +706,7 @@ class TaskServerNode(Node):
         self._base_client = base_client or RosBaseClient(
             self, p['centaurus.move_base_action'], p['centaurus.base_status_topic'],
             p['centaurus.base_reset_service'])
-        splitter = SplitterConfig(
-            standoff_m=float(p['splitter.standoff_m']),
-            arm_base_x_m=float(p['splitter.arm_base_x_m']),
-            arm_base_y_m=float(p['splitter.arm_base_y_m']),
-            arm_base_height_m=float(p['splitter.ridgeback_top_height_m'])
-            + float(p['splitter.t_mount_m']),
-            reach_m=float(p['splitter.reach_m']),
-            z_min_m=float(p['splitter.z_min_m']),
-            z_max_m=float(p['splitter.z_max_m']))
+        splitter = splitter_config_from(p)
         config = RunnerConfig(
             arm_transport_duration_s=float(p['task.arm_transport_duration_s']),
             arm_reach_duration_s=float(p['task.arm_reach_duration_s']),
@@ -869,8 +863,23 @@ class TaskServerNode(Node):
             result.reason = (f'target orientation is not a unit quaternion (|q| = {norm:.3f}), '
                              'tool axis undefined (FR-3)')
             return result
-        target = TaskTarget((position.x, position.y, position.z),
-                            tool_axis_from_quaternion(q.x, q.y, q.z, q.w))
+        mode = goal_handle.request.mode
+        if mode == MODE_BASE_ONLY:
+            parsed = base_only_target((position.x, position.y, position.z),
+                                      (q.x, q.y, q.z, q.w))
+            if not parsed.ok:
+                goal_handle.abort()
+                result.reason = parsed.reason
+                return result
+            target = parsed.value
+        elif mode == MODE_FULL:
+            target = TaskTarget((position.x, position.y, position.z),
+                                tool_axis_from_quaternion(q.x, q.y, q.z, q.w))
+        else:
+            goal_handle.abort()
+            result.reason = (f"unknown ExecuteTask mode '{mode}': use '' (full task) or "
+                             f"'{MODE_BASE_ONLY}' (ADR-015)")
+            return result
 
         def idle() -> bool:
             with self._lock:

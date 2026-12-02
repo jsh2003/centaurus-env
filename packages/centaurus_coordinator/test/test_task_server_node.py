@@ -299,3 +299,46 @@ def test_task_refused_without_operator_heartbeat(ros, coordinator_params):
     result = ros.wait_future(rig.send(rig.goal()).get_result_async(), 5.0).result
     assert not result.success and 'operator heartbeat' in result.reason
     assert rig.arm.move_goals == [] and rig.base.move_goals == []
+
+
+def base_only_goal(rig, x=1.0, y=0.5, yaw=0.3, z=0.0):
+    """Return an ExecuteTask goal in mode 'base_only': base_link pose on the floor (ADR-015)."""
+    goal = rig.goal(x=x, y=y, z=z)
+    goal.mode = 'base_only'
+    goal.target.pose.orientation.x = 0.0
+    goal.target.pose.orientation.z = math.sin(yaw / 2.0)
+    goal.target.pose.orientation.w = math.cos(yaw / 2.0)
+    return goal
+
+
+def test_base_only_task_moves_transport_and_base_only(ros, coordinator_params):
+    """
+    Run transport -> base -> DONE through the mocks; no IK, no reach move (ADR-015).
+
+    Requirement: FR-7, SR-6, ADR-015.
+    """
+    rig = Rig(ros, coordinator_params)
+    result = ros.wait_future(rig.send(base_only_goal(rig)).get_result_async(), 20.0).result
+    assert result.success, result.reason
+    assert [g.named_pose for g in rig.arm.move_goals] == ['transport']
+    assert rig.arm.ik_requests == []
+    assert len(rig.base.move_goals) == 1 and rig.base.move_goals[0].frame_id == 'odom'
+    states = [s.state for s in rig.statuses]
+    assert 'BASE_MOVE' in states and 'ARM_REACH' not in states
+    assert math.isfinite(result.position_error_m)
+
+
+@pytest.mark.parametrize('mode, z, reason', [('fly', 0.0, 'unknown ExecuteTask mode'),
+                                             ('base_only', 0.5, 'floor')])
+def test_bad_base_only_goal_aborted_with_reason(ros, coordinator_params, mode, z, reason):
+    """
+    Abort an unknown mode or a base_only target above the floor; no robot goal is sent.
+
+    Requirement: FR-3 (refuse with a reason), ADR-015.
+    """
+    rig = Rig(ros, coordinator_params)
+    goal = base_only_goal(rig, z=z)
+    goal.mode = mode
+    result = ros.wait_future(rig.send(goal).get_result_async(), 5.0).result
+    assert not result.success and reason in result.reason
+    assert rig.arm.move_goals == [] and rig.base.move_goals == []

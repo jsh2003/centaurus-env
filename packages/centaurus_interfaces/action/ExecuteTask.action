@@ -4,14 +4,17 @@
 # Ridgeback ROTATION CENTRE (base_link) at the start pose, x = start heading, y left, z up; fixed at
 # task start. The target point is the centre of the tool flange face (arm.tip_link,
 # arm_0_end_effector_link; no gripper); the tool axis points out of the flange.
+# Mode (ADR-015, 2 Dec, for review by all owners): '' = the full task above (default, unchanged);
+# 'base_only' = arm to transport, base to a pose, DONE; the arm stays in the transport posture.
 # ---------------------------------------------------------------- Goal
-geometry_msgs/PoseStamped target  # end-effector target in the task frame [m]; header.frame_id = centaurus.task_frame_id; position = flange centre; orientation: tool axis = local +z of this unit quaternion (rotation about the tool axis is free and not evaluated, decided 10 Nov); a non-unit quaternion is refused
+geometry_msgs/PoseStamped target  # end-effector target in the task frame [m]; header.frame_id = centaurus.task_frame_id; position = flange centre; orientation: tool axis = local +z of this unit quaternion (rotation about the tool axis is free and not evaluated, decided 10 Nov); a non-unit quaternion is refused. In mode 'base_only': position x, y = base_link goal on the floor (z must be 0), orientation = base heading (rotation about z only; a tilted quaternion is refused)
+string mode                       # '' = full task (FR-7: transport, base, arm reach); 'base_only' = transport, base, DONE (ADR-015); any other value is refused with a reason
 ---
 # ---------------------------------------------------------------- Result
-bool success                      # true only if all three steps completed and the arm controller confirmed (FR-5, FR-7)
+bool success                      # true only if all steps completed: full task = three steps and the arm controller confirmed (FR-5, FR-7); base_only = transport confirmed and the base reported arrival
 string reason                     # human-readable reason on failure/refusal, e.g. 'target out of reach: radius 1.10 m > 0.90 m' (FR-3); empty on success
-float64 position_error_m          # estimated end-effector position error [m] from odometry + forward kinematics (logged, NOT the acceptance measurement); NaN = no estimate (task not DONE, or MoveArm reported no end_effector_pose)
-float64 orientation_error_deg     # estimated angle between achieved and target tool axis [deg] from forward kinematics; NaN = no estimate
+float64 position_error_m          # full task: estimated end-effector position error [m] from odometry + forward kinematics; base_only: distance between the measured stop pose and the base goal [m] from odometry. Logged only, NOT the acceptance measurement; NaN = no estimate (task not DONE, or MoveArm reported no end_effector_pose)
+float64 orientation_error_deg     # full task: estimated angle between achieved and target tool axis [deg] from forward kinematics; base_only: heading error of the measured stop pose [deg] from odometry; NaN = no estimate
 ---
 # ---------------------------------------------------------------- Feedback (published with the status, >= 1 Hz)
 string state                      # current state: IDLE|VALIDATE|ARM_TRANSPORT|BASE_MOVE|ARM_REACH|DONE|FAILED|STOP

@@ -98,11 +98,12 @@ never converts.
 
 | Part | Field | Type | Unit / frame | Meaning |
 |---|---|---|---|---|
-| goal | `target` | `geometry_msgs/PoseStamped` | m, task frame | End-effector target; orientation gives the tool axis |
-| result | `success` | bool | – | True only if all three steps completed and the arm controller confirmed (FR-5, FR-7) |
+| goal | `target` | `geometry_msgs/PoseStamped` | m, task frame | End-effector target; orientation gives the tool axis. Mode `base_only`: base_link goal on the floor (z = 0), orientation = heading about z (ADR-015) |
+| goal | `mode` | string | – | `''` = full task (FR-7, default); `base_only` = transport, base, DONE, arm stays in transport (ADR-015, 2 Dec); other values refused with a reason |
+| result | `success` | bool | – | True only if all steps completed: full task = three steps and the arm controller confirmed (FR-5, FR-7); `base_only` = transport confirmed and base arrived |
 | result | `reason` | string | – | Refusal / failure reason (FR-3), empty on success |
-| result | `position_error_m` | float64 | m | Self-estimate (odometry + FK), logged; not the acceptance measurement; NaN = no estimate |
-| result | `orientation_error_deg` | float64 | deg | Self-estimate of the tool-axis angle error; NaN = no estimate |
+| result | `position_error_m` | float64 | m | Self-estimate (odometry + FK), logged; not the acceptance measurement; NaN = no estimate. `base_only`: measured stop pose vs base goal (odometry) |
+| result | `orientation_error_deg` | float64 | deg | Self-estimate of the tool-axis angle error; NaN = no estimate. `base_only`: heading error of the stop pose (odometry) |
 | feedback | `state` | string | – | One of the 8 states (section 4) |
 | feedback | `step` | string | – | Human-readable step text |
 | feedback | `remaining_distance_m` | float64 | m | Remaining base distance during BASE_MOVE |
@@ -166,6 +167,7 @@ every pair not listed is refused with a reason and the state stays unchanged.
 | ARM_TRANSPORT | STEP_SUCCEEDED | BASE_MOVE | MoveArm('transport') succeeded **and** SR-6 interlock OK |
 | BASE_MOVE | STEP_SUCCEEDED | ARM_REACH | MoveBase succeeded (10 cm / 5°); arm goal recomputed from the measured stop pose (FR-7) |
 | ARM_REACH | STEP_SUCCEEDED | DONE | ComputeArmGoal + MoveArm(joints) succeeded (FR-5) |
+| BASE_MOVE | BASE_ONLY_SUCCEEDED | DONE | base-only task (ExecuteTask `mode: base_only`, ADR-015): MoveBase succeeded; no ARM_REACH, the arm stays in transport |
 | ARM_TRANSPORT / BASE_MOVE / ARM_REACH | STEP_FAILED | FAILED | step failed, IK refused, base time limit reported by `base_interface`, arm or base fallback step timeout while that robot stands still |
 | ARM_TRANSPORT / BASE_MOVE / ARM_REACH | CANCEL | STOP | operator cancel (FR-8: both robots stop within 1 s) |
 | ARM_TRANSPORT / BASE_MOVE / ARM_REACH | SAFETY_STOP | STOP | safety_supervisor: e-stop, watchdog, status lost (SR-5), arm left transport during BASE_MOVE (SR-6); task_runner: base step fallback timeout while `BaseStatus.moving` (ADR-007), arm step timeout (`task.arm_step_timeout_s`) while `ArmStatus.moving` (same rule, Hof 18 Nov) |

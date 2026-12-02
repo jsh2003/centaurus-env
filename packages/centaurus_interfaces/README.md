@@ -11,7 +11,7 @@ Owner role: architecture (SD5.1). Full description of every field, unit and fram
 
 | File | Used by | Purpose |
 |---|---|---|
-| `action/ExecuteTask.action` | operator → `task_server` | One end-effector target in the task frame; result with reason and estimated error (FR-3, FR-7, FR-8) |
+| `action/ExecuteTask.action` | operator → `task_server` | One end-effector target in the task frame; result with reason and estimated error (FR-3, FR-7, FR-8). `mode: base_only` = arm to transport, base to a pose, done (ADR-015) |
 | `action/MoveArm.action` | `task_server` → `arm_interface` | Named pose or 7 joint angles + duration ≥ 8 s (FR-5, SR-3) |
 | `action/MoveBase.action` | `task_server` → `base_interface` | Base goal x, y, yaw in the **odometry frame** (`frame_id` = `BaseStatus.header.frame_id`, ADR-007); result carries the measured stop pose (FR-4, FR-7) |
 | `srv/ComputeArmGoal.srv` | `task_server` → `arm_interface` | IK for a target in the arm base frame (FR-3, FR-6) |

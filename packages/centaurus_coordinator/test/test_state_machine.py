@@ -137,3 +137,33 @@ def test_second_task_refused_while_busy():
     drive(machine, HAPPY_PATH[:2])
     assert not machine.handle(Event.TASK_ACCEPTED).accepted
     assert machine.state is State.ARM_TRANSPORT
+
+
+def test_base_only_task_ends_after_base_move():
+    """
+    Go BASE_MOVE -> DONE on BASE_ONLY_SUCCEEDED, then IDLE; ARM_REACH is skipped.
+
+    Requirement: FR-7 (each step only after the previous one), ADR-015 (base-only task).
+    """
+    machine = TaskStateMachine()
+    states = drive(machine, [Event.TASK_ACCEPTED, Event.VALIDATION_PASSED, Event.STEP_SUCCEEDED,
+                             Event.BASE_ONLY_SUCCEEDED, Event.ACKNOWLEDGED])
+    assert states == [State.VALIDATE, State.ARM_TRANSPORT, State.BASE_MOVE, State.DONE,
+                      State.IDLE]
+    assert not machine.reset_required
+
+
+@pytest.mark.parametrize('prefix', [[], [Event.TASK_ACCEPTED],
+                                    [Event.TASK_ACCEPTED, Event.VALIDATION_PASSED],
+                                    HAPPY_PATH[:4]])
+def test_base_only_success_refused_outside_base_move(prefix):
+    """
+    Refuse BASE_ONLY_SUCCEEDED in IDLE, VALIDATE, ARM_TRANSPORT and ARM_REACH (state unchanged).
+
+    The transport step can never be skipped by it (SR-6). Requirement: FR-7, ADR-015.
+    """
+    machine = TaskStateMachine()
+    drive(machine, prefix)
+    before = machine.state
+    transition = machine.handle(Event.BASE_ONLY_SUCCEEDED)
+    assert not transition.accepted and machine.state is before

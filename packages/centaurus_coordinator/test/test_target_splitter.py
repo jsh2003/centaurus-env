@@ -30,6 +30,7 @@ import math
 
 from centaurus_coordinator.core.result import Ok, Refused
 from centaurus_coordinator.core.target_splitter import (approach_direction, arm_base_to_task,
+                                                        base_only_target, BaseOnlyTarget,
                                                         check_reachability, compute_base_goal,
                                                         end_effector_error, SplitterConfig,
                                                         target_in_arm_base_frame, TaskTarget,
@@ -195,3 +196,49 @@ def test_tool_axis_angles():
     heading, tilt = tool_axis_angles_deg((0.0, 0.0, -2.0))
     assert math.isnan(heading) and tilt == pytest.approx(-90.0)
     assert tool_axis_angles_deg((1.0, 0.0, -1.0)) == pytest.approx((0.0, -45.0))
+
+
+def _yaw_quaternion(yaw):
+    """Return (x, y, z, w) of a rotation by yaw about z."""
+    return (0.0, 0.0, math.sin(yaw / 2.0), math.cos(yaw / 2.0))
+
+
+@pytest.mark.parametrize('yaw', [0.0, 0.7, -2.5, math.pi])
+def test_base_only_target_takes_position_and_heading(yaw):
+    """
+    Convert a floor pose with a heading quaternion into a BaseOnlyTarget, no splitting.
+
+    Requirement: ADR-015 (base-only task).
+    """
+    parsed = base_only_target((1.2, -0.4, 0.0), _yaw_quaternion(yaw))
+    assert isinstance(parsed, Ok) and isinstance(parsed.value, BaseOnlyTarget)
+    pose = parsed.value.pose
+    assert (pose.x, pose.y) == pytest.approx((1.2, -0.4))
+    assert math.remainder(pose.yaw - yaw, 2.0 * math.pi) == pytest.approx(0.0, abs=1e-9)
+
+
+def test_base_only_target_above_the_floor_refused():
+    """
+    Refuse a base_only target with a height, e.g. an end-effector target sent by mistake.
+
+    Requirement: ADR-015, FR-3 (refuse with a reason).
+    """
+    refused = base_only_target((1.2, 0.0, 0.5), _yaw_quaternion(0.0))
+    assert isinstance(refused, Refused) and '0.50' in refused.reason
+    assert 'floor' in refused.reason
+
+
+def test_base_only_target_with_tilted_orientation_refused():
+    """
+    Refuse a tilted quaternion (here the 'tool axis down' of a full task) as a base heading.
+
+    Requirement: ADR-015, FR-3 (refuse with a reason).
+    """
+    refused = base_only_target((1.2, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0))
+    assert isinstance(refused, Refused) and 'tilted' in refused.reason
+
+
+def test_base_only_target_not_finite_refused():
+    """Refuse NaN in the position (never drive to an undefined goal). Requirement: ADR-015."""
+    refused = base_only_target((math.nan, 0.0, 0.0), _yaw_quaternion(0.0))
+    assert isinstance(refused, Refused)
