@@ -7,7 +7,7 @@
 | **Requirements** | FR-2, SR-3, FR-7, FR-5 |
 | **Robots** | Ridgeback R100-0135 on blocks (mode M4a), Kinova Gen3 mounted, powered from the Ridgeback VBAT port |
 | **Session** | 2 Dec 2026, 10:42–11:05 CET (09:42–10:05 UTC), ENIT LGP lab; the part of the day that is not in `docs/2026-12-02_lab_log_requirements_closure.md` |
-| **People** | Manuel Rico (operator, safety owner); checker and safety person **to fill** |
+| **People** | Manuel Rico (operator, safety owner), safety person Jean Gielen, checker Melanie Hof (SR-1; names added on 3 Dec by Hof) |
 | **Procedure** | `docs/2026-12-01_lab_procedure_requirements_closure.md` (main `ca2114e`), steps R1, R2, R4; session script `scripts/session/centaurus.sh`, mode `robot` |
 | **Laptop** | Lab VM `eps@eps-VirtualBox`, 192.168.4.196 |
 | **Evidence** | Command output pasted during the session (chat transcript). Bag `~/lab_2026-12-02/session` on the robot: not confirmed that it ran |
@@ -67,6 +67,10 @@ The arm stopped in the same zone as on 1 Dec at 16:07 UTC (J2 about 0°, J4 abou
 11:00 demo was not logged. This part deployed `ca2114e` at 10:52 CET (packages identical, documentation only),
 and R4 above is the task of that time. The log and this record should be reconciled by their authors (Hof, Rico):
 which commit ran in the afternoon, and whether the afternoon results folder name stays `d99a328`.
+
+Decided 3 Dec (Hof): the records and the verification report name `d99a328` for 2 Dec, and the afternoon
+results folder keeps that name. `ca2114e` differs from it only in documentation, so the robot ran the same code
+all day.
 
 ## Sources
 

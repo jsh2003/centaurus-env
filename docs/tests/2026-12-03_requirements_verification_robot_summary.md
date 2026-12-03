@@ -87,3 +87,4 @@ reset. Only the time to standstill failed. Per trial: `summary.json`.
 - [`soak_test_soak.md`](2026-12-03_requirements_verification_robot/soak_test_soak.md): the 30-min soak
 - [`test_cancel_console.log`](2026-12-03_requirements_verification_robot/test_cancel_console.log), [`test_task_console.log`](2026-12-03_requirements_verification_robot/test_task_console.log)
 - [`robot_config/`](2026-12-03_requirements_verification_robot/robot_config/): `/etc/clearpath/robot.yaml` and the platform and arm controller configuration, read after the run
+- [`speed_peaks.md`](2026-12-03_requirements_verification_robot/speed_peaks.md), [`speed_peaks.py`](2026-12-03_requirements_verification_robot/speed_peaks.py): odometry peaks up to 0.110 m/s explained (start overshoot; commands never above 0.100 m/s, SR-3)
