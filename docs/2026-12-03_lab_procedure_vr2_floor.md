@@ -34,7 +34,7 @@ Every row is recorded in the session record before the first floor motion (`docs
 | F11 | Kinova fault with no e-stop understood or ruled out (home ↔ transport and reach zone, 1 Dec ×2, 2 Dec ×1) | **Open, blocks** | Hof, Lartey | Web App fault list (driver stopped), battery under load; `docs/tests/2026-12-02_morning_part_record.md` |
 | F1 | Arm success only after arrival (FR-5) | Open | Lartey | PR #76 (arrival check within 2°), merged and deployed |
 | VR-1 | Same commit as the trials ran `test_task` 10/10 in the Digital Twin | Partly | Lartey, Rico | 10/10 on `47ce735` (`results/2026-12-01_sim_47ce735/`); re-run after #76; sim arm still on the platform centre (D-14) |
-| Rest pose | Arm leaves and enters the rest pose without touching the plate | **Done** | Hof, Rico | `run robot rest|wake`, 1 and 2 Dec, every step arrived |
+| Rest pose | Arm leaves and enters the rest pose without touching the plate | **Done** | Hof, Rico | `run robot rest` and `wake`, 1 and 2 Dec, every step arrived |
 | G1 | VBAT stays on while each Ridgeback stop button is pressed | Partly | Rico | One press on 26 Nov; not measured per button |
 | G2 | Rotation hard limit ±0.089 rad/s on R100-0135 | To verify | Hof | Applied 25 Nov in `robot.yaml`; software limits read back 2 Dec; controller read-back not recorded |
 | G3 | Power from the battery after the SD7.3 checks | Partly | Rico, Gielen | Battery 24.3–24.5 V on 2 Dec; Anderson voltage record missing |
