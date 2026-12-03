@@ -1,0 +1,1302 @@
+{
+  "target": "real",
+  "started": "2026-12-03_1004",
+  "started_unix": 1796288679,
+  "stages": {
+    "preflight": {
+      "status": "pass",
+      "requirements": [
+        "FR-2",
+        "SR-1"
+      ],
+      "time": "2026-12-03T10:05:18",
+      "repo_commit": "fbc289a",
+      "robot_commit": "fbc289a",
+      "laptop_commit": "fbc289a",
+      "robot_nodes": "3",
+      "kinova_loss": "0% packet loss",
+      "arm_controllers_active": 2,
+      "wait_for_kinova_dropin": "installed",
+      "operator": "melanie",
+      "safety_person": "manuel",
+      "checker": "jean",
+      "verdict": "same commit, links and nodes ready, arm in transport"
+    },
+    "access": {
+      "status": "pass",
+      "requirements": [],
+      "time": "2026-12-03T10:05:40",
+      "verdict": "laptop iptables and robot driver stop/start available"
+    },
+    "sr3_refusal": {
+      "status": "pass",
+      "requirements": [
+        "SR-3"
+      ],
+      "time": "2026-12-03T10:05:41",
+      "verdict": "10/10 refused; limits {'base.max_linear_speed_mps': 0.1, 'base.max_angular_speed_radps': 0.089, 'arm.min_move_duration_s': 8.0}",
+      "trials": [
+        {
+          "trial": 1,
+          "refused": true,
+          "reason": "duration 5.0 s < minimum 8.0 s (SR-3)"
+        },
+        {
+          "trial": 2,
+          "refused": true,
+          "reason": "duration 5.0 s < minimum 8.0 s (SR-3)"
+        },
+        {
+          "trial": 3,
+          "refused": true,
+          "reason": "duration 5.0 s < minimum 8.0 s (SR-3)"
+        },
+        {
+          "trial": 4,
+          "refused": true,
+          "reason": "duration 5.0 s < minimum 8.0 s (SR-3)"
+        },
+        {
+          "trial": 5,
+          "refused": true,
+          "reason": "duration 5.0 s < minimum 8.0 s (SR-3)"
+        },
+        {
+          "trial": 6,
+          "refused": true,
+          "reason": "duration 5.0 s < minimum 8.0 s (SR-3)"
+        },
+        {
+          "trial": 7,
+          "refused": true,
+          "reason": "duration 5.0 s < minimum 8.0 s (SR-3)"
+        },
+        {
+          "trial": 8,
+          "refused": true,
+          "reason": "duration 5.0 s < minimum 8.0 s (SR-3)"
+        },
+        {
+          "trial": 9,
+          "refused": true,
+          "reason": "duration 5.0 s < minimum 8.0 s (SR-3)"
+        },
+        {
+          "trial": 10,
+          "refused": true,
+          "reason": "duration 5.0 s < minimum 8.0 s (SR-3)"
+        }
+      ],
+      "limits": {
+        "base.max_linear_speed_mps": 0.1,
+        "base.max_angular_speed_radps": 0.089,
+        "arm.min_move_duration_s": 8.0
+      },
+      "robot_yaml_hard_limits": "linear.x.max_velocity: 0.1\n        linear.y.max_velocity: 0.1\n        angular.z.max_velocity: 0.089   # SR-3 arm tip <= 0.1 m/s: arm axis 0.215 m + reach 0.902 m (24 Nov)"
+    },
+    "fr3_unreachable": {
+      "status": "pass",
+      "requirements": [
+        "FR-3"
+      ],
+      "time": "2026-12-03T10:05:43",
+      "verdict": "10/10 refused without motion",
+      "trials": [
+        {
+          "trial": 1,
+          "refused": true,
+          "moved": false,
+          "reason": "target height 2.50 m outside the band 0.20 .. 1.10 m (FR-3)"
+        },
+        {
+          "trial": 2,
+          "refused": true,
+          "moved": false,
+          "reason": "target height 2.50 m outside the band 0.20 .. 1.10 m (FR-3)"
+        },
+        {
+          "trial": 3,
+          "refused": true,
+          "moved": false,
+          "reason": "target height 2.50 m outside the band 0.20 .. 1.10 m (FR-3)"
+        },
+        {
+          "trial": 4,
+          "refused": true,
+          "moved": false,
+          "reason": "target height 2.50 m outside the band 0.20 .. 1.10 m (FR-3)"
+        },
+        {
+          "trial": 5,
+          "refused": true,
+          "moved": false,
+          "reason": "target height 2.50 m outside the band 0.20 .. 1.10 m (FR-3)"
+        },
+        {
+          "trial": 6,
+          "refused": true,
+          "moved": false,
+          "reason": "target height 2.50 m outside the band 0.20 .. 1.10 m (FR-3)"
+        },
+        {
+          "trial": 7,
+          "refused": true,
+          "moved": false,
+          "reason": "target height 2.50 m outside the band 0.20 .. 1.10 m (FR-3)"
+        },
+        {
+          "trial": 8,
+          "refused": true,
+          "moved": false,
+          "reason": "target height 2.50 m outside the band 0.20 .. 1.10 m (FR-3)"
+        },
+        {
+          "trial": 9,
+          "refused": true,
+          "moved": false,
+          "reason": "target height 2.50 m outside the band 0.20 .. 1.10 m (FR-3)"
+        },
+        {
+          "trial": 10,
+          "refused": true,
+          "moved": false,
+          "reason": "target height 2.50 m outside the band 0.20 .. 1.10 m (FR-3)"
+        }
+      ]
+    },
+    "fr8_status_rate": {
+      "status": "pass",
+      "requirements": [
+        "FR-8"
+      ],
+      "time": "2026-12-03T10:06:43",
+      "verdict": "2.00 Hz, longest gap 0.91 s (IDLE)",
+      "rate_hz": 1.9985197036458695,
+      "max_gap_s": 0.9067339897155762
+    },
+    "fr8_cancel": {
+      "status": "pass",
+      "requirements": [
+        "FR-8",
+        "SR-4"
+      ],
+      "time": "2026-12-03T10:12:39",
+      "verdict": "10/10 trials passed; longest TaskStatus gap while moving 0.507 s (published on the robot, FR-8)",
+      "results": "/home/eps/centaurus-session-logs/verify_real_2026-12-03_1004/test_cancel",
+      "stop_s": [
+        "0.184",
+        "0.195",
+        "0.094",
+        "0.081",
+        "0.168",
+        "0.194",
+        "0.068",
+        "0.165",
+        "0.06",
+        "0.215"
+      ],
+      "bag": "~/verify_verify_real_2026-12-03_1004/fr8_cancel",
+      "peak_cmd_mps": 0.10000000000000002,
+      "peak_odom_mps": 0.10678041691781437
+    },
+    "fr7_tasks": {
+      "status": "pass",
+      "requirements": [
+        "FR-7",
+        "FR-5"
+      ],
+      "time": "2026-12-03T10:20:59",
+      "verdict": "10/10 tasks completed in order (arrival checked by arm_interface, FR-5); TaskStatus gap while moving on the laptop 0.66 s",
+      "results": "/home/eps/centaurus-session-logs/verify_real_2026-12-03_1004/test_task",
+      "failures": [],
+      "note": "VR-2 accuracy is not measured on blocks"
+    },
+    "sr6_interlock": {
+      "status": "pass",
+      "requirements": [
+        "SR-6",
+        "FR-5"
+      ],
+      "time": "2026-12-03T10:21:52",
+      "verdict": "MoveBase refused: arm not in transport posture (SR-6); base moved 0.0 cm; arm back to transport: True "
+    },
+    "sr5_r7a": {
+      "status": "fail",
+      "requirements": [
+        "SR-5"
+      ],
+      "time": "2026-12-03T10:29:50",
+      "verdict": "7/10 pass; stop 0.943-1.091 s",
+      "trials": [
+        {
+          "trial": "sr5_r7a_1",
+          "pass": true,
+          "still_raw_s": 0.981,
+          "still_filtered_s": 1.009,
+          "first_zero_cmd_s": 0.516,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10835023202334085,
+          "states_after_loss": [
+            {
+              "t_rel": 0.541,
+              "state": "STOP",
+              "message": "operator heartbeat lost for 0.5 s (timeout 0.5 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 8.341,
+              "state": "IDLE",
+              "message": "reset by operator",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7a_2",
+          "pass": true,
+          "still_raw_s": 0.979,
+          "still_filtered_s": 1.047,
+          "first_zero_cmd_s": 0.514,
+          "latched": true,
+          "final_state": "ARM_TRANSPORT",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10542126432894287,
+          "states_after_loss": [
+            {
+              "t_rel": 0.539,
+              "state": "STOP",
+              "message": "operator heartbeat lost for 0.5 s (timeout 0.5 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 8.638,
+              "state": "IDLE",
+              "message": "reset by operator",
+              "reset_required": false
+            },
+            {
+              "t_rel": 12.189,
+              "state": "ARM_TRANSPORT",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7a_3",
+          "pass": false,
+          "still_raw_s": 1.031,
+          "still_filtered_s": 1.088,
+          "first_zero_cmd_s": 0.535,
+          "latched": true,
+          "final_state": "ARM_TRANSPORT",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10626838900304568,
+          "states_after_loss": [
+            {
+              "t_rel": 0.541,
+              "state": "STOP",
+              "message": "operator heartbeat lost for 0.5 s (timeout 0.5 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 8.59,
+              "state": "IDLE",
+              "message": "reset by operator",
+              "reset_required": false
+            },
+            {
+              "t_rel": 12.091,
+              "state": "ARM_TRANSPORT",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7a_4",
+          "pass": true,
+          "still_raw_s": 0.984,
+          "still_filtered_s": 1.052,
+          "first_zero_cmd_s": 0.519,
+          "latched": true,
+          "final_state": "ARM_TRANSPORT",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10716245639569029,
+          "states_after_loss": [
+            {
+              "t_rel": 0.543,
+              "state": "STOP",
+              "message": "operator heartbeat lost for 0.5 s (timeout 0.5 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 8.693,
+              "state": "IDLE",
+              "message": "reset by operator",
+              "reset_required": false
+            },
+            {
+              "t_rel": 12.044,
+              "state": "ARM_TRANSPORT",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7a_5",
+          "pass": true,
+          "still_raw_s": 0.984,
+          "still_filtered_s": 1.052,
+          "first_zero_cmd_s": 0.519,
+          "latched": true,
+          "final_state": "ARM_TRANSPORT",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10466548434398658,
+          "states_after_loss": [
+            {
+              "t_rel": 0.543,
+              "state": "STOP",
+              "message": "operator heartbeat lost for 0.5 s (timeout 0.5 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 8.544,
+              "state": "IDLE",
+              "message": "reset by operator",
+              "reset_required": false
+            },
+            {
+              "t_rel": 12.094,
+              "state": "ARM_TRANSPORT",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7a_6",
+          "pass": false,
+          "still_raw_s": 1.025,
+          "still_filtered_s": 1.042,
+          "first_zero_cmd_s": 0.529,
+          "latched": true,
+          "final_state": "ARM_TRANSPORT",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.104153151656964,
+          "states_after_loss": [
+            {
+              "t_rel": 0.534,
+              "state": "STOP",
+              "message": "operator heartbeat lost for 0.5 s (timeout 0.5 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 8.284,
+              "state": "IDLE",
+              "message": "reset by operator",
+              "reset_required": false
+            },
+            {
+              "t_rel": 12.035,
+              "state": "ARM_TRANSPORT",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7a_7",
+          "pass": false,
+          "still_raw_s": 1.091,
+          "still_filtered_s": 1.099,
+          "first_zero_cmd_s": 0.502,
+          "latched": true,
+          "final_state": "ARM_TRANSPORT",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.01,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10636287356796395,
+          "states_after_loss": [
+            {
+              "t_rel": 0.501,
+              "state": "STOP",
+              "message": "operator heartbeat lost for 0.5 s (timeout 0.5 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 8.25,
+              "state": "IDLE",
+              "message": "reset by operator",
+              "reset_required": false
+            },
+            {
+              "t_rel": 12.051,
+              "state": "ARM_TRANSPORT",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7a_8",
+          "pass": true,
+          "still_raw_s": 0.943,
+          "still_filtered_s": 1.0,
+          "first_zero_cmd_s": 0.504,
+          "latched": true,
+          "final_state": "ARM_TRANSPORT",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10558640356094018,
+          "states_after_loss": [
+            {
+              "t_rel": 0.502,
+              "state": "STOP",
+              "message": "operator heartbeat lost for 0.5 s (timeout 0.5 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 8.452,
+              "state": "IDLE",
+              "message": "reset by operator",
+              "reset_required": false
+            },
+            {
+              "t_rel": 12.005,
+              "state": "ARM_TRANSPORT",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7a_9",
+          "pass": true,
+          "still_raw_s": 0.946,
+          "still_filtered_s": 1.004,
+          "first_zero_cmd_s": 0.532,
+          "latched": true,
+          "final_state": "ARM_TRANSPORT",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10463452130854646,
+          "states_after_loss": [
+            {
+              "t_rel": 0.556,
+              "state": "STOP",
+              "message": "operator heartbeat lost for 0.5 s (timeout 0.5 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 8.556,
+              "state": "IDLE",
+              "message": "reset by operator",
+              "reset_required": false
+            },
+            {
+              "t_rel": 12.007,
+              "state": "ARM_TRANSPORT",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7a_10",
+          "pass": true,
+          "still_raw_s": 0.996,
+          "still_filtered_s": 1.024,
+          "first_zero_cmd_s": 0.507,
+          "latched": true,
+          "final_state": "ARM_TRANSPORT",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10568234280454147,
+          "states_after_loss": [
+            {
+              "t_rel": 0.506,
+              "state": "STOP",
+              "message": "operator heartbeat lost for 0.5 s (timeout 0.5 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 9.155,
+              "state": "IDLE",
+              "message": "reset by operator",
+              "reset_required": false
+            },
+            {
+              "t_rel": 12.156,
+              "state": "ARM_TRANSPORT",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "bag": "~/verify_verify_real_2026-12-03_1004/sr5_r7a",
+      "operator_heartbeat_max_gap_s": 8.298
+    },
+    "sr5_r7b": {
+      "status": "pass",
+      "requirements": [
+        "SR-5"
+      ],
+      "time": "2026-12-03T10:43:57",
+      "verdict": "9/10 pass; stop 0.797-1.001 s",
+      "trials": [
+        {
+          "trial": "sr5_r7b_1",
+          "pass": false,
+          "still_raw_s": 1.001,
+          "still_filtered_s": 1.068,
+          "first_zero_cmd_s": 0.515,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": null,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.1051665403519859,
+          "states_after_loss": [
+            {
+              "t_rel": 0.559,
+              "state": "STOP",
+              "message": "base move failed: ArmStatus stale: 0.36 s > 0.35 s (arm link lost, SR-5)",
+              "reset_required": true
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7b_2",
+          "pass": true,
+          "still_raw_s": 0.996,
+          "still_filtered_s": 1.052,
+          "first_zero_cmd_s": 0.522,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": null,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10535333790634582,
+          "states_after_loss": [
+            {
+              "t_rel": 0.555,
+              "state": "STOP",
+              "message": "base move failed: ArmStatus stale: 0.38 s > 0.35 s (arm link lost, SR-5)",
+              "reset_required": true
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7b_3",
+          "pass": true,
+          "still_raw_s": 0.797,
+          "still_filtered_s": 0.815,
+          "first_zero_cmd_s": 0.503,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": null,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.1070795284266279,
+          "states_after_loss": [
+            {
+              "t_rel": 0.559,
+              "state": "STOP",
+              "message": "base move failed: ArmStatus stale: 0.35 s > 0.35 s (arm link lost, SR-5)",
+              "reset_required": true
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7b_4",
+          "pass": true,
+          "still_raw_s": 0.856,
+          "still_filtered_s": 0.903,
+          "first_zero_cmd_s": 0.51,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": null,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10440888919714716,
+          "states_after_loss": [
+            {
+              "t_rel": 0.565,
+              "state": "STOP",
+              "message": "base move failed: ArmStatus stale: 0.35 s > 0.35 s (arm link lost, SR-5)",
+              "reset_required": true
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7b_5",
+          "pass": true,
+          "still_raw_s": 0.92,
+          "still_filtered_s": 0.977,
+          "first_zero_cmd_s": 0.505,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": null,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10371074299475842,
+          "states_after_loss": [
+            {
+              "t_rel": 0.531,
+              "state": "STOP",
+              "message": "base move failed: ArmStatus stale: 0.38 s > 0.35 s (arm link lost, SR-5)",
+              "reset_required": true
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7b_6",
+          "pass": true,
+          "still_raw_s": 0.913,
+          "still_filtered_s": 0.98,
+          "first_zero_cmd_s": 0.488,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": null,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10302268946251407,
+          "states_after_loss": [
+            {
+              "t_rel": 0.524,
+              "state": "STOP",
+              "message": "base move failed: ArmStatus stale: 0.37 s > 0.35 s (arm link lost, SR-5)",
+              "reset_required": true
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7b_7",
+          "pass": true,
+          "still_raw_s": 0.929,
+          "still_filtered_s": 0.996,
+          "first_zero_cmd_s": 0.485,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": null,
+          "peak_cmd_mps": 0.10000000000000003,
+          "peak_odom_mps": 0.10304802698454311,
+          "states_after_loss": [
+            {
+              "t_rel": 0.538,
+              "state": "STOP",
+              "message": "base move failed: ArmStatus stale: 0.36 s > 0.35 s (arm link lost, SR-5)",
+              "reset_required": true
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7b_8",
+          "pass": true,
+          "still_raw_s": 0.87,
+          "still_filtered_s": 0.928,
+          "first_zero_cmd_s": 0.525,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": null,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10549300844062341,
+          "states_after_loss": [
+            {
+              "t_rel": 0.58,
+              "state": "STOP",
+              "message": "base move failed: ArmStatus stale: 0.35 s > 0.35 s (arm link lost, SR-5)",
+              "reset_required": true
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7b_9",
+          "pass": true,
+          "still_raw_s": 0.841,
+          "still_filtered_s": 0.848,
+          "first_zero_cmd_s": 0.496,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": null,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10743166943301342,
+          "states_after_loss": [
+            {
+              "t_rel": 0.55,
+              "state": "STOP",
+              "message": "base move failed: ArmStatus stale: 0.36 s > 0.35 s (arm link lost, SR-5)",
+              "reset_required": true
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7b_10",
+          "pass": true,
+          "still_raw_s": 0.986,
+          "still_filtered_s": 1.044,
+          "first_zero_cmd_s": 0.492,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": null,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10835596830828707,
+          "states_after_loss": [
+            {
+              "t_rel": 0.547,
+              "state": "STOP",
+              "message": "base move failed: ArmStatus stale: 0.35 s > 0.35 s (arm link lost, SR-5)",
+              "reset_required": true
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "bag": "~/verify_verify_real_2026-12-03_1004/sr5_r7b",
+      "operator_heartbeat_max_gap_s": 0.57
+    },
+    "sr5_r7c": {
+      "status": "pass",
+      "requirements": [
+        "SR-5"
+      ],
+      "time": "2026-12-03T10:53:05",
+      "verdict": "8/10 pass; stop 0.834-1.037 s",
+      "trials": [
+        {
+          "trial": "sr5_r7c_1",
+          "pass": true,
+          "still_raw_s": 0.991,
+          "still_filtered_s": 1.058,
+          "first_zero_cmd_s": 0.505,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10637197754471192,
+          "states_after_loss": [
+            {
+              "t_rel": 11.522,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7c_2",
+          "pass": true,
+          "still_raw_s": 0.967,
+          "still_filtered_s": 1.035,
+          "first_zero_cmd_s": 0.512,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10437585036876407,
+          "states_after_loss": [
+            {
+              "t_rel": 10.132,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7c_3",
+          "pass": true,
+          "still_raw_s": 0.988,
+          "still_filtered_s": 1.045,
+          "first_zero_cmd_s": 0.516,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10723705629970781,
+          "states_after_loss": [
+            {
+              "t_rel": 10.901,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7c_4",
+          "pass": false,
+          "still_raw_s": 1.037,
+          "still_filtered_s": 1.085,
+          "first_zero_cmd_s": 0.539,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.1039501906281506,
+          "states_after_loss": [
+            {
+              "t_rel": 11.656,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7c_5",
+          "pass": false,
+          "still_raw_s": 1.001,
+          "still_filtered_s": 1.049,
+          "first_zero_cmd_s": 0.509,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10696807967817566,
+          "states_after_loss": [
+            {
+              "t_rel": 11.617,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7c_6",
+          "pass": true,
+          "still_raw_s": 0.834,
+          "still_filtered_s": 0.852,
+          "first_zero_cmd_s": 0.516,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10560572034286962,
+          "states_after_loss": [
+            {
+              "t_rel": 10.753,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7c_7",
+          "pass": true,
+          "still_raw_s": 0.883,
+          "still_filtered_s": 0.941,
+          "first_zero_cmd_s": 0.538,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.1050158392698583,
+          "states_after_loss": [
+            {
+              "t_rel": 10.65,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7c_8",
+          "pass": true,
+          "still_raw_s": 0.92,
+          "still_filtered_s": 0.988,
+          "first_zero_cmd_s": 0.535,
+          "latched": true,
+          "final_state": "BASE_MOVE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10248099369446105,
+          "states_after_loss": []
+        },
+        {
+          "trial": "sr5_r7c_9",
+          "pass": true,
+          "still_raw_s": 0.87,
+          "still_filtered_s": 0.888,
+          "first_zero_cmd_s": 0.549,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10731246156150277,
+          "states_after_loss": [
+            {
+              "t_rel": 10.195,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7c_10",
+          "pass": true,
+          "still_raw_s": 0.926,
+          "still_filtered_s": 0.934,
+          "first_zero_cmd_s": 0.533,
+          "latched": true,
+          "final_state": "BASE_MOVE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10487681252049715,
+          "states_after_loss": []
+        }
+      ],
+      "notes": [],
+      "bag": "~/verify_verify_real_2026-12-03_1004/sr5_r7c",
+      "operator_heartbeat_max_gap_s": 0.658
+    },
+    "sr5_r7d": {
+      "status": "pass",
+      "requirements": [
+        "SR-5"
+      ],
+      "time": "2026-12-03T11:04:54",
+      "verdict": "10/10 pass; stop 0.386-0.499 s",
+      "trials": [
+        {
+          "trial": "sr5_r7d_1",
+          "pass": true,
+          "still_raw_s": 0.484,
+          "still_filtered_s": 0.552,
+          "first_zero_cmd_s": null,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.1056487645471289,
+          "states_after_loss": [
+            {
+              "t_rel": 0.858,
+              "state": "STOP",
+              "message": "base status lost for 1.0 s (timeout 1.0 s, SR-5)",
+              "reset_required": true
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7d_2",
+          "pass": true,
+          "still_raw_s": 0.489,
+          "still_filtered_s": 0.517,
+          "first_zero_cmd_s": null,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10657754837633093,
+          "states_after_loss": [
+            {
+              "t_rel": 0.859,
+              "state": "STOP",
+              "message": "base status lost for 1.0 s (timeout 1.0 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 10.551,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7d_3",
+          "pass": true,
+          "still_raw_s": 0.499,
+          "still_filtered_s": 0.517,
+          "first_zero_cmd_s": null,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10616913906617036,
+          "states_after_loss": [
+            {
+              "t_rel": 0.958,
+              "state": "STOP",
+              "message": "base status lost for 1.0 s (timeout 1.0 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 10.771,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7d_4",
+          "pass": true,
+          "still_raw_s": 0.498,
+          "still_filtered_s": 0.556,
+          "first_zero_cmd_s": null,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10564874918187465,
+          "states_after_loss": [
+            {
+              "t_rel": 1.019,
+              "state": "STOP",
+              "message": "base status lost for 1.0 s (timeout 1.0 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 11.103,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7d_5",
+          "pass": true,
+          "still_raw_s": 0.449,
+          "still_filtered_s": 0.506,
+          "first_zero_cmd_s": null,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10321927422210872,
+          "states_after_loss": [
+            {
+              "t_rel": 0.852,
+              "state": "STOP",
+              "message": "base status lost for 1.0 s (timeout 1.0 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 10.93,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7d_6",
+          "pass": true,
+          "still_raw_s": 0.412,
+          "still_filtered_s": 0.43,
+          "first_zero_cmd_s": null,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.1059447588076234,
+          "states_after_loss": [
+            {
+              "t_rel": 0.892,
+              "state": "STOP",
+              "message": "base status lost for 1.0 s (timeout 1.0 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 10.961,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7d_7",
+          "pass": true,
+          "still_raw_s": 0.424,
+          "still_filtered_s": 0.432,
+          "first_zero_cmd_s": null,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10201289074232268,
+          "states_after_loss": [
+            {
+              "t_rel": 0.923,
+              "state": "STOP",
+              "message": "base status lost for 1.0 s (timeout 1.0 s, SR-5)",
+              "reset_required": true
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7d_8",
+          "pass": true,
+          "still_raw_s": 0.44,
+          "still_filtered_s": 0.458,
+          "first_zero_cmd_s": null,
+          "latched": true,
+          "final_state": "STOP",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000003,
+          "peak_odom_mps": 0.10445353293729703,
+          "states_after_loss": [
+            {
+              "t_rel": 0.861,
+              "state": "STOP",
+              "message": "base status lost for 1.0 s (timeout 1.0 s, SR-5)",
+              "reset_required": true
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7d_9",
+          "pass": true,
+          "still_raw_s": 0.425,
+          "still_filtered_s": 0.683,
+          "first_zero_cmd_s": null,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.10299225297567745,
+          "states_after_loss": [
+            {
+              "t_rel": 0.854,
+              "state": "STOP",
+              "message": "base status lost for 1.0 s (timeout 1.0 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 10.494,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        },
+        {
+          "trial": "sr5_r7d_10",
+          "pass": true,
+          "still_raw_s": 0.386,
+          "still_filtered_s": 0.393,
+          "first_zero_cmd_s": null,
+          "latched": true,
+          "final_state": "IDLE",
+          "arm_reach_after_loss": false,
+          "arm_max_change_deg": 0.0,
+          "peak_cmd_mps": 0.10000000000000002,
+          "peak_odom_mps": 0.1034405640117271,
+          "states_after_loss": [
+            {
+              "t_rel": 0.954,
+              "state": "STOP",
+              "message": "base status lost for 1.0 s (timeout 1.0 s, SR-5)",
+              "reset_required": true
+            },
+            {
+              "t_rel": 10.113,
+              "state": "IDLE",
+              "message": "",
+              "reset_required": false
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "bag": "~/verify_verify_real_2026-12-03_1004/sr5_r7d",
+      "operator_heartbeat_max_gap_s": 0.476
+    },
+    "nfr2_soak": {
+      "status": "pass",
+      "requirements": [
+        "NFR-2",
+        "NFR-3"
+      ],
+      "time": "2026-12-03T11:38:48",
+      "verdict": "NFR-2 met: True; pings {'kinova_lost': 0, 'kinova_sent': 9018, 'robot_lost': 0, 'robot_sent': 9110}; longest operator heartbeat gap 0.375 s (timeout 0.5 s)",
+      "soak_md": "/home/eps/centaurus-session-logs/verify_real_2026-12-03_1004/soak_test_soak.md",
+      "bag": "~/verify_verify_real_2026-12-03_1004/nfr2_soak",
+      "kinova_lost": 0,
+      "kinova_sent": 9018,
+      "robot_lost": 0,
+      "robot_sent": 9110
+    },
+    "sr3_webapp": {
+      "status": "pass",
+      "requirements": [
+        "SR-3"
+      ],
+      "time": "2026-12-03T12:34:51",
+      "verdict": "Web App limits: Cartesian linear speed set to 0.1m/s; Cartesian angular 20deg/s, joint speed 50deg/s, unchanged; Cartesian waypoint trajectory joint accelarations empty in the Web App (\"must be a valid number\"), not changed; link after the driver restart 0% packet loss",
+      "evidence_file": "photos on Melanie's phone will upload to drive"
+    },
+    "estop_end": {
+      "status": "pass",
+      "requirements": [
+        "SR-1",
+        "SR-4"
+      ],
+      "time": "2026-12-03T12:36:02",
+      "verdict": "e-stop latched and released with reset"
+    },
+    "cleanup": {
+      "status": "pass",
+      "requirements": [],
+      "time": "2026-12-03T12:37:12",
+      "robot_sudo_rule": "removed",
+      "laptop_iptables_rules_left": "0",
+      "robot_logs": "/home/robot/verify_verify_real_2026-12-03_1004/journal: clearpath-manipulators.log clearpath-robot.log  /home/robot/verify_verify_real_2026-12-03_1004/launch: centaurus_launch_20261203_094816.log centaurus_launch_20261203_104429.log centaurus_launch_20261203_104516.log centaurus_launch_20261203_104603.log centaurus_launch_20261203_104651.log centaurus_launch_20261203_104738.log centaurus_launch_20261203_104827.log centaurus_launch_20261203_104915.log centaurus_launch_20261203_105001.log centaurus_launch_20261203_105049.log centaurus_launch_20261203_105137.log centaurus_launch_20261203_105341.log centaurus_launch_20261203_105427.log centaurus_launch_20261203_105514.log centaurus_launch_20261203_105559.log centaurus_launch_20261203_105647.log centaurus_launch_20261203_105735.log centaurus_launch_20261203_110055.log centaurus_launch_20261203_110142.log centaurus_launch_20261203_110229.log centaurus_launch_20261203_110314.log",
+      "robot_data": "/home/eps/centaurus-session-logs/verify_real_2026-12-03_1004/robot",
+      "report": "/home/eps/centaurus-session-logs/verify_real_2026-12-03_1004/summary.md",
+      "verdict": "report /home/eps/centaurus-session-logs/verify_real_2026-12-03_1004/summary.md"
+    }
+  }
+}

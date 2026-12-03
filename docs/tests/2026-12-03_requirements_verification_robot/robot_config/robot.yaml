@@ -1,0 +1,94 @@
+# CENTAURUS - DRAFT robot.yaml for the REAL Ridgeback R100-0135 (ROS 2 Jazzy)
+# Destination on the robot: /etc/clearpath/robot.yaml
+# Based on: centaurus-env/config/robot.yaml (inherited simulation config) and the
+# Clearpath robot.yaml docs (system, serial, platform, controller, battery, wireless, sensors pages).
+# Lines marked TODO must be filled in or checked before use. Not yet tested on the robot.
+
+serial_number: r100-0135
+version: 0                        # as in the inherited config
+
+system:
+  username: robot                 # default user after the Clearpath Jazzy install
+  hosts:
+    - hostname: cpr-r100-0135
+      ip: 192.168.131.1
+    - hostname: offboard-computer # our workstation / laptop on the robot network
+      ip: 192.168.131.5           # agreed
+  ros2:
+    namespace: r100_0135
+    domain_id: 0                  # decided 4 Nov 2026: keep 0 for now (same as the VM); revisit for a shared lab network
+    middleware:
+      implementation: rmw_fastrtps_cpp
+    workspaces:
+      - /home/robot/kortex_ws/install/setup.bash
+
+platform:
+  type: r100                      # as in the inherited config
+  controller: ps4                 # a PS4 controller is paired today (ps4 -> js0)
+  mcu:
+    protocol: proton
+  # battery: left out on purpose - type unknown (no label found); the field is only needed
+  #          for Clearpath smart batteries that get their own driver node
+  wireless:
+    enable_wireless_watcher: true # monitors the robot's own Wi-Fi link; does NOT set SSID/password
+  extras:
+    ros_parameters:
+      # SAFETY: Clearpath's default joystick speed for the Ridgeback is 0.4 m/s (normal and turbo),
+      # and the current Noetic setup also uses 0.4 m/s (scale_linear x/y). Our guidelines allow 0.1 m/s.
+      # Nesting checked against Clearpath's Extras page: node name, then flat dotted keys.
+      teleop_twist_joy_node:
+        scale_linear.x: 0.1
+        scale_linear.y: 0.1
+        scale_linear_turbo.x: 0.1
+        scale_linear_turbo.y: 0.1
+        scale_angular.yaw: 0.3        # TODO team choice (no official limit in our guidelines)
+        scale_angular_turbo.yaw: 0.3
+      # ADR-012 (24 Nov 2026): own twist_mux input for CENTAURUS (ADR-006).
+      twist_mux:
+        topics.centaurus.topic: centaurus/cmd_vel
+        topics.centaurus.timeout: 0.5
+        topics.centaurus.priority: 5
+      # ADR-012 option B: hard per-axis limit for ALL velocity commands (joystick included).
+      # Controller name confirmed on R100-0135 with "ros2 node list" (24 Nov 2026).
+      platform_velocity_controller:
+        linear.x.max_velocity: 0.1
+        linear.x.min_velocity: -0.1
+        linear.y.max_velocity: 0.1
+        linear.y.min_velocity: -0.1
+        angular.z.max_velocity: 0.089   # SR-3 arm tip <= 0.1 m/s: arm axis 0.215 m + reach 0.902 m (24 Nov)
+        angular.z.min_velocity: -0.089
+
+sensors:
+  # The IMU is built into the platform (published by ridgeback_node today),
+  # so there is NO separate imu entry. The inherited microstrain_imu entry is removed.
+  lidar2d:
+    - model: hokuyo_ust           # Hokuyo UST-10LX ("Smart-URG mini")
+      urdf_enabled: true
+      launch_enabled: true
+      parent: base_link           # same reference as on Noetic
+      xyz: [0.393, 0.0, 0.233]    # measured on Noetic 4 Nov 2026: tf base_link -> front_laser
+      rpy: [0.0, 0.0, 0.0]        # idem; TODO after install check in RViz that the scan lines up with the robot
+      ros_parameters:
+        urg_node:
+          laser_frame_id: lidar2d_0_laser
+          ip_address: 192.168.131.20
+          ip_port: 10940
+          angle_min: -2.356
+          angle_max: 2.356
+
+# No manipulators section for the real robot yet: the Kinova is not mounted.
+# The simulation config keeps the kinova_gen3_7dof entry; it is added here at D7.
+
+# Kinova Gen3 on the Netgear switch, driver on the onboard computer (ADR-008 Route B, 19 Nov 2026).
+# Tethered test: arm on the table, xyz / rpy are placeholders until the mounting plate is fitted.
+manipulators:
+  moveit:
+    enable: true   # 25 Nov 2026: on again; the drop-outs of 24 Nov were a stuck Kortex driver session (packet loss to the arm until clearpath-manipulators stop + start), not MoveIt
+  arms:
+    - model: kinova_gen3_7dof
+      parent: default_mount
+      xyz: [0.215, 0.0, 0.0]      # 25 Nov 2026: arm axis 0.215 m forward of base_link; default_mount = base_link + (0, 0, 0.295) on R100-0135 (TF), z 0: arm base 0.319 m measured vs default_mount 0.321 m
+      rpy: [0.0, 0.0, 0.0]
+      ip: 192.168.131.40
+      port: 10000
+      vision: false
