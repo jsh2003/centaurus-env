@@ -31,6 +31,23 @@ lifted on 2 Dec, as SR-5 asks. The arm stayed folded in transport during every b
 tipping case of MR-3 (arm extended while braking) never occurred. All robot values below (stop times, speeds)
 are floor values.
 
+The floor run is mode M4b of `docs/SAFETY.md` version 1.0, which allows it only after all M4b gates of section
+10.2 are closed (§8.2). They were not all closed on 3 Dec (status in
+[`docs/2026-12-03_lab_procedure_vr2_floor.md`](../2026-12-03_lab_procedure_vr2_floor.md)):
+
+| Gate | Status on 3 Dec | Note |
+|---|---|---|
+| G1 VBAT stays on when a stop button is pressed | Partly | one press on 26 Nov |
+| G2 rotation hard limit ±0.089 rad/s | Met | `angular.z` ±0.089 in [`robot_config/platform_control.yaml`](2026-12-03_requirements_verification_robot/robot_config/platform_control.yaml), read after the run |
+| G3 battery power-up checks | Partly | battery 24.3–24.5 V; Anderson record missing |
+| G4 Ridgeback stop during an arm motion stops the arm within 1 s | Open | no Ridgeback stop was pressed during an arm motion on 3 Dec |
+| G5 connection-loss and cancel tests in M4a | Partly | tested on blocks on 2 Dec; commit `fbc289a` was not run on blocks before the floor run |
+| G6 heartbeat timeout | Partly | 0.5 s kept (see V1) |
+| G7 tipping analysis (MR-3) | Open | arm folded during every base move |
+| G8 bolt torque (MR-4) | Open | |
+| G9 cables, strain relief, Kinova box (MR-6) | Open | |
+| G10 zone, marks, plate geometry | Partly | |
+
 ## Results per stage
 
 | Stage | Requirements | Result | Evidence |
@@ -62,7 +79,7 @@ reset. Only the time to standstill failed. Per trial: `summary.json`.
 | V1 | SR-5 R7a: the stop takes detection 0.50–0.55 s (operator heartbeat timeout 0.5 s) plus 0.41–0.59 s from the first zero command to standstill in the odometry. R7b and R7c sit at the same limit | SR-5 partly met. The platform controller already allows −1.0 m/s² (`robot_config/platform_control.yaml`), about 0.1 s from 0.1 m/s, so the time after the zero command is not the deceleration limit. Decided 3 Dec: report as partly met with this cause. Later: shorten the timeout (the soak saw a 0.375 s gap, T4.2.e a 0.75 s stall) and rerun the Digital Twin and the SR-5 stages | Hof (team decision) |
 | V2 | Kortex Web App: the joint accelerations of the Cartesian waypoint trajectory are empty, with "must be a valid number" | Left unchanged; factory value to be found before it is set. Photos with Hof | Hof |
 | V3 | `test_task` rows show `passed=False`: no external end-effector measurement was entered (`nan`) | Not a failure of fr7_tasks (tasks completed in order). VR-2 is still not measured as in §6 | Rico (VR-2) |
-| V4 | The run was on the floor, not on blocks | Approved orally by the technical supervisors; see Deviation | Hof |
+| V4 | The run was on the floor, not on blocks, before all M4b gates were closed (G4 and G7–G9 open) | Approved orally by the technical supervisors; see Deviation. Close the gates before the next floor session | Hof; gates: Rico, Gielen |
 
 ## Files
 
