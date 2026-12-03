@@ -18,7 +18,8 @@
 - **Pass:** every stage except one. FR-2, FR-3, FR-5, FR-7, FR-8, SR-1, SR-3, SR-4, SR-6, NFR-2 and NFR-3 are met
   on the robot.
 - **Fail:** SR-5 R7a (laptop link cut while the base drives): 7 of 10 trials stopped within 1 s; VR-2 needs 8.
-  R7b, R7c and R7d passed. SR-5 is **not met**; the team decided on 3 Dec to report it so, without a code change.
+  R7b, R7c and R7d passed. SR-5 is **partly met**: every part of it worked in all 40 trials, but 3 of 10 R7a
+  stops took 1.03–1.09 s. The team decided on 3 Dec to report it so, without a code change.
 - The clean-up removed the temporary robot sudo rule and left 0 laptop iptables rules.
 
 ## Deviation
@@ -58,7 +59,7 @@ reset. Only the time to standstill failed. Per trial: `summary.json`.
 
 | ID | Finding | Effect, mitigation | Owner |
 |---|---|---|---|
-| V1 | SR-5 R7a: the stop takes detection 0.50–0.55 s (operator heartbeat timeout 0.5 s) plus 0.43–0.59 s from the first zero command to standstill in the odometry. R7b and R7c sit at the same limit | SR-5 not met. The platform controller already allows −1.0 m/s² (`robot_config/platform_control.yaml`), about 0.1 s from 0.1 m/s, so the time after the zero command is not the deceleration limit. Options: report as not met with this cause, or shorten the timeout (the soak saw a 0.375 s gap, T4.2.e a 0.75 s stall) and rerun the Digital Twin and the SR-5 stages | Hof (team decision) |
+| V1 | SR-5 R7a: the stop takes detection 0.50–0.55 s (operator heartbeat timeout 0.5 s) plus 0.43–0.59 s from the first zero command to standstill in the odometry. R7b and R7c sit at the same limit | SR-5 partly met. The platform controller already allows −1.0 m/s² (`robot_config/platform_control.yaml`), about 0.1 s from 0.1 m/s, so the time after the zero command is not the deceleration limit. Decided 3 Dec: report as partly met with this cause. Later: shorten the timeout (the soak saw a 0.375 s gap, T4.2.e a 0.75 s stall) and rerun the Digital Twin and the SR-5 stages | Hof (team decision) |
 | V2 | Kortex Web App: the joint accelerations of the Cartesian waypoint trajectory are empty, with "must be a valid number" | Left unchanged; factory value to be found before it is set. Photos with Hof | Hof |
 | V3 | `test_task` rows show `passed=False`: no external end-effector measurement was entered (`nan`) | Not a failure of fr7_tasks (tasks completed in order). VR-2 is still not measured as in §6 | Rico (VR-2) |
 | V4 | The run was on the floor, not on blocks | Approved orally by the technical supervisors; see Deviation | Hof |
