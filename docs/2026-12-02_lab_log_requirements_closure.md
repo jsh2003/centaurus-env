@@ -2,8 +2,8 @@
 
 - **What:** the session of `docs/2026-12-01_lab_procedure_requirements_closure.md` (R1–R9) on the robot, on
   blocks, plus the supervisors' demo at 11:00.
-- **Who:** operator Hof on site, with Claude Code on the laptop VM. Safety person and checker: **not recorded**
-  (procedure §2.3 asks for the names; add them).
+- **Who:** operator Melanie Hof on site, with Claude Code on the laptop VM; safety person Manuel Rico; checker
+  Jean Gielen (SR-1; names added on 3 Dec by Hof, the same roles as in the run of 3 Dec).
 - **Times:** CET (UTC+1). Bag times are converted from the robot clock (UTC).
 - **Software:** robot and laptop VM both on main **`d99a328`**, built and deployed at 09:25 (FR-2). The previous
   robot build is in `~/centaurus_ws_backup_20261202_0925`. The laptop session script ran from branch
