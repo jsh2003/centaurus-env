@@ -8,7 +8,7 @@
 | **Robots** | Ridgeback R100-0135 with the Kinova Gen3 mounted on the plate, arm powered from the Ridgeback VBAT port; arm in the technician park pose all session |
 | **Motion** | None. No arm or base motion was planned or sent; the one base command was refused by the software (SR-6 check) |
 | **Session** | 30 Nov 2026, 08:35–09:13 UTC (robot clock), ENIT LGP lab |
-| **People** | Manuel Rico (operator, test owner, safety owner). Other people present and the e-stop person: **to fill** |
+| **People** | Manuel Rico (operator, test owner, safety owner), safety person at the e-stop Jean Gielen, checker Melanie Hof (SR-1; names added on 3 Dec by Hof) |
 | **Procedure** | Fast lab runbook (Claude Doc, team), first full run; helper file `~/centaurus_helpers.sh` on the robot |
 | **Software on the robot** | Archive `centaurus-5b8cb26-d7` (commit `5b8cb26` plus the bringup files of `d7-first-combined-motion`), the robot's build until 2 Dec; launched in tmux session `centaurus` |
 | **Evidence** | Command output pasted during the session (chat transcript). No log file was saved on the robot or the VM |
@@ -76,7 +76,7 @@ workstation link, and a fresh e-stop press with the software running. These were
 ## Deviations from the procedure
 
 - Outputs were pasted in the chat but not saved as a file.
-- People present and the e-stop person are not recorded.
+- People present and the e-stop person were not recorded in the session; added on 3 Dec by Hof (see People).
 - The runbook journal step after the restart (4a) was skipped.
 
 ## Sources

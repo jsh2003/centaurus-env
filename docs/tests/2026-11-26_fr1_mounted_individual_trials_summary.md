@@ -7,7 +7,7 @@
 | **Requirements** | FR-1, FR-4, FR-5, SR-3, SR-4, SR-6 |
 | **Robots** | Ridgeback R100-0135 on blocks (mode M4a), Kinova Gen3 mounted on the plate, powered from the Ridgeback VBAT port |
 | **Session** | 26 Nov 2026, 10:41–12:15 UTC, ENIT LGP lab |
-| **People** | Manuel Rico (test owner, safety owner, operator), Jean Gielen (Ridgeback e-stop) |
+| **People** | Manuel Rico (test owner, safety owner, operator), Jean Gielen (Ridgeback e-stop), checker Melanie Hof (SR-1; checker added on 3 Dec by Hof) |
 | **Full report** | [`2026-11-26_fr1_mounted_individual_trials.pdf`](2026-11-26_fr1_mounted_individual_trials.pdf) (11 pages) |
 | **Command log** | [`2026-11-26_fr1_mounted_individual_trials_robot.log`](2026-11-26_fr1_mounted_individual_trials_robot.log) (`~/fr1_individual_2026-11-26.log` on the robot) |
 | **Drive** | `D4-ROS2 MIGRATION`: same PDF and log |
