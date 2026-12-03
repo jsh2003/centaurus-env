@@ -49,6 +49,11 @@ Time limits: base_interface owns the real base time limit (distance-dependent, F
     moving -> STOP with manual reset (SR-4, SR-5), standing still -> FAILED (ADR-007;
     arm rule added by Hof, 18 Nov).
 
+Link loss inside a step (SR-5, lab 2 Dec R7b): a layer that ends its step because a link or its
+    watchdog was lost (reason contains 'SR-5' or starts with 'watchdog') ends the task in STOP
+    with manual reset, not in FAILED: base_interface stops the base on a stale ArmStatus 0.35 s
+    after the arm link is lost, before the supervisor's own status timeout (1 s) fires.
+
 Deliberately NOT done here: no ROS, no publishing (the node publishes TaskSnapshot as TaskStatus).
 """
 
@@ -64,6 +69,25 @@ from centaurus_coordinator.core.safety_supervisor import SafetyInputs, SafetySup
 from centaurus_coordinator.core.state_machine import (Event, MOVING_STATES, State,
                                                       TaskStateMachine)
 from centaurus_coordinator.core.target_splitter import BaseOnlyTarget, SplitterConfig, TaskTarget
+
+
+def is_link_loss_failure(reason: str) -> bool:
+    """
+    Return True if a failed step was ended by a lost link or a tripped watchdog (SR-5).
+
+    Parameters
+    ----------
+    reason
+        Failure reason reported by arm_interface or base_interface, e.g. 'ArmStatus stale:
+        0.51 s > 0.35 s (arm link lost, SR-5)' or 'watchdog: heartbeat stale'.
+
+    Returns
+    -------
+    bool
+        True if the reason names SR-5 or starts with 'watchdog'.
+
+    """
+    return 'SR-5' in reason or reason.startswith('watchdog')
 
 
 @dataclass(frozen=True)
@@ -391,7 +415,7 @@ class TaskRunner:
             result = self._handle.poll()
             if result.status is StepStatus.FAILED:
                 self._handle = None
-                self._finish(Event.STEP_FAILED, f'arm transport failed: {result.reason}')
+                self._step_failed(f'arm transport failed: {result.reason}', result.reason)
                 return
             if result.status is StepStatus.PENDING:
                 if self._step_elapsed() >= self.config.arm_step_timeout_s:
@@ -431,7 +455,7 @@ class TaskRunner:
             self._step = 'arm: computing goal from the measured stop pose'
         elif result.status is StepStatus.FAILED:
             self._handle = None
-            self._finish(Event.STEP_FAILED, f'base move failed: {result.reason}')
+            self._step_failed(f'base move failed: {result.reason}', result.reason)
         elif self._step_elapsed() >= self.config.base_step_timeout_s:
             # ADR-007: read BaseStatus.moving BEFORE the cancel; still driving -> STOP (SR-5)
             still_driving = self.base.snapshot().moving
@@ -453,7 +477,7 @@ class TaskRunner:
         if result.status is StepStatus.FAILED:
             self._handle = None
             what = 'arm goal refused' if self._reach_phase == 'ik' else 'arm reach failed'
-            self._finish(Event.STEP_FAILED, f'{what}: {result.reason}')
+            self._step_failed(f'{what}: {result.reason}', result.reason)
         elif result.status is StepStatus.SUCCEEDED and self._reach_phase == 'ik':
             self._start_step(self.arm.move_joints(tuple(result.payload),
                                                   self.config.arm_reach_duration_s))
@@ -613,6 +637,23 @@ class TaskRunner:
         self._finished = True
         self._success = success and transition.new is State.DONE
         self._step = 'done' if self._success else 'failed'
+
+    def _step_failed(self, message: str, layer_reason: str) -> None:
+        """
+        End the task after a failed step: STOP on link loss (SR-5), otherwise FAILED.
+
+        Parameters
+        ----------
+        message
+            Text for TaskStatus.message, e.g. 'base move failed: <reason>'.
+        layer_reason
+            The reason reported by the layer, checked with is_link_loss_failure.
+
+        """
+        if is_link_loss_failure(layer_reason):
+            self._enter_stop(Event.SAFETY_STOP, message)
+        else:
+            self._finish(Event.STEP_FAILED, message)
 
     def _enter_stop(self, event: Event, reason: str) -> None:
         """

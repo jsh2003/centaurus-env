@@ -89,6 +89,20 @@ def test_reports_success_only_after_controller_confirms(ros, arm_params, fake_ik
     assert trajectory.points[-1].time_from_start.sec == 8
 
 
+def test_success_without_arrival_is_reported_as_failure(ros, arm_params, fake_ik):
+    """
+    Fail with 'did not arrive' when the controller reports success but the joints did not move.
+
+    Lab 25 Nov, 1 and 2 Dec (F1): the Kortex controller reported "Goal reached, success!" with the
+    arm stopped half-way or in fault. Requirement: FR-5.
+    """
+    _, fake, client, _ = start(ros, arm_params, fake_ik)
+    fake.freeze = True
+    result = run_goal(ros, client, MoveArm.Goal(named_pose='home', duration_s=8.0))
+    assert not result.success
+    assert 'did not arrive' in result.reason and 'FR-5' in result.reason
+
+
 def test_controller_failure_is_reported_with_reason(ros, arm_params, fake_ik):
     """Report failure with the controller's error string when the controller aborts (FR-5)."""
     _, _, client, _ = start(ros, arm_params, fake_ik, succeed=False)

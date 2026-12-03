@@ -156,6 +156,62 @@ def test_status_reports_odometry_frame(ros, base_params):
     assert ros.wait_for(lambda: statuses and statuses[-1].header.frame_id == 'odom', 3.0)
 
 
+class OperatorRig(Rig):
+    """Rig whose base_interface also watches an operator heartbeat at 10 Hz (SR-5, 2 Dec)."""
+
+    def __init__(self, ros, base_params, beating=True):
+        """Start the operator heartbeat (if beating), then the Rig with the topic configured."""
+        prefix_holder = {}
+
+        def params(prefix):
+            prefix_holder['p'] = prefix
+            values = base_params(prefix)
+            values['centaurus']['operator_heartbeat_topic'] = f'{prefix}/operator_heartbeat'
+            return values
+        self.operator_on = threading.Event()
+        if beating:
+            self.operator_on.set()
+        super().__init__(ros, params)
+        qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+        self._op_pub = self.helper.create_publisher(
+            Heartbeat, f'{prefix_holder["p"]}/operator_heartbeat', qos)
+        self._op_seq = 0
+        self.helper.create_timer(0.1, self._operator_beat)
+
+    def _operator_beat(self):
+        """Publish one operator heartbeat while enabled."""
+        if self.operator_on.is_set():
+            self._op_seq += 1
+            self._op_pub.publish(Heartbeat(seq=self._op_seq))
+
+
+def test_lost_operator_heartbeat_stops_base_by_itself(ros, base_params):
+    """
+    Stop within 1 s and abort with an SR-5 reason when the operator heartbeat stops mid-drive.
+
+    Lab 2 Dec, R7a: without this check the base stopped only after task_server's cancel.
+    Requirement: SR-5.
+    """
+    rig = OperatorRig(ros, base_params)
+    time.sleep(0.5)
+    handle = rig.send(5.0, 0.0, 0.0)
+    assert ros.wait_for(rig.moving, 3.0)
+    t_loss = time.monotonic()
+    rig.operator_on.clear()
+    result = ros.wait_future(handle.get_result_async(), 3.0).result
+    zero = rig.odom.first_zero_command_after(t_loss)
+    assert zero is not None and zero - t_loss <= 1.0
+    assert not result.success and 'operator' in result.reason and 'SR-5' in result.reason
+
+
+def test_refuses_to_drive_without_operator_heartbeat(ros, base_params):
+    """Refuse a goal with an SR-5 reason and send no motion without operator heartbeat (SR-5)."""
+    rig = OperatorRig(ros, base_params, beating=False)
+    result = ros.wait_future(rig.send(1.0, 0.0, 0.0).get_result_async(), 5.0).result
+    assert not result.success and 'SR-5' in result.reason
+    assert not any((vx, vy, wz) != (0.0, 0.0, 0.0) for _, vx, vy, wz in rig.odom.twist_log)
+
+
 def test_stale_odometry_stops_base(ros, base_params):
     """Stop within 1 s and abort with a 'stale' reason when odometry stops (SR-5)."""
     rig = Rig(ros, base_params)

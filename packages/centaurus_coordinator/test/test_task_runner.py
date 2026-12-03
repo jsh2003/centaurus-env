@@ -178,6 +178,46 @@ def test_base_time_limit_of_base_interface_fails_task(fake_clock, splitter_confi
     assert not any(c[0] in ('compute_arm_goal', 'move_joints') for c in arm.calls)
 
 
+@pytest.mark.parametrize('reason', [
+    'ArmStatus stale: 0.51 s > 0.35 s (arm link lost, SR-5)',
+    'operator heartbeat lost: 0.52 s > 0.50 s (SR-5)',
+    'watchdog: heartbeat stale 0.54 s > 0.50 s',
+])
+def test_link_loss_in_the_base_step_stops_with_reset(fake_clock, splitter_config, runner_config,
+                                                     reason):
+    """
+    STOP with manual reset (not FAILED) when base_interface ends the move on a lost link.
+
+    Lab 2 Dec, R7b: base_interface stopped on a stale ArmStatus and the task went FAILED -> IDLE
+    without a reset. SR-5 asks that an operator must restart the task.
+
+    Requirement: SR-5, SR-4.
+    """
+    arm = StubArmClient(fake_clock)
+    base = StubBaseClient(fake_clock, move_fails=reason)
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    runner.submit(TARGET)
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert final.state is State.STOP and final.reset_required and not final.success
+    assert reason in final.message
+    assert not any(c[0] in ('compute_arm_goal', 'move_joints') for c in arm.calls)
+
+
+def test_link_loss_in_an_arm_step_stops_with_reset(fake_clock, splitter_config, runner_config):
+    """
+    STOP with manual reset when arm_interface ends the transport move on a lost Kinova link.
+
+    Requirement: SR-5, SR-4.
+    """
+    arm = StubArmClient(fake_clock, move_fails='arm joint states lost (SR-5)')
+    base = StubBaseClient(fake_clock)
+    runner = make_runner(arm, base, splitter_config, runner_config, fake_clock)
+    runner.submit(TARGET)
+    final = run_until(runner, lambda s: s.finished, clock=fake_clock)
+    assert final.state is State.STOP and final.reset_required
+    assert not any(c[0] == 'move_to' for c in base.calls)
+
+
 def test_base_step_timeout_fails_task(fake_clock, splitter_config, runner_config):
     """
     Fail (not STOP) and cancel the base when it never answers but stands still.

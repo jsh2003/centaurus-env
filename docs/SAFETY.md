@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Version 1.0, 25 Nov 2026.** Approval by the technical supervisors reported by the safety owner on 26 Nov 2026 (SR-2); the written signatures of section 0 are still to be added. Modes M3 and M4 are used under this version since 26 Nov 2026. |
+| **Status** | **Version 1.0, 25 Nov 2026.** Approval by the technical supervisors reported by the safety owner on 26 Nov 2026 (SR-2), given orally at the team meeting of 25 Nov 2026 and recorded in section 0; SR-2 asks for approval, not signatures (see Notes after approval). Modes M3 and M4 are used under this version since 26 Nov 2026. |
 | **Replaces** | `docs/SAFETY.md` 0.2-draft (13 Nov 2026) |
 | **Based on** | Operation & Safety Guidelines V0.1 (Spring 2026 team, 19 Jun 2026), which stay binding (SR-1). This document extends them to the combined system and never relaxes them. |
 | **Owner** | Manuel Rico (SR-1, SR-2, SR-4). Version 0.2 drafted by Joshua Lartey. |
@@ -34,8 +34,8 @@ by one and recorded in the session record before the mode they affect is used.
 
 | Role | Name | Date | Signature |
 |---|---|---|---|
-| Technical supervisor | Thierry Louge | | |
-| Technical supervisor | Mourad Benoussaad | | |
+| Technical supervisor | Thierry Louge | 25 Nov 2026 | oral approval at the team meeting |
+| Technical supervisor | Mourad Benoussaad | 25 Nov 2026 | oral approval at the team meeting |
 | Safety owner | Manuel Rico | | |
 
 ## 1. Operating modes
@@ -314,6 +314,7 @@ for version 1.1, which needs a new approval.
 | 5.1 software watchdogs | SR-5 stop times measured on blocks on 2 Dec 2026: operator link and Kinova link cases above 1 s in one trial each; fix in PR #76. | `docs/2026-12-02_lab_log_requirements_closure.md` |
 | 5.3 recovery | Kinova faults with no e-stop in home ↔ transport and in the reach (F11, 1 and 2 Dec 2026), cleared by a driver stop and start; the fault list in the Web App (driver stopped) is still to be read. | `CLAUDE.md` §8 |
 | G4 | A Ridgeback stop during an arm move put the Kinova in 'Joint Fault' on 26 Nov 2026 (arm held, stayed powered). G4 is still open. | `docs/tests/2026-11-26_fr1_mounted_individual_trials_summary.md` |
+| 0 approval | Both technical supervisors approved version 1.0 orally at the team meeting of Wednesday 25 Nov 2026 (Hof, 3 Dec 2026). SR-2 asks for approval, not signatures; the team records the oral approval in section 0 instead of signatures. | this note |
 
 ## Sources
 

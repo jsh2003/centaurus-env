@@ -41,8 +41,9 @@ Name commits/PRs after the SD and requirement, e.g. `SD5.3: limit base speed (SR
   Software limits: Ridgeback **max 0.1 m/s**, Kinova **min 8 s per movement**. Requests above a limit
   are **refused with a reason**, never silently clipped. The Kinova has **no mechanical brakes**:
   on power loss the arm drops.
-  Lab rules (zones, roles, stop concept, session checklist): `docs/SAFETY.md` (version 1.0, approval reported
-  26 Nov 2026; signatures of section 0 still to be added; modes M4a/M4b and gates G1–G10).
+  Lab rules (zones, roles, stop concept, session checklist): `docs/SAFETY.md` (version 1.0, approved orally by both
+  technical supervisors at the team meeting of 25 Nov 2026, reported 26 Nov; SR-2 needs no signature; modes
+  M4a/M4b and gates G1–G10).
 - **Never restore or run** `eps_kinova.launch.py` or `scripts/eps_kinova_connect.sh` (removed 19 Nov with
   `eps_bringup`; they targeted the real arm / rewrote the network config and disabled the firewall). This
   machine has no hardware access anyway.

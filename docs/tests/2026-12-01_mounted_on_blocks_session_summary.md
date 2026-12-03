@@ -7,7 +7,7 @@
 | **Requirements** | FR-1, FR-5, SR-4, SR-5, SR-6, VR-1 |
 | **Robots** | Ridgeback R100-0135 on blocks (mode M4a), Kinova Gen3 mounted on the plate, powered from the Ridgeback VBAT port |
 | **Session** | 1 Dec 2026, 14:38–18:55 UTC, ENIT LGP lab; paused 16:17–16:55 for Hof's own tests |
-| **People** | Manuel Rico (test owner, safety owner); operator, checker and safety person **to fill** |
+| **People** | Manuel Rico (test owner, safety owner); operator Melanie Hof, safety person Manuel Rico, checker Jean Gielen (SR-1; names added on 3 Dec by Hof) |
 | **Procedure** | Fast lab runbook and the start-up guide (team Drive / Claude docs, now "Quick start and shutdown" v3); terminals 1 (commands), 2 (tmux with our software), 3 (laptop VM) |
 | **Command log** | `~/session_2026-12-01.log` on the robot (helper functions of the runbook, section 4) |
 | **Repository read** | main `38a1a50` at the start, `e956bc8` in the evening; software on the robot `5b8cb26` (`task_server`, `arm_interface`, `base_interface` identical to main, checked 1 Dec); `~/park_steps.py` = main `c8489c7` (#64), sha256 prefix `fd4b561d0da6d90f` |

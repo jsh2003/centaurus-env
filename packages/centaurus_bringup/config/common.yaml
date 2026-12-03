@@ -31,13 +31,15 @@
     arm:
       min_move_duration_s: 8.0                               # minimum duration of every arm movement [s] (SR-3); given
       transport_tolerance_rad: 0.05                          # per-joint tolerance of the transport-posture check [rad] (SR-6); proposal
-      status_rate_hz: 10.0                                     # ArmStatus rate [Hz]; 10 so that one late timer callback under load does not let the 0.5 s base.arm_status_timeout_s trip (soak 19 Nov: 5 Hz tripped at 0.52 s, DECISIONS D-31); proposal
+      arrival_tolerance_rad: 0.035                           # per-joint tolerance of the arrival check after the controller result [rad] (2 deg, FR-5): the Kortex controller reports success at the end of the trajectory time even when the arm stopped (F1, lab 25 Nov / 1-2 Dec); added 2 Dec (Hof); proposal
+      arrival_timeout_s: 1.0                                 # the measured joints must reach the goal within this time after the controller result [s] (FR-5); proposal
+      status_rate_hz: 20.0                                     # ArmStatus rate [Hz]; 20 so that base.arm_status_timeout_s 0.35 s still covers 7 periods and one late timer callback under load does not trip it (soak 19 Nov: 5 Hz tripped at 0.52 s, DECISIONS D-31; raised from 10 on 2 Dec for the faster R7b chain, Hof); proposal
       ik_backend: moveit                                     # 'moveit' or 'numeric'; MoveIt gate passed in the sim 17 Nov (docs/2026-11-17_moveit_gate.md); proposal
       ik_roll_samples: 8                                     # roll angles tried about the free tool axis, >= 1; 8 solved 120/120 sim targets (gate 17 Nov); proposal
       ik_timeout_s: 0.5                                      # MoveIt IK solver timeout per roll angle [s], > 0; KDL answered in <= 0.34 s (gate 17 Nov); proposal
       ik_fallback_roll_samples: 36                             # finer roll grid (10 deg) tried only after all ik_roll_samples failed; 8 coarse angles missed a reachable target in the sim gate of 19 Nov (DECISIONS D-29), 36 found it; 0 = off; proposal
       reach_m: 0.902                                         # Kinova Gen3 reach [m]; given (data sheet)
-      joint_state_timeout_s: 0.3                             # Kinova link check: ArmStatus goes silent when the last complete arm joint state is older [s] (SR-5, ADR-008); proposal, check the real joint-state rate
+      joint_state_timeout_s: 0.15                            # Kinova link check: ArmStatus goes silent when the last complete arm joint state is older [s] (SR-5, ADR-008); 0.3 -> 0.15 on 2 Dec (lab R7b stopped in 0.96-1.16 s; Hof): the real arm publishes at ~1000 Hz, largest gap 13.6 ms (T4.2.e); proposal
       half_turn_margin_rad: 0.1                              # refuse a move where a continuous joint (1, 3, 5, 7) would turn within this of pi: direction not determined (ADR-011); proposal
       soft_joint_lower_deg: [-.inf, -120.0, -.inf, -145.0, -.inf, -120.0, -.inf]  # software joint limits, lower [deg] per joint 1..7, .inf = continuous; targets must lie inside, they must lie inside the robot description limits (start refused otherwise); decided 19 Nov from the Kortex Web App (J4: 145 instead of the Web App's 148)
       soft_joint_upper_deg: [.inf, 120.0, .inf, 145.0, .inf, 120.0, .inf]      # software joint limits, upper [deg] per joint 1..7; decided 19 Nov (see soft_joint_lower_deg)
@@ -51,7 +53,7 @@
       control_rate_hz: 25.0                                  # control and watchdog rate [Hz], >= 20: the wheel controller drops commands older than its reference_timeout 0.1 s (Test #4), 25 Hz keeps a 2.5x margin; base_interface and config_schema refuse < 20; decided 19 Nov
       heartbeat_timeout_s: 0.5                               # watchdog: max heartbeat gap [s] (SR-5); proposal
       odom_timeout_s: 0.5                                    # watchdog: max odometry gap [s] (SR-5); proposal
-      arm_status_timeout_s: 0.5                              # SR-6 interlock: ArmStatus older than this = arm link lost, base stops [s]; with arm.joint_state_timeout_s + one control period < 1 s (SR-5, ADR-008); proposal
+      arm_status_timeout_s: 0.35                             # SR-6 interlock: ArmStatus older than this = arm link lost, base stops [s]; with arm.joint_state_timeout_s + one control period < 1 s (SR-5, ADR-008); 0.5 -> 0.35 on 2 Dec with arm.status_rate_hz 20 (lab R7b: 0.3 + 0.5 s + ~0.3 s run-out missed 1 s; Hof); proposal
       time_limit_factor: 2.0                                 # base time limit = factor * (dist / v_max + angle / w_max) + margin, computed only in base_interface; proposal
       time_limit_margin_s: 10.0                              # time-limit margin [s]; proposal
       status_rate_hz: 5.0                                    # BaseStatus rate [Hz]; proposal

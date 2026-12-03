@@ -91,3 +91,41 @@ def is_in_transport_posture(current: Sequence[float], transport: Sequence[float]
     if not tolerance_rad >= 0.0:
         raise ValueError(f'tolerance must be >= 0, got {tolerance_rad}')
     return max(joint_deviation(current, transport)) <= tolerance_rad
+
+
+def arrival_problem(current: Sequence[float], goal: Sequence[float],
+                    tolerance_rad: float) -> str:
+    """
+    Return why the arm is not at its goal, or '' if every joint is within tolerance (FR-5).
+
+    The Kortex controller reports success at the end of the trajectory time even when the arm
+    stopped half-way (F1, lab 25 Nov, 1 and 2 Dec); this check compares the MEASURED joints.
+
+    Parameters
+    ----------
+    current
+        Measured joint angles [rad].
+    goal
+        Commanded joint angles [rad], same order.
+    tolerance_rad
+        Allowed deviation per joint [rad] (arm.arrival_tolerance_rad).
+
+    Returns
+    -------
+    str
+        '' when arrived, else e.g. 'arm did not arrive: joint 2 is 12.4 deg from the goal
+        (> 2.0 deg) after the controller reported success (FR-5, F1)'.
+
+    Raises
+    ------
+    ValueError
+        If the lengths differ.
+
+    """
+    deviation = joint_deviation(current, goal)
+    worst = max(range(len(deviation)), key=lambda i: deviation[i])
+    if deviation[worst] <= tolerance_rad:
+        return ''
+    return (f'arm did not arrive: joint {worst + 1} is {math.degrees(deviation[worst]):.1f} deg '
+            f'from the goal (> {math.degrees(tolerance_rad):.1f} deg) after the controller '
+            'reported success (FR-5, F1)')

@@ -9,6 +9,10 @@
 #    centaurus.sh run    sim CMD send one command through the pipeline (see "run commands" below)
 #    centaurus.sh status sim     what is running
 #    centaurus.sh stop   sim     stop everything cleanly and clean up processes left behind
+#    centaurus.sh verify sim|robot  one-run verification of the open requirements (2 Dec 2026):
+#                                scripts/session/verify_requirements.py --help
+#    centaurus.sh restart robot  restart only our three nodes on the robot, then reset (no e-stop
+#                                check: that stays in 'start robot' and 'run robot estop-check')
 #
 #  Modes:
 #    sim    Digital Twin only (Gazebo), on its own ROS domain (default 11, never 0) and
@@ -370,7 +374,8 @@ main() {
       shift 2
       case "$action" in
         setup) setup_robot ;; start) start_robot ;; run) run_robot "$@" ;;
-        status) status_robot ;; stop) stop_robot ;;
+        status) status_robot ;; stop) stop_robot ;; restart) restart_robot ;;
+        verify) robot_env; exec python3 "$REPO_DIR/scripts/session/verify_requirements.py" --target real "$@" ;;
         *) usage; die "unknown action '$action'" ;;
       esac
       return ;;
@@ -384,6 +389,7 @@ main() {
     run) run_sim "$@" ;;
     status) status_sim ;;
     stop) stop_sim ;;
+    verify) ros_env; exec python3 "$REPO_DIR/scripts/session/verify_requirements.py" --target sim "$@" ;;
     *) usage; die "unknown action '$action'" ;;
   esac
 }

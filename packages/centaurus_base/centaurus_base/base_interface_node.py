@@ -54,6 +54,11 @@ Node interfaces (names are parameters, never hard-coded):
                    (/centaurus/heartbeat), QoS best effort, depth 1
     Subscription   centaurus.arm_status_topic   centaurus_interfaces/msg/ArmStatus
                    (/centaurus/arm/status), QoS reliable, depth 10
+    Subscription   centaurus.operator_heartbeat_topic  centaurus_interfaces/msg/Heartbeat
+                   (/centaurus/operator_heartbeat), QoS best effort, depth 1; optional ('' =
+                   off). While a goal is active, an operator heartbeat older than
+                   task.operator_heartbeat_timeout_s stops the base in the same control cycle
+                   (core.operator_link, SR-5, 2 Dec 2026); no effect while idle
     Subscription   base.estop_topic             std_msgs/msg/Bool, QoS BEST EFFORT, depth 1
                    (sim/real <ns>/platform/emergency_stop; no publisher in sim)
     Subscription   base.wifi_topic              std_msgs/msg/Bool, QoS best effort, depth 1
@@ -82,6 +87,7 @@ from centaurus_base.core.controller import ControllerGains, Twist2D, VelocityLim
 from centaurus_base.core.geometry import Pose2D, wrap_angle
 from centaurus_base.core.goal_check import goal_error, GoalTolerance
 from centaurus_base.core.limits import base_time_limit_s, check_configured_limits
+from centaurus_base.core.operator_link import check_operator_link
 from centaurus_base.core.watchdog import Watchdog, WatchdogConfig, WatchdogVerdict
 from centaurus_base.motion_backend import BackendStatus, CmdVelBackend, MotionBackend
 from centaurus_base.pose_source import OdometryPoseSource, PoseSource
@@ -104,10 +110,12 @@ FEEDBACK_PERIOD_S = 0.2     # MoveBase feedback period
 INPUT_POLL_S = 0.05         # poll period while a new goal waits for its inputs
 NAME_FIELDS = ('move_base_action', 'base_status_topic', 'heartbeat_topic', 'arm_status_topic',
                'base_reset_service', 'cmd_vel_topic', 'cmd_frame_id', 'odom_topic')
-OPTIONAL_NAME_FIELDS = ('estop_topic', 'wifi_topic')  # '' = input not available / not used
+OPTIONAL_NAME_FIELDS = ('estop_topic', 'wifi_topic',  # '' = input not available / not used
+                        'operator_heartbeat_topic')
 SECTION = {'move_base_action': 'centaurus', 'base_status_topic': 'centaurus',
            'heartbeat_topic': 'centaurus', 'arm_status_topic': 'centaurus',
-           'base_reset_service': 'centaurus'}  # others: base.*
+           'base_reset_service': 'centaurus', 'operator_heartbeat_topic': 'centaurus',
+           'operator_heartbeat_timeout_s': 'task'}  # others: base.*
 
 
 @dataclass(frozen=True)
@@ -137,6 +145,10 @@ class BaseConfig:
         E-stop topic; empty = input not available.
     wifi_topic
         Wi-Fi state topic; empty = not used.
+    operator_heartbeat_topic
+        Operator heartbeat topic (centaurus.operator_heartbeat_topic); empty = not watched.
+    operator_heartbeat_timeout_s
+        Maximum operator heartbeat age while driving [s] (task.operator_heartbeat_timeout_s).
     max_linear_speed_mps
         <= 0.1 (SR-3).
     max_angular_speed_radps
@@ -177,6 +189,8 @@ class BaseConfig:
     odom_topic: str
     estop_topic: str
     wifi_topic: str
+    operator_heartbeat_topic: str
+    operator_heartbeat_timeout_s: float
     max_linear_speed_mps: float
     max_angular_speed_radps: float
     position_tolerance_m: float
@@ -274,6 +288,7 @@ class BaseInterfaceNode(Node):
         self._last_command = ZERO_TWIST
         self._zero_until_s = 0.0
         self._last_seq: int | None = None
+        self._operator_heartbeat_s: float | None = None
         self._shut_down = False
         self._watchdog = Watchdog(WatchdogConfig(c.heartbeat_timeout_s, c.odom_timeout_s))
         self._cmd_pub = self.create_publisher(TwistStamped, c.cmd_vel_topic, 10)
@@ -352,6 +367,10 @@ class BaseInterfaceNode(Node):
                                  callback_group=self._group)
         self.create_subscription(ArmStatus, c.arm_status_topic, self._on_arm_status, 10,
                                  callback_group=self._group)
+        if c.operator_heartbeat_topic:
+            self.create_subscription(Heartbeat, c.operator_heartbeat_topic,
+                                     self._on_operator_heartbeat, best_effort,
+                                     callback_group=self._group)
         if c.estop_topic:
             self.create_subscription(Bool, c.estop_topic, self._on_estop, best_effort,
                                      callback_group=self._group)
@@ -512,7 +531,27 @@ class BaseInterfaceNode(Node):
     def _input_grace_s(self) -> float:
         """Return how long a new goal may wait for missing or stale inputs [s]."""
         c = self._config
-        return max(c.heartbeat_timeout_s, c.odom_timeout_s, c.arm_status_timeout_s)
+        return max(c.heartbeat_timeout_s, c.odom_timeout_s, c.arm_status_timeout_s,
+                   c.operator_heartbeat_timeout_s if c.operator_heartbeat_topic else 0.0)
+
+    def _operator_link(self, now_s: float):
+        """
+        Return the operator link check (SR-5); always Ok() when no topic is configured.
+
+        Parameters
+        ----------
+        now_s
+            Current monotonic time [s].
+
+        Returns
+        -------
+            core.result Ok() or Refused(reason naming SR-5).
+
+        """
+        if not self._config.operator_heartbeat_topic:
+            return check_operator_link(now_s, now_s, self._config.operator_heartbeat_timeout_s)
+        return check_operator_link(self._operator_heartbeat_s, now_s,
+                                   self._config.operator_heartbeat_timeout_s)
 
     def _refusal(self, request: MoveBase.Goal, now_s: float) -> tuple[str, bool]:
         """
@@ -544,6 +583,9 @@ class BaseInterfaceNode(Node):
                                         self._config.arm_status_timeout_s)
         if not interlock.ok:
             return interlock.reason, False
+        operator = self._operator_link(now_s)
+        if not operator.ok:
+            return operator.reason, False
         self._watchdog.feed_odometry(sample.stamp_s)
         if not self._watchdog.reset(now_s):
             verdict = self._watchdog.evaluate(now_s)
@@ -591,6 +633,11 @@ class BaseInterfaceNode(Node):
             if not interlock.ok:
                 self._stop_base()
                 active.finish(False, interlock.reason)
+                return
+            operator = self._operator_link(now)
+            if not operator.ok:
+                self._stop_base()
+                active.finish(False, operator.reason)
                 return
             if now > active.deadline_s:
                 self._stop_base()
@@ -644,6 +691,19 @@ class BaseInterfaceNode(Node):
             if self._last_seq is not None and msg.seq > self._last_seq + 1:
                 self.get_logger().warning(f'heartbeat gap: seq {self._last_seq} -> {msg.seq}')
             self._last_seq = msg.seq
+
+    def _on_operator_heartbeat(self, msg: Heartbeat) -> None:
+        """
+        Store the ARRIVAL time of the operator heartbeat (SR-5; clocks may differ).
+
+        Parameters
+        ----------
+        msg
+            Received message (only its arrival counts).
+
+        """
+        with self._lock:
+            self._operator_heartbeat_s = time.monotonic()
 
     def _on_arm_status(self, msg: ArmStatus) -> None:
         """
