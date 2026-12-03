@@ -45,9 +45,11 @@ blocks**. Press the Kinova e-stop only in an emergency: the arm has no brakes an
 
 ## 2. Every session: switch on and check
 
-1. **Kinova on first** and wait until it has booted (light steady). The Kortex driver on the robot only
-   connects to an arm that is already up.
-2. **Ridgeback on**, wait until its Wi-Fi has 192.168.4.2 (`ping 192.168.4.2` from the VM answers).
+1. **Ridgeback on, then the Kinova within about 10 s.** Since 25 Nov the arm is fed from the Ridgeback VBAT
+   port, so it cannot be switched on first. Wait until it has booted (light steady): the Kortex driver on the
+   robot only connects to an arm that is already up, which is why point 3 restarts the services. `start robot`
+   of the session script (`scripts/session/README.md`) waits for the bringup and runs the recovery of point 4.
+2. Wait until the Ridgeback Wi-Fi has 192.168.4.2 (`ping 192.168.4.2` from the VM answers).
 3. **Restart the Clearpath services once** (boot order: Fast DDS must start after the Wi-Fi has its
    address, otherwise the VM sees no robot topics):
    ```bash
