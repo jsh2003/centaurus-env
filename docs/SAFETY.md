@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **DRAFT, not approved.** Do not move both robots together, or the arm mounted on the platform, until section 0 is signed (SR-2). |
+| **Status** | **Approved orally** by the technical supervisors Thierry Louge and Mourad Benoussaad at the team meeting of Wednesday 25 Nov 2026 (SR-2, section 0); not signed. Text still version 0.2-draft. |
 | **Version** | 0.2-draft, 13 Nov 2026 |
 | **Based on** | Operation & Safety Guidelines V0.1 (Spring 2026 team, 19 Jun 2026), which stays binding (SR-1). This document extends it and never relaxes it. |
 | **Owner** | Manuel Rico (SR-1, SR-2, SR-4). Draft by Joshua Lartey. |
@@ -15,12 +15,14 @@ before the operating mode they affect is used.
 
 ## 0. Approval (SR-2)
 
-Required before the first session in mode M3 or M4 (section 1).
+Required before the first session in mode M3 or M4 (section 1). SR-2 asks for the supervisors' approval, not a
+signature; the team records the oral approval here. The side-by-side mode M3 of Test #6 (23 Nov) ran on an
+approval reported by Rico that day (`docs/tests/2026-11-23_test6_common_environment_summary.md`).
 
 | Role | Name | Date | Signature |
 |---|---|---|---|
-| Technical supervisor | Thierry Louge | | |
-| Technical supervisor | Mourad Benoussaad | | |
+| Technical supervisor | Thierry Louge | 25 Nov 2026 | oral approval at the team meeting (reported by Hof, 3 Dec) |
+| Technical supervisor | Mourad Benoussaad | 25 Nov 2026 | oral approval at the team meeting (reported by Hof, 3 Dec); present at the floor run of 3 Dec |
 | Safety owner | Manuel Rico | | |
 
 ---
