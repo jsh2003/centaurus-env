@@ -1,9 +1,10 @@
 # ADR-008 — Start the mounted Kinova through the Clearpath configuration (Route B)
 
-- **Status:** proposed (17 Nov 2026, Hof). **Arm-owner review done (18 Nov 2026, Lartey): agreed with
-  the changes in "Arm-owner review" below; SR-5 input decided (operator heartbeat, Hof and Lartey).**
-  Still needs the safety review (Rico, SR-2; checklist below) before it is accepted. Nothing in this
-  plan is verified on R100-0135 yet.
+- **Status:** **accepted with conditions (19 Nov 2026).** Proposed 17 Nov 2026 (Hof). Arm-owner
+  review done (18 Nov 2026, Lartey): agreed with the changes in "Arm-owner review" below; SR-5 input
+  decided (operator heartbeat, Hof and Lartey). Safety review done (19 Nov 2026, Rico): accepted with
+  conditions S1–S10, which gate steps 6, 9 and 10 ("Safety review" below). Nothing in this plan is
+  verified on R100-0135 yet.
 - **Requirements:** FR-1 (one RViz, one workstation), FR-2 (same code, one launch parameter),
   FR-6 (collision-aware arm planning), FR-8 / SR-5 (stop within 1 s, connection loss), SR-6,
   VR-1 (same settings in the Digital Twin first), NFR-2.
@@ -145,7 +146,7 @@ human starting every motion. The VM never reaches the lab network.
 
 | # | Step | Owner | Done when | Target date |
 |---|---|---|---|---|
-| 1 | **Decide.** Review this ADR; choose the SR-5 connection-loss option; Rico checks the safety impact (power, stop concept OPEN-3) | Hof, Lartey, Rico | ADR-008 accepted. Arm-owner review and SR-5 choice done 18 Nov; safety review open | 19 Nov |
+| 1 | **Decide.** Review this ADR; choose the SR-5 connection-loss option; Rico checks the safety impact (power, stop concept OPEN-3) | Hof, Lartey, Rico | ADR-008 accepted. Arm-owner review and SR-5 choice done 18 Nov; safety review done 19 Nov (conditions S1–S10) | 19 Nov |
 | 2 | **Prepare offline (VM).** Draft the R100-0135 `robot.yaml` change (`/etc/clearpath/robot.yaml`): `manipulators:` (`model: kinova_gen3_7dof`, `parent` — not `parent_link` —, `xyz` / `rpy` from Jean's assembly (Assem39), `ip` (see step 4), `port: 10000`, `vision: false`, no gripper, `moveit.enable: true` — `arm_interface` uses
 MoveIt only for IK (`arm.ik_backend: moveit`); MoveIt never executes) **and** the ADR-006 twist_mux input `centaurus/cmd_vel` in the same change. Run the generator on a scratch copy only (never on the shared `~/clearpath`) and record the generated arm names and controllers | Hof, Lartey | expected names listed in this ADR; draft reviewed | 21 Nov |
 | 3 | **Geometry.** Settle `top_link` vs `default_mount` (0.28 m) and the arm position on the plate; same values in `robot.yaml` and `common.yaml`; consistency test (TF vs YAML) in `centaurus_tests` | Gielen, Lartey | test green in the sim | 24 Nov |
@@ -243,6 +244,61 @@ Not answered by this review; each point needs a decision before step 6 or step 9
 7. **`move_group` never executes.** `execute_trajectory` / `move_action` exist on the robot; only
    `arm_interface` may send arm trajectories (CLAUDE.md §5).
 
+## Safety review (Rico, 19 Nov 2026)
+
+Read against `main` at `0682f1f` (19 Nov 2026), `docs/SAFETY.md` 0.2-draft, Specification V1.4
+(SR-1 … SR-6, MR-3, MR-6, VR-1, VR-2) and `docs/specification/README.md`.
+
+**Verdict: Route B is accepted from the safety side, with conditions S1–S10.** Steps 2–5 move
+nothing and need no further safety decision. Step 6 starts only when S1–S5 are met, step 9 only when
+S6–S9 are met as well; S10 gates step 10. If Route A is used as the fallback for M8, S6–S10 apply to
+it too.
+
+Step 9 (arm mounted, platform lifted) is mode M4 in `docs/SAFETY.md`: it needs section 0 signed by
+both technical supervisors and OPEN-1, OPEN-3 and OPEN-4 closed. With step 9 planned for 1 Dec, the
+extended guidelines (SR-2) must be approved by the go / no-go of 27 Nov at the latest.
+
+### Before step 6 (tethered: arm on the table, platform on blocks)
+
+| # | Checklist point | Finding | Condition |
+|---|---|---|---|
+| S1 | 3. Tethered setup | Counts as **M1 only if the Ridgeback cannot move**. "Base never commanded" is a promise, not a barrier: the PS4 joystick (twist_mux priority 10) or any node on domain 0 can still drive it, and step 6 restarts the Ridgeback services. | Platform on blocks; Ridgeback e-stop **pressed** during every arm motion (check read-only, arm at rest, that the arm driver keeps running with it pressed; the result also feeds S6/S7); PS4 joystick off and out of the zone; `base_interface` not started, no `ExecuteTask`; Ridgeback outside zone Z1; cable taped on the floor outside Z1. A base check that drives the wheels is mode M2: arm cable unplugged and the pre-session checklist redone (SAFETY.md §1) |
+| S2 | 6. Kortex Web App limit | OPEN-5 is open (value not recorded). It is the only arm speed limit that does not depend on our software or on the route (V1.4 SR-3) | Set, read back and recorded (value, who, date) in SAFETY.md §2 and in the session record before step 6 (Hof) |
+| S3 | 7. `move_group` never executes | MoveIt gate (sim, 17 Nov): `allow_trajectory_execution: True`, actions `execute_trajectory` and `move_action` exist. Step 2 sets `moveit.enable: true` on R100-0135, so MoveIt there can probably execute too (not checked on the robot). An execute request bypasses `arm_interface`: no ≥ 8 s check (SR-3), no transport-posture logic (SR-6) | The step 2 draft shows how execution is switched off on R100-0135; step 6 checks it read-only and records the evidence. Until then: no RViz MotionPlanning panel and no MoveIt client on any machine in domain 0 during a Route B session |
+| S4 | added: one driver per arm | Route A (Docker on the Mac) and Route B (Ridgeback PC) each start a Kortex driver for the same arm | Only one Kortex driver is connected to the arm at any time; the checker confirms it before arm power-up |
+| S5 | added: arm software and e-stop | At `0682f1f` the SR-3 checks (`centaurus_arm.core.limits.check_move_duration`, `check_joint_limits`) and `arm_interface_node` are still stubs (`NotImplementedError`), so step 7's "refuses a 5 s move" cannot pass yet. OPEN-4 (Kinova e-stop test without dropping the arm) is open and is needed before the next M1 session | Arm moves in steps 6–7 go through `arm_interface` only after its SR-3 tests pass and the same commit ran in the Digital Twin (VR-1); until then only the Test #1 procedure (15 s per move, read aloud and confirmed by the checker). OPEN-4 closed before step 6 |
+
+### Before step 9 (arm mounted, platform lifted) and every later step
+
+| # | Checklist point | Finding | Condition |
+|---|---|---|---|
+| S6 | 1. Stop concept | The Ridgeback e-stop stops only the wheels; the Kinova e-stop cuts arm power and the arm drops (no brakes, SAFETY.md §5.1). One safety person cannot cover both, and the only hardware stop of the arm drops it. FR-7 never moves both robots at once, which limits the exposure | OPEN-3 closed with Gielen and approved in SAFETY.md section 0. Proposal for OPEN-3: two safety persons in M4, one per stop; the Kinova e-stop is pressed only when a person is at risk |
+| S7 | 2. Arm power | Not measured yet (MR-6). Not known: whether the Ridgeback e-stop or the battery cut-off also removes the power the arm would get, i.e. whether a platform stop drops the arm | MR-6 measurement before the arm is connected to Ridgeback power, including which outputs stay powered with the Ridgeback e-stop pressed (dummy load, never the arm). Recommendation: step 9 with the arm on its own lab supply (platform lifted, nothing drives); Ridgeback power only from step 10, after the measurement |
+| S8 | 4. SR-5 timing | Kinova link: 0.3 + 0.5 + 1/20 = 0.85 s < 1 s, enforced by `config_schema` (`ARM_LINK_STOP_CHAIN`). Operator heartbeat: decided, not implemented (no field in `SafetyInputs`, no interface PR). With `TICK_RATE_HZ = 20` in `task_server_node` and a 0.5 s timeout, the chain is about 0.6 s plus transport. The base watchdog (`centaurus_base.core.watchdog`) is still a stub. A crashed `base_interface` does not stop the sim base (ADR-012); on R100-0135 the wheel controller `reference_timeout` of 0.1 s should, not shown | (a) Operator heartbeat implemented with its own `config_schema` budget rule (timeout + task_server tick + base control period < 1 s); no task accepted without it. (b) Step 9 cases, each ≥ 10 trials, pass rate ≥ 80 % (VR-2): laptop Wi-Fi off; operator node killed; Kinova Ethernet unplugged; `task_server` killed; `base_interface` killed while the wheels turn; operator cancel. Time from the event to zero wheel speed (`platform_velocity_controller/controller_state`) ≤ 1 s. (c) The same cases first in the Digital Twin (VR-1), except those the sim cannot show |
+| S9 | 5. SR-3 rotation | `config_schema` checks the tip speed (#42), but `splitter.arm_base_x_m` / `arm_base_y_m` are 0.0 placeholders, with which 0.1 rad/s passes (0.090 m/s). Preliminary Assem39 reading (`docs/hardware/README.md`): arm axis 0.21125 m from the Ridgeback origin → 0.1 × 1.113 = 0.111 m/s > 0.1; allowed ≤ 0.0898 rad/s. The refusal message rounds this to "use <= 0.090 rad/s", a value that is itself refused (0.1002 m/s; checked 19 Nov). A 0.0 placeholder cannot be told from a real 0.0 (as for `arm.joint_prefix`) | Arm base position from the Assem39 STEP export in `common.yaml`; `base.max_angular_speed_radps` lowered to what `config_schema` allows (e.g. 0.089 rad/s for 0.211 m), and the refusal message rounded down; and the same value as the hard limit in the R100-0135 `robot.yaml` (ADR-012). Proposal: a verification flag like `arm.joint_prefix_verified`, so the 0.0 placeholders refuse a `target:=real mount:=attached` start. This closes OPEN-2 for M4; for M3 (arm not mounted) 0.1 rad/s stays |
+
+### Before step 10 (mounted, on the floor)
+
+| # | Point | Finding | Condition |
+|---|---|---|---|
+| S10 | added: tipping (MR-3) | Preliminary Assem39 reading puts the arm 0.211 m off the platform centre; MR-3 asks for "as close to the centre as possible" and stability with the arm stretched out while braking | Tipping analysis approved before step 10; until then no arm extension while the base moves or brakes (SAFETY.md §7) |
+
+### Residual risks accepted
+
+- A running arm move is not cancelled when the Kinova link or `arm_interface` dies: the Kortex
+  controller finishes or holds its last command (powered arm). SR-5 ("no new arm movements") is met;
+  the safety person decides on the Kinova e-stop, which drops the arm.
+- Software stops depend on DDS and Wi-Fi. They are an additional layer, never a replacement for the
+  e-stop person (SAFETY.md §5.1).
+
+### Other findings (not safety; for the ADR owner)
+
+- The deployment table gives the Kinova `192.168.131.40`; step 4 still allows keeping `192.168.1.10`.
+- Step 10 (4 Dec) and the "Time" risk (plate in week 47, M8 on 4 Dec) predate V1.4: M8 is 8 Dec,
+  plate in week 48.
+- The matching changes to `docs/SAFETY.md` (tethered M1 rules, one driver per arm, MoveIt execution
+  rule, OPEN-2, OPEN-5) follow in a separate SD7.4 PR.
+
 ## Open points
 
 - SR-5 connection-loss input: decided (option 2, operator heartbeat); implemented 19 Nov
@@ -254,7 +310,7 @@ Not answered by this review; each point needs a decision before step 6 or step 9
   keeps joint-state timeout + ArmStatus age limit + one base control period below 1 s. The node wiring
   follows with `arm_interface` / `base_interface` (recipe steps in both stubs); the real joint-state
   rate is measured in step 6.
-- Safety review (Rico), checklist above.
+- Safety review done 19 Nov (Rico); conditions S1–S10 open (owners and gates in "Safety review").
 - Ethernet for the arm: the Ridgeback PC has a Netgear switch on the robot network (presumably on
   `enp1s0`, part of `br0`; SD4.2). Still to check: which devices hang on it (LiDAR?) and a free port.
 - Supervisor approval of the Kinova IP change (step 4).
