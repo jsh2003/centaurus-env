@@ -1,4 +1,4 @@
-\chapter{\texorpdfstring{\textbf{6. Overall Validation}}{6. Overall Validation}}
+\chapter{6. Overall Validation}
 
 Every requirement was tested first in the Digital Twin and then on the real robot, with exactly the same software version. For the software, one script ran all repeatable tests ten times: on 2 December in the Digital Twin and on 3 December on the mounted robot. A test passes when it succeeds at least 8 times out of 10. All results are recorded in the verification report (Appendix M). This chapter summarises them in two ways: per requirement (Section 6.1) and per objective and completion plan (Section 6.2).
 
@@ -6,9 +6,11 @@ Every requirement was tested first in the Digital Twin and then on the real robo
 
 The specification contains 28 requirements. On 8 December, 18 of them are met, 5 are partly met and 5 are still open. Figure 6.1 shows how they are spread over the six groups of requirements. The full matrix, with the test method and the evidence for every requirement, is given in Appendix M.
 
-\includegraphics{figures/image26.png}
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image26}
+\end{center}
 
-\emph{Figure 6.1. Status of the 28 requirements per group on 8 December 2026. Appendix M lists the requirements of each group by number.}
+\captionof{figure}[Figure 6.1. Status of the 28 requirements per group on 8 December 2026. Appendix M lists the requirements of each...]{Figure 6.1. Status of the 28 requirements per group on 8 December 2026. Appendix M lists the requirements of each group by number.}
 
 \textbf{What works.} The software does what it was designed to do, both in the Digital Twin and on the mounted robot. The operator gives one target point; the robot folds its arm, drives to the right spot and reaches with the arm, and it reports its progress at least once per second. It refuses commands that are faster than the safety limits, stops both robots within one second when the operator cancels, and only drives when the arm is folded. On the floor, the mounted robot completed ten out of ten coordinated tasks and ran 45 tasks in 30 minutes without a crash or a lost connection. All computers and both robots work on one router-based network. The plate is fitted, the arm is mounted on it, and the robot drives with the arm on top.
 
@@ -52,11 +54,12 @@ Measured against the six objectives of Section 2.3, the result is as follows:
   \textbf{Documentation and handover (O-6): in progress}, to be completed with this report (10 December) and the handover (17 December).
 \end{itemize}
 
-\includegraphics{figures/image27.png}
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image27}
+\end{center}
 
-\emph{Figure 6.2. Completion plans reached. Every step is reached; for A.2 and A.3 one point is still missing.}
+\captionof{figure}[Figure 6.2. Completion plans reached]{Figure 6.2. Completion plans reached. Every step is reached; for A.2 and A.3 one point is still missing.}
 
 Figure 6.2 shows how far the project got on the ladder of completion plans from Section 2.7. Plans C and B are reached in full. Step A.1, the robot computer controlling both robots while they stand apart, was reached in Test \#6 on 23 November. Step A.2 is done: the plate is fitted, and the arm is connected to the robot computer and powered by the platform battery. The team did not carry out plate calculations, because the loads are small compared to the dimensions and material of the plate. Step A.3, validating the mounted robot, is reached with one restriction: the mounted robot passed every software test on the floor, but its accuracy was not measured from outside.
 
 Plan A was therefore reached with one restriction. The external accuracy measurement is handed over to the next team (Chapter 9).
-

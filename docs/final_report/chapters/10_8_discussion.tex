@@ -1,4 +1,4 @@
-\chapter{\texorpdfstring{\textbf{8. Discussion}}{8. Discussion}}
+\chapter{8. Discussion}
 
 This chapter looks back on what the system can do, where it stops, and what the team learned.
 
@@ -6,9 +6,11 @@ This chapter looks back on what the system can do, where it stops, and what the 
 
 Figure 8.1 gives an overview; the paragraphs below explain it.
 
-\includegraphics{figures/image31.png}
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image31}
+\end{center}
 
-\emph{Figure 8.1. What the system can do and where it stops, on 3 December 2026.}
+\captionof{figure}[Figure 8.1. What the system can do and where it stops, on 3 December 2026\textbackslash{}]{Figure 8.1. What the system can do and where it stops, on 3 December 2026.}
 
 \textbf{What the project achieved.} The Kinova and the Ridgeback now work in one ROS 2 environment, without the old bridge. The coordination software is built in three layers (coordinator, arm and base) with fixed interfaces, so that a part such as the way the base is positioned can be replaced later without touching the rest. In the Digital Twin the robot met its accuracy target and ran 30 minutes without a crash, and these results were repeated with exactly the software version that runs on the robot. The same software controls the mounted robot from its own computer: on 3 December it completed 55 tasks on the floor in one scripted run, without a crash. A live 3D view on the laptop shows both robots. The safety functions refuse unsafe commands, watch the connections and stop the robots. The whole environment can be rebuilt from the Git repository, where every change is built and tested automatically.
 
@@ -69,4 +71,3 @@ What I will remember is that good teamwork starts with clear agreements, and tha
 \textbf{Melanie Hof.} I came into this project from applied computer science, with little experience of robots or hardware. My main tasks were the migration of the Ridgeback to ROS 2, the laboratory network and the coordination of the task sequence. Migrating a robot that other people depend on taught me to prepare carefully: a full backup, a written plan and a test of every step before going on. Working with real hardware taught me that software that works in simulation is only the beginning. A Wi-Fi setting, a loose cable or the order in which devices start can decide whether the robot moves at all. I also learned how much safety shapes the design: every limit and every stop had to be thought through before the robot was allowed to move. Finally, I learned a lot about working in an international team and about documenting work so that someone else can continue it. I take away the confidence to work on a system that combines software, networks and hardware, and to keep going when it does not work the first time.
 
 \textbf{(OPEN) MANUELS PART IS MISSING}
-

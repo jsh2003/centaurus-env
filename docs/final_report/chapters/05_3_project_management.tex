@@ -1,4 +1,4 @@
-\chapter{\texorpdfstring{\textbf{3. Project Management}}{3. Project Management}}
+\chapter{3. Project Management}
 
 The team managed the project with the methods of the EPS project-management course. In short: the work was split into deliverables and tasks (the WBS), every task got an owner and an estimate in hours, the tasks were scheduled in a Gantt chart, the risks were scored and given measures, the cost was estimated, and progress was checked every week. This chapter shows how each method was used; the full tables are in Appendices D to I.
 
@@ -6,9 +6,11 @@ The team managed the project with the methods of the EPS project-management cour
 
 The Work Breakdown Structure divides the project into all the work needed for the deliverables of Section 2.5 (Figure 3.1). It has three levels: deliverables, sub-deliverables and tasks. Deliverables D1 and D2 contain the management and EPS documents. D3 to D8 are the technical deliverables, and each of them closes exactly one objective, which is why Chapter 5 follows the same structure. Following the 100 \% rule, every task belongs to exactly one sub-deliverable, and no work is planned outside the WBS. The largest technical deliverable is the coordination software (D5).
 
-\includegraphics{figures/image11.png}
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image11}
+\end{center}
 
-\emph{Figure 3.1. Work Breakdown Structure, top level. The full breakdown down to task level is given in Appendix D.}
+\captionof{figure}[Figure 3.1. Work Breakdown Structure, top level]{Figure 3.1. Work Breakdown Structure, top level. The full breakdown down to task level is given in Appendix D.}
 
 Three choices shaped the WBS. Work with a new technology starts with a research task, for example on MoveIt for the arm or on mounting solutions for the plate. Risk measures that take time are planned as tasks, so that they appear in the schedule; an example is the backup of the Ridgeback\textquotesingle s disk before its migration. And the WBS was kept up to date: every half day of work was booked to a task, so planned and actual hours could be compared each week. At a re-baseline on 2 December the plan was aligned with the work actually done: tasks that had been done as one piece of work were merged, and the WBS went from 150 to 100 tasks, still 924 hours (Appendix D).
 
@@ -30,9 +32,11 @@ The critical path is the technical chain: verify the inherited system, set up th
 
 Risks were identified with the 5M method that the previous team also used: Man, Machine, Media, Management and Mission. Each risk was rated from 1 to 5 on three scales: how severe it is, how likely it is, and how hard it is to detect in time. The product of the three gives a score from 1 to 125 and a level: low, medium, high or critical. The higher the level, the more often the risk is reviewed; critical risks have a named owner and are reported to the supervisors. For every risk the register records the preventive and corrective measures, an early-warning sign, an owner and a target date (Appendix G).
 
-\includegraphics{figures/image12.png}
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image12}
+\end{center}
 
-\emph{Figure 3.2. Number of risks per level and total risk score at the first analysis and the three reviews of the risk register (Appendix G).}
+\captionof{figure}[Figure 3.2. Number of risks per level and total risk score at the first analysis and the three reviews of the risk...]{Figure 3.2. Number of risks per level and total risk score at the first analysis and the three reviews of the risk register (Appendix G).}
 
 The first analysis on 6 October found 19 risks with a total score of 548 (Figure 3.2). At the review of 16 November the total had fallen by 12 \% to 484, and the risk of the old ROS 1 bridge was closed because the Ridgeback had been migrated to ROS 2. By then five risks had actually occurred: the absence of a team member, lack of time, errors in the inherited documents, slow communication with the laboratory and the workshop, and the late mounting plate. The register was reviewed twice more. On 3 December, a review based on the lab logs closed five risks and added five new ones that only showed up on the real robot, such as faults of the Kinova and arm moves reported as successful without arriving; with three critical risks, the total rose to 500. At the final review with the team on 7 December, 17 of the 25 risks were closed and the total fell to 143. One high risk remains: the handover has not yet been rebuilt by someone outside the team. A new medium risk was added because the bolt torque of the plate has not been recorded.
 
@@ -48,9 +52,11 @@ For most of the semester, the most serious risk was the arm hitting the platform
 
 The project has no budget of its own: the robots, the software, the laboratory and the workshop are provided by the LGP and ENIT, and the team members are students. The cost was therefore estimated as what the project would cost a company, as a planning figure rather than a spending limit. The estimate assumes four junior engineers employed in Tarbes, with hourly costs between €31 and €35 (, which gives a labour cost of €30,554 for the 924 planned hours. Specification V1.4 added the time of the supervisors and the reviews and a few small items, which raised the estimate by about 10 \% to €33,835 (Figure 3.3). The full calculation is given in Appendix H.
 
-\includegraphics{figures/image13.png}
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image13}
+\end{center}
 
-\emph{Figure 3.3. Estimated cost of the project in the intermediate report (October) and in Specification V1.4 (16 November).}
+\captionof{figure}[Figure 3.3. Estimated cost of the project in the intermediate report (October) and in Specification V1.4 (16 November)]{Figure 3.3. Estimated cost of the project in the intermediate report (October) and in Specification V1.4 (16 November).}
 
 Some actual costs are already known. The aluminium for the plate cost €186 including VAT and was paid by the LGP project HERR-MAN; the two bolts that fix the plate to the Ridgeback cost €24.70. The cloud server for the simulation cost €18.78 in total instead of the estimated €20, the router cost €89.50, the ENIT workshop machined the plate in about 2 hours (valued at €120), and the AI subscriptions cost what was estimated, plus €6.71 of API use. In total the project cost about €36,657, about 8 \% more than the estimate of Specification V1.4, almost entirely because the team worked about 80 hours more than planned (Appendix H).
 
@@ -65,4 +71,3 @@ The team held an internal meeting every week with a fixed agenda: what each memb
 The management supervisor was met every week until the intermediate review and afterwards when needed; the technical supervisors were met whenever a decision or a question required it. The agenda was sent a day in advance and the minutes, with decisions and action items, were shared within two days. Because every scope decision was recorded in these minutes, the supervisors could accept Specification V1.4 as binding without a new signature (Section 7.4).
 
 Documents and minutes are kept in a shared Google Drive with one folder per deliverable. Code and technical records are kept in a GitHub repository, where every change goes through a reviewed pull request and every technical decision is recorded with its alternatives. Each member logged his or her work per half day, which is the basis for Section 7.2. Day-to-day messages went through a WhatsApp group. Outside the team, the ENIT workshop made the plate, the laboratory staff gave access to the robots, and the previous team answered questions through Nathan Zandman.
-

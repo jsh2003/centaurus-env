@@ -1,0 +1,686 @@
+\chapter{N System Architecture and Interface Specification}
+
+This appendix describes the coordination software as built on 3 December 2026 (commit fbc289a): what it must do, its parts, how they talk, in which order things happen, and why it was built this way. Section 5.3 summarises it; the binding source is the repository, mainly docs/SD5.1\_architecture.md, the configuration in packages/centaurus\_bringup/config and the Architecture Decision Records in docs/adr. Figures N.1 to N.8 follow the C4 idea of zooming in step by step: context, deployment, packages, components, then behaviour.
+
+\textbf{N.1 Task and requirements that shape the architecture}
+
+A target pose for the end effector is given once, as a position and a tool-axis direction in the task frame. The software then moves the arm to the transport posture, drives the base to a computed base goal, recomputes the arm goal from where the base actually stopped and moves the arm to the target (FR-7). The same code runs in the Digital Twin and on the robot; one launch argument selects the target (FR-2). The requirements that shaped the structure most are:
+
+\begin{itemize}
+\tightlist
+\item
+  FR-1: the Ridgeback onboard computer controls both robots; the workstation only sends targets and shows RViz.\\
+\item
+  FR-3, FR-7: targets are checked before anything moves and refused with a reason; the arm goal uses the measured stop pose.\\
+\item
+  FR-5: an arm move counts as done only after the controller confirmed it and the measured joints arrived.\\
+\item
+  FR-8, SR-4, SR-5: status at least at 1 Hz, cancel and loss of any link stop both robots within 1 s, and nothing moves again until the operator resets.\\
+\item
+  SR-3: requests above 0.1 m/s, 0.089 rad/s or below 8 s per arm move are refused with a reason, never clipped.\\
+\item
+  SR-6: the base drives only while the arm is in the transport posture.
+\end{itemize}
+
+\textbf{N.2 System context}
+
+The coordination software sits between the operator and the two robots (Figure N.1). The operator sends ExecuteTask goals, cancels and resets; the software reports TaskStatus at 2 Hz. It commands the Ridgeback only through its own twist\_mux input and the Kinova only through the joint trajectory controller, and it uses MoveIt only as a calculation service for inverse kinematics (IK), forward kinematics (FK) and state validity. With target:=sim the Digital Twin replaces both robots with the same code and parameters.
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image112}
+\end{center}
+
+\textbf{{[}FIGURE{]}} \emph{Figure N.1. System context of the coordination software (Drive: Final Report/Appendix\_System\_Architecture\_figures/Fig\_A1\_system\_context.png).}
+
+\textbf{N.3 Deployment}
+
+Figure N.2 shows where the processes run (ADR-008, Specification V1.4 FR-1). The three CENTAURUS nodes run on the Ridgeback onboard computer next to the Clearpath services: clearpath-robot (twist\_mux, mecanum controller, EKF) and clearpath-manipulators (Kortex driver, the arm controller manager and move\_group). The Kinova is cabled to the robot\textquotesingle s Netgear switch at 192.168.131.40 and powered from the VBAT port. The operator workstation is a laptop VM on the lab router (192.168.4.0/24); the robot joins the router over Wi-Fi. The workstation runs only the operator heartbeat, the test scripts or the stations tool, and RViz with the read-only digital shadow. If the Wi-Fi fails, the nodes on the robot notice the missing operator heartbeat and stop the robot themselves.
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image113}
+\end{center}
+
+\textbf{{[}FIGURE{]}} \emph{Figure N.2. Deployment on the lab network (Drive: Final Report/Appendix\_System\_Architecture\_figures/Fig\_A2\_deployment.png).}
+
+Both computers build the six CENTAURUS packages from the same commit, because ROS 2 Jazzy does not deliver the team\textquotesingle s own message types between computers whose definitions differ. The session script checks the commit before every verification run.
+
+\textbf{N.4 Packages and nodes}
+
+The software consists of six ROS 2 packages (Figure N.3, Table N.1). Three of them hold one node each; the others hold the interfaces, the launch and configuration files, and the tests.
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image114}
+\end{center}
+
+\textbf{{[}FIGURE{]}} \emph{Figure N.3. Packages, nodes and their dependencies (Drive: Final Report/Appendix\_System\_Architecture\_figures/Fig\_A3\_packages\_and\_nodes.png).}
+
+\emph{Table N.1. Packages of the coordination software}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Package
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+WBS
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Content
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+centaurus\_interfaces (ament\_cmake) & SD5.1 & Actions ExecuteTask, MoveArm, MoveBase; service ComputeArmGoal; messages TaskStatus, ArmStatus, BaseStatus, Heartbeat \\
+centaurus\_arm & SD5.2 & Node arm\_interface: MoveArm and ComputeArmGoal servers, ArmStatus 20 Hz, FollowJointTrajectory client, limits, named poses, transport and arrival checks, IkBackend (the only package that depends on MoveIt) \\
+centaurus\_base & SD5.3 & Node base\_interface: MoveBase server, P-controller at 25 Hz on the twist\_mux input, latching watchdog, SR-6 interlock, PoseSource and MotionBackend seams, BaseStatus 5 Hz \\
+centaurus\_coordinator & SD5.4, SD5.5 & Node task\_server (TaskRunner, state machine, target splitter, task frame, safety supervisor, config schema), TaskStatus 2 Hz, heartbeat 10 Hz, reset service; operator tool stations \\
+centaurus\_bringup & D4, SD5.6 & centaurus.launch.py (target, mount, rviz), configuration files, centaurus\_sim.launch.py for the Digital Twin, shadow.launch.py and tf\_shadow\_relay for RViz, operator\_heartbeat \\
+centaurus\_tests & D6, SD5.6 & Test doubles and RosHarness, scenario scripts, system-identification scripts, CSV and Markdown reports \\
+\end{longtable}
+
+Design rules that hold for every package:
+
+\begin{itemize}
+\tightlist
+\item
+  Core logic sits in plain Python modules under core/ without ROS imports; the nodes are thin wrappers. This keeps the logic testable in milliseconds.\\
+\item
+  No topic, action, frame or robot name appears in the code; every name comes from the target YAML. An empty or unverified name makes the start fail with a reason (config\_schema).\\
+\item
+  Only arm\_interface sends arm trajectories and only base\_interface sends base velocities. Arm and base never talk to each other directly, except that base\_interface reads ArmStatus to refuse motion (SR-6).\\
+\item
+  Nothing publishes on platform/cmd\_vel, the output of twist\_mux; config\_schema refuses that name.\\
+\item
+  No dependency on Nav2 or AMCL; navigation is out of scope (Specification V1.4, Section 6.3).
+\end{itemize}
+
+\textbf{N.5 Components inside the nodes and the swappable seams}
+
+Figure N.4 shows the components. task\_server is a thin ROS wrapper around the TaskRunner, which ticks without blocking and drives the TaskStateMachine (a table of allowed transitions), the TargetSplitter, the TaskFrame, the SafetySupervisor and the ConfigSchema. It talks to the motion layers only through the abstract ArmClient and BaseClient. arm\_interface holds the limits (8 s minimum, software joint limits, the half-turn rule of ADR-011), the named poses, the transport and arrival checks and the IkBackend. base\_interface holds the latching watchdog, the PoseSource, the MotionBackend and the P-controller with its goal check and limits.
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image115}
+\end{center}
+
+\textbf{{[}FIGURE{]}} \emph{Figure N.4. Components inside the three nodes (Drive: Final Report/Appendix\_System\_Architecture\_figures/Fig\_A4\_components.png).}
+
+Four seams are abstract base classes with constructor injection, so that one implementation can be replaced without touching the rest:
+
+\begin{itemize}
+\tightlist
+\item
+  PoseSource (where is the base?): OdometryPoseSource on platform/odom/filtered. A corrected or external pose source can replace it if the odometry drift on the floor is too large.\\
+\item
+  MotionBackend (how does the base move?): CmdVelBackend, the own P-controller on the twist\_mux input. Nav2Backend is a placeholder that refuses construction; it is the recommended extension for the next team.\\
+\item
+  IkBackend: MoveIt GetPositionIK (collision-aware, used in the Digital Twin and on the robot) or a numeric fallback.\\
+\item
+  ArmClient and BaseClient: ROS action clients in operation, stubs in the unit tests.
+\end{itemize}
+
+\textbf{N.6 Communication and interfaces}
+
+Figure N.5 shows the ROS graph and Table x in Section R7.1 lists every interface with its rate. Actions are used where something moves and must be cancellable, services for short calculations, and topics for status and heartbeats. Table N.2 gives the fields of the team\textquotesingle s own interfaces in centaurus\_interfaces.
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image116}
+\end{center}
+
+\textbf{{[}FIGURE{]}} \emph{Figure N.5. ROS graph of the coordination software; robot names are parameters (Drive: Final Report/Appendix\_System\_Architecture\_figures/Fig\_A5\_ros\_graph.png).}
+
+\emph{Table N.2. Fields of the own interfaces (centaurus\_interfaces)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Interface
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Request or goal
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result, response or content
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ExecuteTask (action) & target (PoseStamped in the task frame; tool axis = local +z), mode (\textquotesingle\textquotesingle{} or base\_only) & success, reason, position\_error\_m, orientation\_error\_deg (self-estimate, NaN = none); feedback state, step, remaining\_distance\_m \\
+MoveArm (action) & named\_pose or joint\_positions (7 values, rad), duration\_s (≥ 8 s) & success (controller result and arrival check), reason, end\_effector\_pose (FK, arm base frame), path\_checked; feedback progress \\
+MoveBase (action) & frame\_id (= odometry frame), x, y, yaw & success, reason, final\_x, final\_y, final\_yaw (measured stop pose), error\_m, error\_deg; feedback remaining distance and angle \\
+ComputeArmGoal (service) & target (PoseStamped in the arm base frame) & success, reason, joint\_positions (7 values; empty on failure) \\
+TaskStatus (message) & -- & state (8 states), step, task\_id, message, reset\_required \\
+ArmStatus (message) & -- & in\_transport\_posture, moving, last\_error \\
+BaseStatus (message) & -- & header (odometry frame), moving, estop, watchdog\_tripped, x, y, yaw \\
+Heartbeat (message) & -- & header (only the arrival time is used), seq \\
+\end{longtable}
+
+Quality of service: status topics are reliable with depth 10; heartbeats and the e-stop topic are best effort with depth 1, because only the newest sample matters. Heartbeats are judged by their arrival time only, so the clocks of the two computers need not be synchronised.
+
+\textbf{N.7 Frames and target decomposition}
+
+Three frames are used (ADR-007, ADR-013). The task frame has its origin on the floor below the rotation centre of the Ridgeback (base\_link) at the start pose, x forward, y left, z up; it is fixed at task start and does not move with the robot. The odometry frame is the frame of platform/odom/filtered and is used for every MoveBase goal, result and BaseStatus pose. The arm base frame is arm\_0\_base\_link on the plate. Only task\_server knows the task frame and converts in both directions; base\_interface never converts. The target point is the centre of the tool flange face, the tool axis is the local +z axis, and the rotation about it is free.
+
+Target decomposition (geometric baseline):
+
+\begin{itemize}
+\tightlist
+\item
+  Reach check first: the target height must lie between 0.20 m and 1.10 m and the target must be reachable with the 0.902 m reach of the Gen3; otherwise the task is refused with a reason before anything moves (FR-3).\\
+\item
+  Base heading: θB = atan2(uy, ux), with u the horizontal approach direction from the start pose to the target.\\
+\item
+  Base goal: pB = pT − d·u − R(θB)·t, with the stand-off d = 0.5 m and t the position of the arm base on the plate (x = 0.215 m forward on R100-0135, 0 in the Digital Twin). The plate lifts the arm base by 25 mm.\\
+\item
+  Base control: e = R(θ)ᵀ(pB − p), eθ = wrap(θB − θ); v = sat(Kp·e, 0.1 m/s), ω = sat(Kθ·eθ, 0.089 rad/s), with Kp = Kθ = 0.5 1/s, at 25 Hz. The controller stops at 10 cm and 5° (internal stop criterion; FR-4 asks only for the measured stop pose).\\
+\item
+  Arm goal after the stop: the target is transformed with the measured base pose into the arm base frame, IK is solved with MoveIt over 8 roll angles about the tool axis (36 as fallback), and the joint angles are checked against the software limits (J2 ±120°, J4 ±145°, J6 ±120°) before the move.\\
+\item
+  Base time limit: 2·(distance / 0.1 m/s + angle / 0.089 rad/s) + 10 s, computed only in base\_interface; task\_server keeps a constant fallback of 300 s for a layer that never answers.
+\end{itemize}
+
+\textbf{N.8 State machine}
+
+The sequence is a state machine with eight states (Figure N.6). The transitions are stored as a data table in core/state\_machine.py; every pair not listed is refused with a reason. FAILED is used when the robot already stands still (target out of reach, time limit, IK refused after the base stop) and returns to IDLE by itself without a retry. STOP is used for cancel, safety stops and lost links, is reached only from the three moving states, discards pending goals and needs the operator\textquotesingle s reset (SR-4). If a motion layer never answers, task\_server reads ArmStatus.moving or BaseStatus.moving before cancelling: a robot still moving leads to STOP, a robot standing still to FAILED. The base-only mode (ADR-015) ends after BASE\_MOVE in DONE and leaves the arm in transport; the stations tool uses it to drive home or to named stations without bypassing task\_server.
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image117}
+\end{center}
+
+\textbf{{[}FIGURE{]}} \emph{Figure N.6. State machine of task\_server (Drive: Final Report/Appendix\_System\_Architecture\_figures/Fig\_A6\_state\_machine.png).}
+
+\textbf{N.9 Behaviour over time}
+
+Figure N.7 shows a complete task. After VALIDATE the arm moves to transport (at least 8 s, 10 s used); arm\_interface reports success only when the controller result arrived and the measured joints are within 2° of the goal within 1 s (arrival check, PR \#76, finding F1). The base then drives under closed-loop control on the EKF odometry and returns the measured stop pose. task\_server computes the arm goal from that pose, asks arm\_interface for the joint angles and moves the arm. Every MoveArm result carries the reached end-effector pose from FK, from which task\_server estimates the position and tool-axis error at DONE.
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image118}
+\end{center}
+
+\textbf{{[}FIGURE{]}} \emph{Figure N.7. Sequence of a complete task (Drive: Final Report/Appendix\_System\_Architecture\_figures/Fig\_A7\_sequence\_task.png).}
+
+Figure N.8 shows the two ways a drive ends early. A cancel reaches base\_interface in the same callback. A lost link is noticed by the latching watchdog in base\_interface: missing operator heartbeat (0.5 s), task heartbeat (0.5 s), odometry (0.5 s), ArmStatus (0.35 s, which also covers a lost Kinova link because ArmStatus goes silent 0.15 s after the last complete arm joint state), an e-stop or a lost Wi-Fi. In each case base\_interface sends explicit zero commands for 1 s, because in the Digital Twin a missing command does not stop the base, and the task ends in STOP. Since PR \#76 base\_interface watches the operator heartbeat itself while a goal runs, so the stop does not wait for task\_server. The operator reset also clears the latched base watchdog, but only when every input is fresh and no goal runs.
+
+\begin{center}
+\includegraphics[width=0.93\linewidth]{figures/image119}
+\end{center}
+
+\textbf{{[}FIGURE{]}} \emph{Figure N.8. Cancel and lost link during BASE\_MOVE (Drive: Final Report/Appendix\_System\_Architecture\_figures/Fig\_A8\_sequence\_stop.png).}
+
+\textbf{N.10 Safety functions in the software}
+
+The software adds to the hardware stops of the Ridgeback (e-stop buttons, twist\_mux locks) and to the speed limits set in the Kortex Web App; it does not replace them. Table N.3 lists the safety functions and where they sit.
+
+\emph{Table N.3. Safety functions of the coordination software}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Function
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Where
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Behaviour
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Speed and duration limits & SR-3 & arm\_interface, base\_interface, config\_schema & Requests above 0.1 m/s, 0.089 rad/s or below 8 s are refused with a reason; the start is refused if the configured limits exceed them \\
+Hard limits on the robot & SR-3 & robot.yaml (twist\_mux, controller) & ±0.1 m/s per axis and ±0.089 rad/s for every input, joystick included \\
+Reach and joint-limit check & FR-3 & task\_server, arm\_interface & Unreachable targets and joint goals outside J2 ±120°, J4 ±145°, J6 ±120° are refused before anything moves \\
+Transport interlock & SR-6 & base\_interface, task\_server & The base refuses to drive unless ArmStatus reports the transport posture; leaving transport during BASE\_MOVE leads to STOP \\
+Latching watchdog & SR-5 & base\_interface & Stale operator heartbeat, task heartbeat, odometry or ArmStatus, e-stop or Wi-Fi loss: 1 s of zero commands, latched until reset \\
+Cancel & FR-8 & task\_server, base\_interface & Cancel reaches base\_interface in the same callback; both robots stop within 1 s; state STOP \\
+Manual reset & SR-4 & task\_server & After STOP every new task is refused until /centaurus/reset; the reset also clears the base watchdog when every input is fresh \\
+Arrival check & FR-5 & arm\_interface & Success only when the measured joints are within 2° of the goal within 1 s of the controller result \\
+Session guard & FR-6 (substitute) & scripts/session/centaurus.sh & On the robot only named poses, validated park steps and checked joint paths reach the arm; every motion needs a typed yes \\
+\end{longtable}
+
+\textbf{N.11 Configuration and the switch between Digital Twin and robot}
+
+centaurus.launch.py starts the same three nodes for both targets. It loads common.yaml (team names, limits, gains, geometry), then sim.yaml or real.yaml (robot names: namespace /r100\_0000 or /r100\_0135, controller and service names, arm position on the plate), then named\_poses.yaml; the launch argument target:=sim\textbar real selects the file and sets use\_sim\_time only for the Digital Twin. Unverified robot names stay empty with a TODO VERIFY mark, so the start is refused instead of guessing. Table N.4 lists the parameters that matter most for the behaviour.
+
+\emph{Table N.4. Main parameters (packages/centaurus\_bringup/config/common.yaml, 3 December)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Parameter
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Value
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Meaning
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+base.max\_linear\_speed\_mps & 0.1 & Translation limit, vector norm (SR-3) \\
+base.max\_angular\_speed\_radps & 0.089 & Rotation limit: tip of the extended arm ≤ 0.1 m/s (SR-3) \\
+arm.min\_move\_duration\_s & 8.0 & Shortest arm move (SR-3); 10 s used for transport and reach \\
+base.control\_rate\_hz & 25 & Control and watchdog rate; ≥ 20 because the wheel controller drops commands older than 0.1 s \\
+base.k\_p\_linear, base.k\_theta & 0.5, 0.5 1/s & Gains of the P-controller \\
+base.position\_tolerance\_m, base.yaw\_tolerance\_deg & 0.10, 5.0 & Internal stop criterion of the base \\
+splitter.standoff\_m & 0.5 & Stand-off d between arm base and target \\
+splitter.z\_min\_m, splitter.z\_max\_m & 0.20, 1.10 & Allowed target heights \\
+arm.reach\_m & 0.902 & Reach of the Kinova Gen3 \\
+task.status\_rate\_hz, task.heartbeat\_rate\_hz & 2, 10 & TaskStatus and heartbeat rates (FR-8, SR-5) \\
+task.operator\_heartbeat\_timeout\_s & 0.5 & Workstation link lost after this gap (SR-5) \\
+base.heartbeat\_timeout\_s, base.odom\_timeout\_s & 0.5, 0.5 & Watchdog gaps for the task heartbeat and the odometry \\
+base.arm\_status\_timeout\_s, arm.joint\_state\_timeout\_s & 0.35, 0.15 & Arm link lost (SR-5, SR-6) \\
+arm.status\_rate\_hz & 20 & ArmStatus rate \\
+arm.arrival\_tolerance\_rad, arm.arrival\_timeout\_s & 0.035 (2°), 1.0 & Arrival check after the controller result (FR-5) \\
+arm.ik\_roll\_samples, arm.ik\_fallback\_roll\_samples & 8, 36 & Roll angles about the tool axis tried by the IK \\
+task.arm\_step\_timeout\_s, task.base\_step\_timeout\_s & 60, 300 & Fallbacks if a motion layer never answers \\
+\end{longtable}
+
+\textbf{N.12 Design decisions}
+
+Table N.5 lists the decisions that shaped the architecture. ADR-001 to ADR-005 were taken with the SD5.1 skeleton on 10 and 11 November and are recorded in the architecture overview; ADR-006 to ADR-015 are files in docs/adr. The LiDAR proximity guard (ADR-010) stays on a branch as a recommendation, because obstacle avoidance is out of scope.
+
+\emph{Table N.5. Architecture decisions}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ADR
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Decision
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Main reason
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ADR-001 & Migrate the Ridgeback to ROS 2 Jazzy instead of keeping the ROS 1 bridge & One middleware, no bridge latency or single point of failure, support until 2029 \\
+ADR-002 & Use MoveIt only for IK, FK and collision checks, encapsulated in centaurus\_arm & A MoveIt plan could move the arm; the team keeps its own 8 s timing and one sender of arm trajectories \\
+ADR-003 & Switch between Digital Twin and robot with one launch argument and YAML files & Same code on both targets (FR-2, VR-1) \\
+ADR-004 & Own P-controller on cmd\_vel instead of Nav2 & Navigation is out of scope; Nav2 stays possible behind the MotionBackend seam \\
+ADR-005 & Own actions between coordinator and motion layers & Cancellable steps, measured results and clear ownership of each robot \\
+ADR-006 & Own twist\_mux input centaurus/cmd\_vel (priority 5) & The shared input was also written by Nav2 nodes \\
+ADR-007 & MoveBase goals in the odometry frame; only task\_server knows the task frame & One frame per layer, no hidden conversions \\
+ADR-008 & Start the mounted arm through the Clearpath configuration (Route B); nodes on the onboard computer; operator heartbeat & FR-1 and SR-5 with the Kinova on the robot network \\
+ADR-011 & Continuous arm joints across ±π: wrap differences, refuse a near half turn & A direct goal across ±π could turn almost a full revolution \\
+ADR-012 & Create the own twist\_mux input and a hard speed limit in robot.yaml & The wheel controller accepted up to 1.3 m/s; the limit now applies to every input \\
+ADR-013 & Task frame at the rotation centre; flange centre as target point & Measurable on the floor at the start pose \\
+ADR-014 & Digital Twin completion: path check, sim setup in Git, retired packages removed & FR-6 in the Digital Twin; unsafe inherited parts removed \\
+ADR-015 & Base-only task and stations tool as a client of ExecuteTask & Drive home or between trials without bypassing task\_server (SR-4, SR-5) \\
+\end{longtable}
+
+\textbf{N.13 Test architecture}
+
+The software was developed test first. In the SD5.1 skeleton every logic test was written before the code and marked as an expected failure, so that a wrong implementation turned the test red and a finished one forced the owner to remove the marker. Four test levels are used:
+
+\begin{itemize}
+\tightlist
+\item
+  L1 unit tests of the core modules with pytest, without ROS, on every push in GitHub Actions.\\
+\item
+  L2 node tests: one node against test doubles in the same process (fake trajectory server, fake odometry, fake e-stop, fake robot description, mock arm and base servers, RosHarness), on every pull request.\\
+\item
+  L3 scenario tests in the headless Digital Twin: test\_arm\_poses, test\_base\_goals, test\_task, test\_cancel, test\_parallel and test\_soak, each writing a CSV file and a Markdown summary.\\
+\item
+  L4 the same scenario scripts with target:=real in the lab, started by a person, never from CI; scripts/session/centaurus.sh verify robot runs them as one verification.
+\end{itemize}
+
+At the end there were 628 automatic tests. CI builds the packages in a ros:jazzy container, runs the linters and the tests, and never deploys to a robot.
+
+\textbf{N.14 Limitations and extension points}
+
+\begin{itemize}
+\tightlist
+\item
+  The base pose comes from wheel odometry with IMU. Mecanum slip makes it drift on the floor, which the Digital Twin hides; a better PoseSource is the first extension if VR-2 fails on the floor.\\
+\item
+  The collision model has no plate and eleven Ridgeback links have no collision geometry; the FR-6 path check is therefore off on the robot and the session guard checks every arm command instead.\\
+\item
+  The SR-5 stop after a lost workstation link is just over 1 s in 3 of 10 trials (0.5 s heartbeat timeout plus about 0.5 s run-out); a shorter timeout needs a new Wi-Fi measurement.\\
+\item
+  Nav2 can replace the own controller behind the MotionBackend seam once navigation is in scope; the rest of the software does not change.\\
+\item
+  The Kortex controller reports success at the end of the trajectory time even when the arm is in fault; the arrival check covers this in the software, but the cause of the faults near home (F11) is still open.
+\end{itemize}
+
+O Mounting Plate Drawing and Technical Report
+
+\begin{itemize}
+\tightlist
+\item
+  Source: docs/hardware/2026-11-05\_mounting\_plate.pdf (A2 drawing, 1:1) and .step model; Assem39 assembly in Drive 03\_CAD.\\
+\item
+  \textbf{The strength calculation, the tipping analysis and the record of the bolt torques are not part of this report; they are left to the next team (Section 9.2).}
+\end{itemize}
+
+\textbf{CENTAURUS Mounting Plate -- Technical Report}
+
+Nov 25, 2026 · @Jean
+
+The mounting plate is a round aluminium 2017 disc, Ø185 × 25 mm, that bolts the Kinova Gen3 to the Ridgeback with 2 × 5/8" and 4 × M6 screws. It weighs about 1.81 kg.
+
+\textbf{Acknowledgements}
+
+With thanks to Lionel Duco for his help and support with the mounting plate.
+
+\textbf{Purpose and scope}
+
+The plate is the mechanical interface of Objective 5 (physical integration). It sits directly on the Ridgeback top plate, with no spacer, and carries the Kinova Gen3 base on its top face.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Bottom interface:} 2 counterbored holes for the Ridgeback\textquotesingle s two 5/8"-11 UNC structural payload holes.\\
+\item
+  \textbf{Top interface:} 4 countersunk holes on the Kinova base pattern (4 × M6 on a ×83 mm bolt circle). The screws go in from below, so their heads sit flush in the plate bottom.\\
+\item
+  \textbf{Position (from Assem39):} plate and arm axis are 211.25 mm forward (+x) of the Ridgeback CAD origin, on the centreline. The plate top is at z = 321.55 mm above the floor.
+\end{itemize}
+
+This report covers the part drawing only. Load cases, FEM and the test sequence are in claude/mounting-plate-verification-notes.md.
+
+\textbf{Source drawing}
+
+All dimensions below come from drawing\_mountingplate.SLDDRW. Values were read from the file\textquotesingle s stored annotations and checked against its embedded sheet preview, without opening SOLIDWORKS.
+
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Field & Value \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Title & Mounting plate \\
+Project & CENTAURUS \\
+Drawing number & drawing\_mountingplate \\
+Model referenced & Part1.SLDPRT (configuration Default) \\
+Drawn by & Jean Gielen \\
+Date & 19/11/2026 (created 09:38, last saved 10:18) \\
+Software & SOLIDWORKS 2025, ISO A2 template \\
+Sheet & A2 (594 × 420 mm), 1 sheet, scale 1:2 \\
+Units & Millimetres \\
+Material (title block) & Aluminium 2017 \\
+General note & Deburr and break sharp edges \\
+\end{longtable}
+
+\textbf{Views on the sheet:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Drawing View1:} top view with all dimensions.\\
+\item
+  \textbf{Section A-A:} cut through the two counterbored holes.\\
+\item
+  \textbf{Section B-B:} cut through two countersunk holes.\\
+\item
+  \textbf{Drawing View4:} isometric view.
+\end{itemize}
+
+The top view also shows a thin reference outline of the Kinova base footprint. Both sections show the plate fully solid, so this outline is a sketch, not a pocket.
+
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image120}
+\end{center}
+
+\emph{Low-resolution sheet preview stored inside the SLDDRW file. For dimensions, use the original drawing.}
+
+\textbf{Title block fields left blank:} tolerances (linear and angular), surface finish, finish, revision, checked, approved, manufacturing and Q.A.
+
+\textbf{Material: aluminium 2017}
+
+The plate is made of aluminium 2017, a copper-alloyed "hard" aluminium (AlCu4MgSi, French name AU4G). It machines well and is strong, but it should not be welded and it anodises poorly.
+
+In Europe, plate stock is usually sold as EN AW-2017A (AlCu4MgSi(A), 3.1325), the close variant of 2017. The table assumes 2017A in temper T451, the common temper for plate. The title block names neither the variant nor the temper.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Property
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Value
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Density & 2.78 -- 2.80 g/cm³ (2.79 used here) & \href{https://weerg.com/hubfs/Datasheets/Datasheets\%202024/ENG/EN_Alluminio2017A.pdf}{Weerg}, \href{https://my.bikar.com/en_US/products/305_080-305-080-2}{Bikar} \\
+Tensile strength Rm, T451, 12.5--40 mm plate & ≥ 390 MPa & \href{https://euralliage.com/2017A_english.htm}{Euralliage (EN 485-2)} \\
+Yield strength Rp0.2, T451, 12.5--40 mm plate & ≥ 250 MPa & \href{https://euralliage.com/2017A_english.htm}{Euralliage (EN 485-2)} \\
+Elongation A, T451, 12.5--40 mm plate & ≥ 12 \% & \href{https://euralliage.com/2017A_english.htm}{Euralliage (EN 485-2)} \\
+Young\textquotesingle s modulus & 71 -- 72 GPa & \href{https://www.makeitfrom.com/material-properties/2017A-T451-Aluminum}{MakeItFrom}, \href{https://weerg.com/hubfs/Datasheets/Datasheets\%202024/ENG/EN_Alluminio2017A.pdf}{Weerg} \\
+Poisson\textquotesingle s ratio & 0.33 & \href{https://www.makeitfrom.com/material-properties/2017A-T451-Aluminum}{MakeItFrom} \\
+Fatigue strength & 120 MPa & \href{https://www.makeitfrom.com/material-properties/2017A-T451-Aluminum}{MakeItFrom} \\
+Thermal expansion & 23 × 10⁻⁶ /K & \href{https://my.bikar.com/en_US/products/305_080-305-080-2}{Bikar} \\
+\end{longtable}
+
+Use the minimum values (Rm 390 MPa, Rp0.2 250 MPa) in the FEM and in the bolt-bearing checks, not the typical values.
+
+\textbf{Geometry and dimensions}
+
+The plate is a flat round disc with six holes and no pockets or steps.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Feature
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Dimension
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Drawing reference
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Outer diameter & Ø185.00 mm & Top view \\
+Thickness & 25.00 mm & Section A-A \\
+Counterbored holes, centre-to-centre & 137.50 mm, on one diameter of the plate & Top view \\
+Counterbored hole to plate centre & 68.75 mm & Top view \\
+Countersunk hole bolt circle & ×83.00 mm, concentric with the plate & Top view \\
+Countersunk hole angles & ±51° and ±111° from the counterbore axis & Derived (see below) \\
+Hole spacing, ±51° pair & 64.50 mm & Top view \\
+Hole spacing, ±111° pair & 77.49 mm & Top view \\
+Offset between the two pairs, across & 6.49 mm & Top view \\
+Offset between the two pairs, along & 40.99 mm & Top view \\
+±111° holes from plate centre, along & 14.87 mm & Top view \\
+Sketch dimensions (half-spacings) & 32.25 mm and 38.74 mm & Sketch3 \\
+\end{longtable}
+
+\textbf{Consistency check:} all hole-pattern dimensions follow from 4 holes on a ×83 mm circle at ±51° and ±111°. For example, 41.5 × sin 51° = 32.25 mm and 41.5 × sin 111° = 38.74 mm. The drawing is internally consistent and matches the Assem39 extract.
+
+\textbf{Wall thicknesses (derived):}
+
+\begin{itemize}
+\tightlist
+\item
+  Counterbore edge to plate rim: 92.50 − 68.75 − 12.70 = \textbf{11.05 mm}.\\
+\item
+  Countersink edge to plate rim: 92.50 − 41.50 − 6.30 = \textbf{44.70 mm}.\\
+\item
+  Countersink to counterbore, edge to edge: \textbf{34.5 mm} minimum.\\
+\item
+  Countersunk holes, centre to centre: \textbf{41.5 mm} minimum.\\
+\item
+  Material under each counterbore: 25.00 − 15.88 = \textbf{9.12 mm}. This is the clamped section of the 5/8" joint.
+\end{itemize}
+
+\textbf{Correction to earlier notes:} claude/assem39-geometry-extract.md describes the plate as a 185 × 185 mm square with 1 mm edge chamfers. The drawing dimensions it as Ø185 mm, and both the plan view and the isometric view show a round disc. That earlier extract was based on an incomplete tessellation, so the drawing takes precedence. The box-shaped collision STL is still a valid conservative envelope.
+
+\textbf{Holes and fasteners}
+
+The drawing specifies two hole types. Both are standard SOLIDWORKS Hole Wizard holes: an ANSI inch counterbore for a 5/8" socket head cap screw, and an ISO countersink for an M6 flat head screw.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Item
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ridgeback interface (bottom)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Kinova interface (top)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Quantity & 2 & 4 \\
+Drawing callout & 2 × Ø16.67 ↧ 34.00, ⌴ ×25.40 ↧ 15.88 & 4 × ×6.60 ↧ 34.00, ⌵ ×12.60 × 90° \\
+Hole type & Counterbore & Countersink, 90° \\
+Clearance hole & ×16.67 mm (21/32") & ×6.60 mm (ISO 273 medium fit for M6) \\
+Head recess & ×25.40 mm (1.000") × 15.88 mm (0.625") deep & ×12.60 mm at the surface, 3.0 mm cone depth \\
+Recess on face & Top face (screw goes in from above) & Bottom face (screw goes in from below) \\
+Hole position & On the plate centreline, ±68.75 mm from centre & ×83 mm bolt circle at ±51° and ±111° \\
+Mating thread & 5/8"-11 UNC, in the Ridgeback top-plate nut retainer & M6 × 1.0, in the Kinova base (16 mm deep, to confirm) \\
+Recommended screw & Socket head cap screw 5/8"-11 UNC (ASME B18.3), class 8.8 / grade 5 steel or better & Hex socket countersunk screw M6, ISO 10642, class 8.8 or better \\
+Head fit & Head ×23.8 × 15.9 mm sits flush in the 25.4 × 15.88 counterbore & Head ≤ ×12.0 mm sits about 0.3 mm below the bottom face \\
+Grip under head & 9.12 mm plate + 6.35 mm Ridgeback top plate = 15.47 mm & Not applicable; the head is inside the plate \\
+Screw length & 1" (25.4 mm) gives about 9.9 mm of thread past the top plate. Final length depends on the nut retainer, which still needs to be measured. & M6 × 35 gives about 10 mm thread engagement. Use M6 × 40 only if the measured thread depth is at least 18 mm. \\
+\end{longtable}
+
+\textbf{Notes on the callouts:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Hole depth:} both callouts give a depth of 34.00 mm, which is more than the 25 mm plate. In practice both holes go fully through. The drawing should say THRU ALL, so the workshop does not have to interpret the 34.\\
+\item
+  \textbf{Counterbore depth:} 15.88 mm equals the head height of a 5/8" socket head cap screw (0.625"). Low-head screws are not needed.\\
+\item
+  \textbf{Screws in Assem39:} the screws in the assembly do not match this drawing. It uses ISO 7046 \textbf{M5} × 40 countersunk screws instead of M6, and metric DIN socket screws (head ×20.8, 71 mm long) instead of 5/8"-11 UNC. Replace both before you use the assembly for a BOM or an FEM.\\
+\item
+  \textbf{Tightening torque:} not specified on the drawing. Take it from the Clearpath and Kinova documentation, then record it in the torque audit (T5 in the verification notes).
+\end{itemize}
+
+\textbf{Bill of fasteners (proposed):}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Qty
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Description
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Standard
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Note
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+2 & Socket head cap screw 5/8"-11 UNC × 1" & ASME B18.3 & Length to confirm after measuring the nut retainer \\
+2 & Flat washer 5/8" & Not applicable & Optional; check that it fits the ×25.4 counterbore \\
+4 & Hex socket countersunk screw M6 × 35 & ISO 10642, 8.8 & Length to confirm after measuring the Kinova base thread depth \\
+As needed & Medium-strength threadlocker & Not applicable & Reduces loosening from driving vibration \\
+\end{longtable}
+
+\textbf{Mass calculation}
+
+The finished plate weighs \textbf{1.81 kg}: 648.0 cm³ of aluminium 2017 at 2.79 g/cm³. With the full density range of 2.78--2.80 g/cm³, the result is 1.80--1.81 kg.
+
+\[m = \rho \left( V_{disc} - 2\,V_{cbore} - 4\,V_{csk} \right)\]
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Volume element
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Calculation
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Volume (mm³)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Solid disc & π/4 × 185² × 25 & 672,006 \\
+Counterbored hole, each & π/4 × 25.40² × 15.88 + π/4 × 16.67² × 9.12 & 10,037 \\
+Countersunk hole, each & π/4 × 6.60² × 22.0 + 90° cone frustum ×12.60 → ×6.60, 3.0 mm deep & 977 \\
+Removed by holes & 2 × 10,037 + 4 × 977 & −23,981 \\
+\textbf{Net volume} & 672,006 − 23,981 & \textbf{648,025 (648.0 cm³)} \\
+\textbf{Mass at 2.79 g/cm³} & 648.0 × 2.79 & \textbf{1,808 g ≈ 1.81 kg} \\
+\end{longtable}
+
+The blank before machining, a Ø185 × 25 mm disc, weighs about 1.87 kg. Machining the holes removes only 67 g, or 3.6 \%.
+
+\textbf{What the figure leaves out:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Edge chamfers:} not dimensioned on the drawing. A 1 × 45° chamfer on both edges would remove only about 1.6 g.\\
+\item
+  \textbf{Fasteners:} with the screws above, the steel adds roughly 0.2 kg (approximate: 2 × about 90 g for the 5/8" screws, 4 × about 9 g for the M6 screws). The bolted plate is then about \textbf{2.0 kg}.
+\end{itemize}
+
+For the payload budget, add the 8.2 kg of the 7-DoF Kinova without gripper. That gives about \textbf{10.2 kg} on the Ridgeback top plate, before cables and electronics.
+
+\textbf{Manufacturing and assembly notes}
+
+The plate can be turned and drilled from 25--30 mm 2017A T451 plate or from a Ø190 mm or larger bar. Every feature is a standard turning or drilling operation.
+
+\textbf{Machining}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Saw or water-jet a blank of at least Ø190 mm, then face both sides to 25.00 mm.\\
+\item
+  Turn the outside diameter to Ø185.00 mm. Deburr and break sharp edges, as the drawing note requires.\\
+\item
+  Spot-drill and drill 2 × ×16.67 mm through. Counterbore ×25.40 × 15.88 mm deep from the \textbf{top} face.\\
+\item
+  Drill 4 × ×6.60 mm through on the ×83 mm circle. Countersink to ×12.60 mm × 90° from the \textbf{bottom} face.\\
+\item
+  Check the hole positions against the real Kinova base and the real Ridgeback holes before final deburring.
+\end{enumerate}
+
+\textbf{Assembly order}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Fix the plate to the Kinova base from below with 4 × M6 countersunk screws, with the arm unpowered and supported.\\
+\item
+  Place the plate and arm on the Ridgeback. Fit 2 × 5/8"-11 socket head cap screws from the top through the counterbores.\\
+\item
+  Route the cables. The plate has no cable passage, so the Kinova base cable must exit at the side.
+\end{enumerate}
+
+\textbf{Safety during assembly:} the Kinova has no mechanical brakes, so on power loss the arm falls. Mount and unmount the arm only when it is unpowered and in a supported position. Do the first drive test at 0.1 m/s at most, with one person assigned only to the emergency stop (Operation \& Safety Guidelines).

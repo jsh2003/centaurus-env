@@ -1,0 +1,67 @@
+\chapter{E Tasks, Resources and Workload Table}
+
+\emph{Table E.1. RACI matrix per work package (R responsible, A accountable, C consulted, I informed), derived from the task-level workload estimate of the intermediate report and the ownership areas of Specification V1.4}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Work package (sub-deliverable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Lartey
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hof
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Gielen
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Rico
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SD1.1 & Specification document & C & C & A/R & C \\
+SD1.2 & Project planning (WBS, risks, workload, Gantt, budget) & C & C & A/R & R \\
+SD1.3 & Monitoring documents & I & C & A/R & R \\
+SD2.1 & Intermediate report & C & C & R & A/R \\
+SD2.2 & Intermediate presentation & C & C & R & A \\
+SD2.3 & Final report & C & C & R & A/R \\
+SD2.4 & Final presentation & C & C & R & A \\
+SD3.1 & Reproduced baseline environment & R & C & C & A \\
+SD3.2 & Kinova re-verification & C & C & I & A/R \\
+SD3.3 & Ridgeback re-verification & I & C & C & A/R \\
+SD3.4 & Inherited-state assessment report & C & C & R & A/R \\
+SD4.1 & Environment architecture and decision record & C & A/R & I & C \\
+SD4.2 & Network architecture & C & A/R & C & C \\
+SD4.3 & Ridgeback ROS 2 interface & C & A/R & C & R \\
+SD4.4 & Common-environment check record & C & A & C & R \\
+SD5.1 & Software architecture and interface specification & A & R & C & C \\
+SD5.2 & Arm motion layer & A/R & C & C & C \\
+SD5.3 & Base motion layer & A/R & R & C & C \\
+SD5.4 & Target decomposition module & A/R & C & C & C \\
+SD5.5 & Sequencer and status reporting & A & R & C & C \\
+SD5.6 & Coordination software repository & A & R & I & I \\
+SD6.1 & Combined simulation model & A/R & I & C & C \\
+SD6.2 & Sim/real parity configuration & A & R & I & C \\
+SD6.3 & Simulation validation record & A/R & I & I & R \\
+SD7.1 & Mounting plate design package & C & I & A/R & I \\
+SD7.2 & Manufacturing order package & I & I & A/R & I \\
+SD7.3 & Electrical and computing integration concept & R & C & A & I \\
+SD7.4 & Extended Operation \& Safety Guidelines & C & I & C & A/R \\
+SD7.5 & Unattached coordinated test record & C & C & C & A/R \\
+SD7.6 & Mounted system & C & I & A/R & C \\
+SD7.7 & Mounted system validation record & C & C & C & A/R \\
+SD8.1 & Updated setup guide & R & C & C & A \\
+SD8.2 & Operator guide & C & C & I & A/R \\
+SD8.3 & Updated Test \& Verification Report & I & I & C & A/R \\
+SD8.4 & Technical handover package & R & C & C & A \\
+\end{longtable}
+
+Table E.1 in Appendix E condenses the task-level estimate into a RACI matrix per work package (sub-deliverable). R (responsible) marks the member who leads the work, normally the person responsible for most of its tasks. A (accountable) marks the owner who answers for the result and approves it; every work package has exactly one A. C (consulted) marks members who contribute hours or expertise, and I (informed) marks members who are kept up to date at the weekly meeting. The matrix shows the ownership described above and where the work is shared: in D5, for example, Melanie Hof leads the architecture specification, the sequencer and the repository, while Joshua Lartey leads the arm, base and target-decomposition layers and is accountable for the whole deliverable; the verification records (SD4.4, SD7.5, SD7.7, SD8.3) are led by Manuel Rico, with the owners of the tested parts consulted.

@@ -1,4 +1,4 @@
-\chapter{\texorpdfstring{\textbf{5. Objectives}}{5. Objectives}}
+\chapter{5. Objectives}
 
 \section{5.1 D3 -- Verified Inherited System (O-1)}
 
@@ -52,13 +52,11 @@ The two robots ran different versions of ROS and could only talk through a bridg
   \textbf{Development environment.} One Git repository with a setup script and automatic tests; the Digital Twin runs on a cloud computer.
 \end{itemize}
 
-\begin{figure}
-\centering
-\includegraphics{figures/image23.png}
-\caption{Network as built: laptop, lab router, robot computer, switch and Kinova}
-\end{figure}
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image23}
+\end{center}
 
-\emph{Figure 5.1. The network as built. Every arm command goes through the robot computer.}
+\captionof{figure}[Figure 5.1. The network as built]{Figure 5.1. The network as built. Every arm command goes through the robot computer.}
 
 \textbf{Result.} All criteria were met, about two and a half weeks after milestone M4 (6 November). In Test \#6 (23 November) the robot computer commanded both robots at the same time in 5 of 5 trials, and the 30-minute run of 3 December lost no ping. Details: Appendix R6.
 
@@ -68,13 +66,11 @@ The coordination software turns one target point into a coordinated movement. O-
 
 Three nodes run on the robot computer (Figure 5.2): task\_server splits the target and runs the steps, while arm\_interface and base\_interface are the only programs that move the arm and the platform. The same code runs on the Digital Twin and on the robot, selected by one launch setting (FR-2). A task folds the arm, drives the platform to a point in front of the target and then aims the arm from where the platform really stopped. Watchdogs stop the platform when a signal is lost, and the platform drives only with the arm folded.
 
-\begin{figure}
-\centering
-\includegraphics{figures/image24.png}
-\caption{The three nodes and what each one moves}
-\end{figure}
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image24}
+\end{center}
 
-\emph{Figure 5.2. The three nodes of the coordination software.}
+\captionof{figure}[Figure 5.2. The three nodes of the coordination software]{Figure 5.2. The three nodes of the coordination software.}
 
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
@@ -139,13 +135,11 @@ O-5 asked for a mounting plate twice as strong as needed, approved safety guidel
   \textbf{Safety guidelines.} SAFETY.md, approved orally by the technical supervisors on 25 November, adds operating modes, zones, roles, a stop concept and gates before a floor run.
 \end{itemize}
 
-\begin{figure}
-\centering
-\includegraphics{figures/image25.png}
-\caption{The mounted robot and the plate}
-\end{figure}
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image25}
+\end{center}
 
-\emph{Figure 5.3. The Kinova mounted on the Ridgeback (left) and the mounting plate with the arm base (right).}
+\captionof{figure}[Figure 5.3. The Kinova mounted on the Ridgeback (left) and the mounting plate with the arm base (right)]{Figure 5.3. The Kinova mounted on the Ridgeback (left) and the mounting plate with the arm base (right).}
 
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
@@ -176,4 +170,3 @@ Milestone M8 was reached on 3 December with these limitations. The floor run too
 O-6 asks that the next team can continue without starting over. The team hands over the CENTAURUS Robot User Guide for operators, the CENTAURUS Developer Guide and the Software Interface Specification for developers, the repository with six packages and 628 automatic tests, the verification report with a record for every requirement (18 met, 5 partly met, 5 open) and a list of 14 recommendations.
 
 Two checks are still missing: a set-up by someone who did not write the User Guide (NFR-1) and a review of the guides by a non-author (DR-1); both go to the next team. The virtual machine image and the signed handover package follow on 17 December (milestone M9). Details: Appendix R10.
-

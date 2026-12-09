@@ -1,0 +1,535 @@
+\chapter{J Operation \& Safety Guidelines (extended)}
+
+This appendix gives the Operation \& Safety Guidelines for the combined system. Version 1.0 was approved orally by the technical supervisors Thierry Louge and Mourad Benoussaad on 25 November 2026 and is kept in the repository as docs/SAFETY.md. The version below (2.0 draft, 7 December 2026) brings it up to date after the mounted tests; until it is approved, version 1.0 stays in force.
+
+\textbf{CENTAURUS -- Operation \& Safety Guidelines, combined system (SD7.4)}
+
+7 December 2026 · CENTAURUS
+
+These guidelines are the safety rules for every session with the Kinova Gen3 arm, the Ridgeback R100-0135 platform or both, side by side or mounted. They extend the Operation \& Safety Guidelines V0.1 of the previous team to the combined system and never relax them. Until the technical supervisors approve this version, version 1.0 stays in force.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Document
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Operation \& Safety Guidelines, combined system (SD7.4, deliverable D7)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Version} & 2.0 draft, for approval by the technical supervisors \\
+\textbf{Owner} & CENTAURUS team \\
+\textbf{Applies to} & Every session with a physical robot \\
+\end{longtable}
+
+Four facts shape every rule below:
+
+\begin{itemize}
+\tightlist
+\item
+  The robot cannot see. It does not detect people or obstacles, so people stay out of its reach and the floor stays empty.\\
+\item
+  The arm has no brakes. When it loses power it sinks onto whatever is below it, so it is always folded and supported before power goes off, and its own emergency stop is the last resort.\\
+\item
+  The arm reaches about 1.1 m from the platform centre. With the arm mounted, no place next to the platform is out of its reach.\\
+\item
+  Software stops depend on the computer and the network and can fail or come late, so the Ridgeback emergency stop always comes first.
+\end{itemize}
+
+This document sets the rules and the documents below apply them; where one of them differs, this document prevails and that document is corrected.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Document
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it gives
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Robot User Guide & The commands step by step: start, move, stop, shut down \\
+Developer Guide & How the software enforces the limits and the stops \\
+SD7.3 Electrical and computing integration concept & How the arm is powered from the Ridgeback battery and what is checked before its first power-up \\
+SD7.7 Lab procedure, VR-2 floor series & How the coordinated task is run and measured on the floor \\
+\end{longtable}
+
+\section{J.1 Operating modes}
+
+Each mode has its own hazards, so it has its own zone and procedure. Never change the mode within a session without stopping everything and repeating the checks of Section J.6.1.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Mode
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What moves
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Zone
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Allowed
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+M0 & Simulation only (Digital Twin) & none & Yes \\
+M1 & Kinova alone, fixed to the table & Z1 & Yes \\
+M2 & Ridgeback alone, on blocks, then on the floor & Z2 & Yes \\
+M3 & Both robots side by side, commanded from one workstation & Z1 and Z2, separate & After approval of these guidelines \\
+M4a & Arm mounted, platform on blocks with the wheels free & Z2 & After approval of these guidelines \\
+M4b & Arm mounted, platform on the floor & Z2 & After approval of these guidelines and the gates of Section J.10 \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  Every command is first run in the simulation with the same code and the same parameters, so that errors are found where nothing real can be hurt.\\
+\item
+  The arm is now mounted on the platform, so M1 and M3 apply only if it is taken off the plate.\\
+\item
+  The motion prompts of the session script still ask ``robot on blocks?''. The prompt does not change the mode: in M4b the operator answers yes only when the path is clear and inside Z2.
+\end{itemize}
+
+\section{J.2 Hard limits (SR-3)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Limit
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Value
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Purpose
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Platform speed & 0.1 m/s or less (x and y together) & Slow enough for a person to react and step back \\
+Platform rotation & 0.089 rad/s (about 5°/s) or less & The tip of the extended arm, about 1.12 m from the centre, then also moves at 0.1 m/s or less \\
+Platform acceleration & ±1.0 m/s² per axis, ±2.0 rad/s² & Gentle starts and stops \\
+Arm motion duration & 8 s or more per motion (the team uses 10 to 15 s) & Slow enough to watch the arm and stop it \\
+Arm joints & J2 ±120°, J4 ±145°, J6 ±120°; J1, J3, J5, J7 turn freely & A target is refused before the arm reaches its own mechanical limits \\
+Arm speed in the Kortex Web App & 0.1 m/s & A second limit for any motion that does not go through our software \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  Our software refuses a request above a limit and says why; it never reduces it silently.\\
+\item
+  The platform limits are also set in the wheel controller, so they cap every input, including the joystick. They act per axis, so a diagonal joystick command can still reach 0.14 m/s: the joystick stays off. Without this configuration the platform can reach 1.3 m/s and 4.0 rad/s.\\
+\item
+  Older documents contain values that must not be used: 6 to 10 s per arm motion, and base commands of 0.25 m/s (simulation only).
+\end{itemize}
+
+\section{J.3 Safety zones}
+
+The robot cannot see, so people stay outside the reach of the arm plus a margin of 0.5 m.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Zone
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Used for
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Size
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Z1 & The arm on its table (M1, M3) & The delimited table with the arm fixed on it; around the arm base a circle of 1.4 m (reach 0.9 m plus 0.5 m) and free space above the arm \\
+Z2 & The platform alone (M2) and both robots (M3, M4) & The delimited floor area of the platform: a box of 345 × 185 cm for the platform alone. With the arm mounted, every point within 1.65 m of the platform centre along the planned path (reach 1.12 m plus 0.5 m): about 3.3 × 3.3 m when the platform does not drive, (L + 3.3) × 3.3 m for a straight drive of length L, about 4.1 × 3.6 m for the targets of SD7.7 \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  Tape each zone in yellow and black before the robots are switched on, and keep the floor inside empty (no bags, cables or chairs).\\
+\item
+  Mark the start pose, the goal and the path inside Z2.\\
+\item
+  Nobody is inside a zone while anything in it can move, except the safety person in M4 at the place given in Section J.8.2.\\
+\item
+  In M3, Z1 and Z2 do not overlap.
+\end{itemize}
+
+\section{J.4 Roles}
+
+One person cannot type, check and watch at the same time: a wrong command must be caught before Enter, and one person must always be free to press the stop.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Role
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Does
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Never does
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Operator & Types each command and reads it aloud before Enter & Leaves a running command unattended \\
+Checker & Confirms each command before Enter: what moves, direction, distance or speed, duration & Types commands \\
+Safety person & Watches only the robot, hand at the emergency stop, presses it at the first doubt & Anything else: no typing, no phone, no measuring \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  Never work alone. At least three people are present whenever something can move; in M3 four, with one safety person per robot.\\
+\item
+  Names and roles go into the session record (Annex A) before the first motion.
+\end{itemize}
+
+\section{J.5 Stops (SR-4, SR-5)}
+
+The Ridgeback emergency stop works even when the computer or the network fails; software stops are an extra layer, never a replacement. The safety person presses the emergency stop at the first doubt and does not wait for a software stop.
+
+\section{J.5.1 What each stop does}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Stop
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What happens
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+When to use it
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Ridgeback emergency stop (red buttons on the chassis) & The wheels stop at once, the task goes to STOP and the arm motion is cancelled; the arm keeps its power and holds its pose & First choice for every hazard, platform or arm \\
+Kinova emergency stop (yellow box in the arm power cable) & Cuts the arm power: the arm sinks onto the platform, the plate or a person & Only if the arm keeps moving after the Ridgeback stop and someone is at risk \\
+Software cancel & Both robots stop within 1 s and pending goals are discarded & To end a task normally; never instead of the emergency stop \\
+Automatic stops & If the laptop signal, the arm link or one of our programs is lost, or the position data is old, the platform stops and the task goes to STOP until a reset & Nothing to do: they are a second layer. After a lost laptop link the stop can take slightly more than 1 s \\
+Ctrl+C on the laptop & Closes the command on the laptop only; the robot carries on & Never a stop: press the Ridgeback emergency stop \\
+\end{longtable}
+
+\section{J.5.2 Mounted system}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  A Ridgeback stop pressed during an arm motion puts the arm in a fault (red LED); the arm holds and stays powered. This is expected: recover as in Section J.5.3.\\
+\item
+  Whether the arm keeps its power for every Ridgeback stop button is still to be measured (gate G1). If it does not, a Ridgeback stop would also drop the arm, and this section is revised before the platform drives on the floor.\\
+\item
+  The Kinova box is fixed on the plate on the side of the safety person, so that one person can reach both stops.
+\end{enumerate}
+
+\section{J.5.3 After any stop}
+
+An interrupted task never continues by itself, and nothing moves again until the cause is known.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Find the cause and write it into the session record; centaurus.sh run robot status shows why the task stopped.\\
+\item
+  Release the emergency stop, press the reset button at the rear and clear the stop in the software with run robot reset, which must answer success=True. Pending commands are discarded and the task starts again from the beginning.\\
+\item
+  Arm fault (red LED), with or without a stop: Ridgeback stop pressed, run robot driver-restart, release, reset button, run robot reset, then run robot arm transport. The cause of a fault without any stop is still unknown: read the fault list in the Kortex Web App, only with the arm driver stopped.\\
+\item
+  After a Kinova emergency stop, a power cycle of the arm or a driver crash: check arm, plate and cables; support the arm; stop clearpath-robot; switch the Kinova off and on; check the arm link (100 pings, 0 \% loss); start clearpath-robot; wait 5 minutes (both arm controllers active, no BaseCyclic errors); read the joints and check them against the limits. start robot and run robot driver-restart guide these steps. After an abrupt stop the arm link can lose data until the arm is restarted cleanly.\\
+\item
+  The arm ignores goals with a green LED after a restart: arm to rest if possible, pad under the wrist, stop robot, switch everything off, wait a minute and start again from Section J.6.1.
+\end{enumerate}
+
+\section{J.6 Session procedure (SR-1)}
+
+Every session follows the same order, so that nothing is forgotten. The session script scripts/session/centaurus.sh carries out most checks and asks the people for the others; it does not replace them. The Robot User Guide gives the exact commands.
+
+\section{J.6.1 Before the session}
+
+\textbf{Room and people}
+
+\begin{itemize}
+\tightlist
+\item
+  Zone taped and empty, roles agreed and written down, joystick off.\\
+\item
+  Laptop and robot run the same code that was tested in the simulation (centaurus.sh setup robot checks it): untested code must not move hardware, and different builds silently ignore each other's messages.\\
+\item
+  No simulation running on the lab network, or only on a separate ROS domain: a simulation on the same network can talk to the real robot, and it overloads the laptop.\\
+\item
+  Laptop on a cable to the lab router, because Wi-Fi gaps interrupt the laptop signal and stop the robot.
+\end{itemize}
+
+\textbf{Robot, before power-up}
+
+\begin{itemize}
+\tightlist
+\item
+  Arm folded at rest on the pad. If it lies in another pose, do not switch on: it may be outside its joint limits.\\
+\item
+  Plate bolts checked; cables fixed, not touching the floor and not in the arm's path; Kinova box fixed and within reach.\\
+\item
+  The arm power supply from the battery has been checked as in SD7.3 (voltage 20 to 30 V, polarity, Kinova emergency stop). The arm is not powered while the platform charges until the voltage during charging is known to stay at 30 V or less, since the arm accepts 20 to 30 V only.
+\end{itemize}
+
+\textbf{Power-up and start}
+
+\begin{itemize}
+\tightlist
+\item
+  Ridgeback on, then the Kinova within about 10 s; wait until the arm LED is steady. The arm takes its power from the Ridgeback, and the arm driver must connect only to an arm that has finished starting, otherwise the arm link loses data.\\
+\item
+  centaurus.sh start robot checks the arm link (100 pings, 0 \% loss), the arm controllers and the arm pose, starts our software and the laptop signal, and runs the emergency stop check with the safety person: the software must see the stop pressed and released.\\
+\item
+  Ridgeback: battery voltage recorded (proposal: no mounted session below 24.0 V); speed limits read back; first motion of the day on blocks, wheels free.\\
+\item
+  Kinova: no active warnings; emergency stop connected and tested in a folded pose (Section J.6.4); joints read, J4 inside ±145°.
+\end{itemize}
+
+\section{J.6.2 During the session}
+
+\begin{itemize}
+\tightlist
+\item
+  One command at a time: read aloud, confirmed by the checker, then Enter. The session script shows each motion on a \textgreater\textgreater\textgreater{} line and sends it only after a typed yes.\\
+\item
+  With the arm mounted, every motion goes through the session script and our three programs; nothing is typed by hand, because only this path checks the arm pose, the limits and the transport posture, and confirms that the arm really arrived (all joints within 2°).\\
+\item
+  Never publish on platform/cmd\_vel, and use ros2 topic pub only with a message limit (-t): platform/cmd\_vel bypasses the stop logic, and an open-ended publisher keeps the platform driving.\\
+\item
+  Joystick only with the platform alone (M2), one axis at a time.\\
+\item
+  Never move the arm in the Kortex Web App while the arm driver runs; reading or clearing faults also needs the driver stopped, because the Web App takes the arm away from the driver, which then fails.\\
+\item
+  Never hold the arm to stop it, never put a hand or the head under it, never move the unpowered arm by hand. If it happens, record it and read the joints again before the next move.\\
+\item
+  Save the output of every command that moves a robot.\\
+\item
+  A deviation from these rules is decided by the safety owner before it happens and recorded with its reason; skipping a gate of Section J.10 also needs the approval of a technical supervisor.
+\end{itemize}
+
+\section{J.6.3 After the session}
+
+The arm has no brakes, so it is folded and supported before any power goes off. In this order:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Emergency stops checked again while the software still runs: centaurus.sh run robot estop-check.\\
+\item
+  Arm to transport, then run robot rest: the arm folds down until the wrist is 1--2 cm above the plate.\\
+\item
+  Pad under the wrist, without pushing the arm.\\
+\item
+  Safety person presses a Ridgeback emergency stop.\\
+\item
+  centaurus.sh stop robot: stops our software and the laptop signal, checks that nothing of ours still commands the wheels, and stops the robot services (answer y).\\
+\item
+  Kinova off, then Ridgeback off.\\
+\item
+  Plate bolts checked; session record (Annex A) completed and stored with the test results.
+\end{enumerate}
+
+\section{J.6.4 Kinova start-up}
+
+\begin{itemize}
+\tightlist
+\item
+  Only one arm driver connected: the one on the robot. Never the removed eps\_kinova.launch.py. The arm address is 192.168.131.40.\\
+\item
+  Test the Kinova emergency stop only in a folded pose, where the arm switches off without visible descent; never in an extended pose without a pad under the arm.\\
+\item
+  If J4 is outside ±145° (it can be after power-off), bring it inside with the Web App with the robot services stopped, then restart. J3 near ±180° is normal. A half-turn move of J1, J3, J5 or J7 is refused: command an intermediate pose.\\
+\item
+  start robot names the arm pose and the next step: transport (nothing to do), home (run robot arm transport), park (run robot wake; take the pad away after the first confirmation), out of limits or unknown (no arm command at all).\\
+\item
+  Wait 5 minutes after the driver start (both controllers active, no BaseCyclic errors). First move: transport, 8 s or more, the checker watching the arm.
+\end{itemize}
+
+\section{J.7 Side by side (M3)}
+
+\begin{itemize}
+\tightlist
+\item
+  Arm on its table in Z1, platform in Z2; one safety person per robot.\\
+\item
+  While the arm's network cable runs to the platform, the platform stays on blocks, because a driving platform would pull the cable and the arm.\\
+\item
+  The platform drives only while the arm is in the transport posture.
+\end{itemize}
+
+\section{J.8 Mounted system (M4)}
+
+\section{J.8.1 M4a, platform on blocks}
+
+With the wheels free, the arm, the stops and the reactions to a lost connection can be tested without the platform going anywhere.
+
+\begin{itemize}
+\tightlist
+\item
+  First mounted arm motions, cancel tests and connection-loss tests run here.\\
+\item
+  Gate tests (Section J.10): a Ridgeback stop during an arm motion stops the arm within 1 s; after a lost connection (laptop, arm, one of our programs) or a cancel the wheels are at zero within 1 s, no new arm motion is sent and a reset is needed.
+\end{itemize}
+
+\section{J.8.2 M4b, platform on the floor}
+
+\begin{itemize}
+\tightlist
+\item
+  Only after approval of these guidelines and all gates of Section J.10, or with an approved deviation (Section J.6.2).\\
+\item
+  The platform drives only with the arm in transport, and the arm never moves while the platform moves; the software enforces both. No arm extension while the platform moves or brakes until the tipping analysis is approved: an extended arm shifts the centre of mass and could tip the robot.\\
+\item
+  Rotation 0.089 rad/s or less; joystick off.\\
+\item
+  Start pose, goal and path marked inside Z2; nobody inside Z2 except the safety person.\\
+\item
+  Safety person: at a rear corner of the platform on the side of the Kinova box, out of the planned arm path, with a Ridgeback stop button and the Kinova box within reach; walks beside the platform at that corner while it drives. No place next to the platform is out of the arm's reach (about 0.2 m past the rear and 0.5 m past the sides), so the arm motion is checked in the simulation first and the person steps back if the arm comes toward them.\\
+\item
+  After a task the arm stays extended at the target; it is folded to transport before the platform drives again.\\
+\item
+  VR-2 measurements (SD7.7) only with the task finished, the Ridgeback emergency stop pressed and the arm still, from outside the arm's reach; nobody puts a hand or the head under the arm.
+\end{itemize}
+
+\section{J.9 Software and network hazards}
+
+Each of these has caused, or could cause, a motion outside the control of our software.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Hazard
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Rule
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Old programs of the previous team (eps\_kinova.launch.py, scripts/eps\_kinova\_connect.sh, eps\_mirror, eps\_sim.launch.py) started the real arm without checks or bypassed the stop logic & Removed; never restore them \\
+MoveIt runs on the robot and could move the arm without the 8 s and transport checks & MoveIt only for calculations: no MoveIt planning panel or MoveIt client during a robot session \\
+After a driver drop-out, old arm data keeps arriving and looks valid & Check the age of the data, not only the values \\
+Several computers on the same ROS domain see each other & Close simulations or use separate domains \\
+Laptop and robot built from different code ignore each other's messages without warning & Same code on both sides (setup robot checks it) \\
+The Wi-Fi uses a radar channel that can drop the link for a minute or more & The robot stops by itself; set a fixed channel between 36 and 48 \\
+The arm address once changed by itself & Ping the arm before every session \\
+The laptop cannot reach the arm through the lab router & Kortex Web App only with the laptop on the platform service port and the driver stopped \\
+The arm switched off without support falls into a pose outside its limits & Always rest pose and pad before power-off; if it happens, no arm command until an experienced user has recovered the pose \\
+The robot computer can be reached over Wi-Fi with its default password & Change the password; sudo is always typed by a person \\
+Passwords & Never in the repository or in shared documents \\
+\end{longtable}
+
+\section{J.10 Before the next floor session}
+
+Each gate closes a hazard that was seen or cannot be excluded yet. The platform drives on the floor with the arm mounted (M4b) only when all gates are met, or with a deviation approved by a technical supervisor.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Gate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Purpose
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status at handover
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+G1 & Arm power stays on while each Ridgeback stop button is pressed & Otherwise a Ridgeback stop drops the arm & \textbf{Partly}: one button checked \\
+G2 & Rotation limit 0.089 rad/s set in the wheel controller & Limits the speed of the arm tip & \textbf{Met} \\
+G3 & Arm power supply checked as in SD7.3 & Wrong voltage or polarity can damage the arm & \textbf{Partly}: voltage at the connector not recorded \\
+G4 & A Ridgeback stop during an arm motion stops the arm within 1 s, 10 of 10, on blocks & Proves that the first-choice stop also stops the arm & \textbf{Open} \\
+G5 & Connection-loss and cancel tests passed on blocks & Proves the automatic stops & \textbf{Partly}: the stop after a lost laptop link sometimes takes over 1 s \\
+G6 & Laptop-signal timeout set from a long link test & Too short gives needless stops, too long gives late stops & \textbf{Partly} \\
+G7 & Tipping analysis approved, arm extended & The robot must not tip over & \textbf{Open} \\
+G8 & Bolt torque recorded, bolts secured & The arm must not come loose & \textbf{Open} \\
+G9 & Cables fixed with strain relief; Kinova box fixed & A loose cable at the arm base already cut the arm link & \textbf{Open} \\
+G10 & Zone, start pose and targets marked; plate geometry in the configuration & People and software know where the robot will move & \textbf{Partly}: marks are made on the day \\
+\end{longtable}
+
+Open safety points:
+
+\begin{itemize}
+\tightlist
+\item
+  Arm fault without any stop: cause unknown. The VR-2 floor series does not start until it is understood.\\
+\item
+  Whether the Kortex Web App speed limit also acts on motions sent by our software.\\
+\item
+  Wi-Fi channel and robot password (Section J.9).\\
+\item
+  Session script: Ctrl+C should also cancel the goal, and the ``robot on blocks?'' prompts should be updated.\\
+\item
+  After approval, this version replaces docs/SAFETY.md in the repository.
+\end{itemize}
+
+\section{J.11 Annex A: Session safety record}
+
+One record per session, stored with the test results.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Field
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Entry
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Date, start and end time & \\
+Mode (M1, M2, M3, M4a, M4b) & \\
+Code version (same as in the simulation) & \\
+Operator, checker, safety person(s) & \\
+Zone marked and empty & \\
+Emergency stops checked before (Ridgeback, Kinova) & \\
+Battery voltage; arm link ping (loss \%) & \\
+Arm joints at start (J4 inside ±145°); arm pose named by start robot & \\
+Gates of Section J.10 used in this session & \\
+Stops, incidents and deviations (with reason and who decided) & \\
+Emergency stops checked after; bolts checked & \\
+Arm left in rest pose on the pad; robot services stopped before power-off & \\
+Signature of the safety owner & \\
+\end{longtable}

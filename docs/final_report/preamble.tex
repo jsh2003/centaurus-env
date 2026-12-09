@@ -14,8 +14,18 @@
 \usepackage{enumitem}
 \usepackage{textcomp}
 \usepackage[normalem]{ulem}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage[titles]{tocloft}
+\setlength{\cftfignumwidth}{0pt}\setlength{\cfttabnumwidth}{0pt}
+\setlength{\cftfigindent}{0pt}\setlength{\cfttabindent}{0pt}
+% The caption text carries its own number ("Table 3.1. ..."), as in the Google Doc.
+\captionsetup{labelformat=empty,labelsep=none,listformat=empty,font=small,skip=4pt}
+\captionsetup[table]{position=top}
 \usepackage[unicode,hidelinks,pdfusetitle]{hyperref}
-\setkeys{Gin}{width=\linewidth,height=0.8\textheight,keepaspectratio}
+\usepackage{xurl}% long URLs and e-mail addresses break anywhere
+% Images get their width from the generator; this only caps them (e.g. in tables).
+\setkeys{Gin}{width=\linewidth,height=0.75\textheight,keepaspectratio}
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \setcounter{secnumdepth}{-1}% numbers are part of the heading text
 \setcounter{tocdepth}{2}

@@ -1,0 +1,85 @@
+\chapter{B Detailed SMART Objectives}
+
+This appendix gives the SMART analysis of the main objective (Table B.1) and of the six project objectives O-1 to O-6 (Table B.2). The text follows the intermediate report (Section 2.1, Tables 4 and 5); where Specification V1.4 of 16 November 2026 changed a measure or a date, the V1.4 value is given, because V1.4 is the binding baseline. The last row of each objective gives its status on 7 December 2026 (Section 6.2).
+
+\textbf{Main objective:} by the final report and presentation on 17 December 2026, the Kinova Gen3 and the Ridgeback operate as one coordinated mobile manipulator. A target pose is given once, and the platform and the arm move one after the other until the end effector has reached it. The system is validated first in the Digital Twin and then on the physical robot, with the arm mounted on the platform.
+
+\emph{Table B.1. SMART analysis of the main objective}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Criterion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How the main objective meets it
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{S}pecific & One coordination software controls both robots from one ROS 2 environment, running on the Ridgeback onboard computer. It splits a target into a goal for the base and a goal for the arm, executes them in a fixed order (arm to transport posture, base to goal, arm to goal) and reports the status of the task. The same software runs on the Digital Twin and on the physical robots, so every movement is checked in simulation before it is used on the real system. \\
+\textbf{M}easurable & Written test procedures per requirement. The coordinated task passes when, in at least 8 of 10 trials, the end-effector point lies within a 10 cm sphere of the target and the tool axis within 5° of the target axis (VR-2). The task status is reported at least once per second, a cancelled task stops both robots within 1 s, and repeated tasks run for 30 minutes without a software crash. Digital Twin and physical results are compared. \\
+\textbf{A}chievable & Builds on robots that the previous team validated separately (Kinova 9/10, Ridgeback 8/10), a virtual machine that already simulated both robots, and a working ROS 1--ROS 2 bridge as fallback. The objectives are sequential, so each step is confirmed before the next starts. Four students at about 21 hours per week give about 924 hours, the effort estimated in the WBS. Plans A, B and C keep a reduced result complete and usable. \\
+\textbf{R}elevant & Contributes to Industry 5.0 and human--robot collaboration within the ECOSYSPRO project of the LGP. A mobile manipulator commanded as one system is the core of the project outline and the next step recommended by the Spring 2026 team; the result stays in use at the LGP and is the starting point for future teams. \\
+\textbf{T}ime-bound & EPS calendar: final report due on 10 December 2026, final validation presented on 17 December 2026. \\
+\end{longtable}
+
+\emph{Table B.2. Project objectives O-1 to O-6 (SMART, Specification V1.4) and their status on 7 December 2026}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Criterion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Description
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+O-1 Verify the inherited system & Specific & Repeat the validation tests of the Spring 2026 team on the handed-over virtual machine, the ROS 1--ROS 2 bridge, the Kinova Gen3 and the Ridgeback R100-0135, and document the real state of every component. \\
+& Measurable & Kinova test (Test \#1) and Ridgeback test (Test \#2) each pass in at least 8 of 10 trials; the simulation test (Test \#3) is repeated three times with the real-time factor recorded; every error in the inherited guides is listed as an open item. \\
+& Achievable & Test procedures, hardware and virtual machine of the previous team are available; all physical tests follow the Operation \& Safety Guidelines. \\
+& Relevant & A verified starting point separates inherited problems from new ones, so later failures can be traced to their cause. \\
+& Time-bound & Week 43, 23 October 2026 (milestone M3). \\
+& Status 7 Dec & Met: Kinova 10/10, Ridgeback 10/10 and simulation 20/20 with the real-time factor of each run, logged in the Fall 2026 Test \& Verification Report V0.1 (2 November); open-item register filed (Appendix R5.5). \\
+O-2 Establish a common ROS 2 environment & Specific & Migrate the Ridgeback onboard computer from ROS 1 Noetic to ROS 2 Jazzy so that the bridge is no longer needed, and command both robots from one ROS 2 environment, with both shown live in one RViz session. \\
+& Measurable & Migration plan with a full backup approved in writing before the migration; the Ridgeback runs ROS 2 Jazzy without the bridge; both robots carry out different commands at the same time, 5 times in a row, without crash or connection loss, first in the Digital Twin, then on the physical robots standing apart. \\
+& Achievable & The previous team had investigated the update; the ROS 1 system is backed up, so the team can always return to a working Ridgeback. \\
+& Relevant & Removes the bridge as an extra failure layer; both robots use the same ROS version, which simplifies the architecture for this and future teams. Completes Objective \#4 of the Spring 2026 team. \\
+& Time-bound & Week 45, 6 November 2026 (milestone M4). \\
+& Status 7 Dec & Met with observations, about 2.5 weeks late: Jazzy since 9 Nov, router 17 Nov, Test \#6 5/5 on 23 Nov, one RViz for both robots 26 Nov; plan approved in writing by Benoussaad; no written M4 confirmation. \\
+O-3 Enable coordinated operation & Specific & Develop the coordination software as ROS 2 packages: split a target into a base goal and an arm goal, move base and arm, run the steps in order, report the task status, let the operator cancel, and refuse commands above the safety limits. \\
+& Measurable & Each function passes its test procedure in at least 8 of 10 trials in the Digital Twin; commands above the safety limits (base faster than 0.1 m/s, arm move shorter than 8 s) are refused in 10 of 10 trials; a cancelled task stops both robots within 1 s. \\
+& Achievable & Largest work package, shared by two members; collision-free planning with MoveIt is a Should requirement (FR-6) and not needed to reach the objective. \\
+& Relevant & Main item of the backlog handed over by the Spring 2026 team and the core of the mobile manipulator. \\
+& Time-bound & Week 47, 20 November 2026 (milestone M6). \\
+& Status 7 Dec & Met on 19 November in the Digital Twin (PR \#48, 412 tests); repeated with the robot\textquotesingle s commit on 2 December; on the robot since 24 November. \\
+O-4 Validate the combined system in the Digital Twin & Specific & Run the complete coordinated task in the Gazebo and RViz simulation of the Kinova mounted on the Ridgeback, with the same software and settings as on the physical robot. \\
+& Measurable & The coordinated task meets the VR-2 tolerance in at least 8 of 10 trials, measured against the pose given by Gazebo; 30 minutes of repeated tasks without a crash. \\
+& Achievable & Builds directly on O-3; because the simulation runs slowly, test runs are planned in advance (headless simulation on a cloud host). \\
+& Relevant & Every command must work in the Digital Twin before it is used on a physical robot (VR-1), so the Digital Twin is a safety step as well as a result. \\
+& Time-bound & Week 48, 27 November 2026 (milestone M7). \\
+& Status 7 Dec & Met on 19 November: test\_task 10/10 within 1.5 cm and 0.49°, 30.3-minute soak 39/39; repeated on 1 December (10/10, 40/40). \\
+O-5 Validate the combined system physically & Specific & Design, manufacture and fit a mounting plate for the Kinova on the Ridgeback and run the same coordinated task on the physical mobile manipulator, first with the robots standing apart, then mounted. \\
+& Measurable & Mounting plate at least twice as strong as needed; extended safety guidelines approved by the technical supervisors before the first combined movement; the coordinated task meets VR-2 in at least 8 of 10 trials within the safety limits; no connection loss in a 30-minute run. \\
+& Achievable & Physical work and manufacture were confirmed at the kick-off and the previous team\textquotesingle s mounting concept is the starting point; depends on the workshop lead time, the budget and the only working Ridgeback. \\
+& Relevant & The final goal of CENTAURUS and Objective \#5 of the Spring 2026 team: two robots become one mobile manipulator for an Industry 5.0 environment. \\
+& Time-bound & Plate fitted in week 48; physical validation by week 50, 8 December 2026 (milestones M5, M8). \\
+& Status 7 Dec & Largely met: plate fitted, guidelines approved orally on 25 Nov; 10/10 tasks and 45/45 in 30.3 min on the floor on 3 Dec without connection loss; VR-2 not measured externally; strength of the mounting (MR-2) not documented. \\
+O-6 Document and prepare the system for future development & Specific & Deliver the code repository, an updated setup guide, an operator guide, an updated Test \& Verification Report and a handover package to the LGP. \\
+& Measurable & A member who did not write the setup guide rebuilds the environment from the repository and the guide on two computers; each guide is checked by a member who did not write it; every Must requirement has a test record. \\
+& Achievable & The documentation is written during the project, not only at the end. \\
+& Relevant & Errors in the inherited guides cost this team time at the start; the next team must be able to continue without that loss. \\
+& Time-bound & Week 50, 10 December 2026; handover on 17 December 2026 (milestone M9). \\
+& Status 7 Dec & In progress: guides and repository exist; rebuild and checks by a non-author still to do (NFR-1, DR-1); handover package with the final report (DR-3). \\
+\end{longtable}
+
+Changes between the intermediate report and Specification V1.4: O-2 and O-3 now require the Ridgeback onboard computer, not a separate workstation, to command both robots (FR-1); O-4 no longer records the real-time factor of every run; O-5 moved the plate fitting to week 48 and the physical validation to week 50 (8 December); and the VR-2 tolerance used by O-4 and O-5 adds the tool-axis angle of 5° to the 10 cm sphere.

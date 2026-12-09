@@ -1,0 +1,1119 @@
+\chapter{K User Guide}
+
+\textbf{EPS AUTUMN 2026 · ENIT TARBES · LGP}
+
+\section{CENTAURUS Robot User Guide}
+
+How to set up, start, watch, move and stop the CENTAURUS mobile manipulator: a Kinova Gen3 arm on a Clearpath Ridgeback
+
+\begin{center}
+\includegraphics[width=0.48\linewidth]{figures/image89}
+\end{center}
+
+\textbf{Edition:} December 2026\\
+\textbf{For:} students and staff who use the robot after the autumn 2026 team\\
+\textbf{Repository:} jsh2003/centaurus-env
+
+\textbf{Contents}
+
+\protect\hyperlink{introduction}{\textbf{Introduction}}
+
+\protect\hyperlink{how-the-parts-connect}{\textbf{How the parts connect}}
+
+\protect\hyperlink{words-you-will-meet}{\textbf{Words you will meet}}
+
+\protect\hyperlink{safety-rules}{\textbf{Safety rules}}
+
+\protect\hyperlink{before-you-begin:-set-up-your-laptop}{\textbf{Before you begin: set up your laptop}}
+
+\protect\hyperlink{what-your-laptop-needs}{What your laptop needs}
+
+\protect\hyperlink{what-you-get-from-your-supervisor}{What you get from your supervisor}
+
+\protect\hyperlink{install-virtualbox-and-import-the-image-ux28onceux29}{Install VirtualBox and import the image (once)}
+
+\protect\hyperlink{open-a-terminal-and-type-commands}{Open a terminal and type commands}
+
+\protect\hyperlink{first-time-on-the-lab-network-ux28onceux29}{First time on the lab network (once)}
+
+\protect\hyperlink{network-addresses}{Network addresses}
+
+\protect\hyperlink{part-1:-practise-in-the-simulation}{\textbf{Part 1: Practise in the simulation}}
+
+\protect\hyperlink{prepare-once}{Prepare once}
+
+\protect\hyperlink{start-the-simulation}{Start the simulation}
+
+\protect\hyperlink{give-commands}{Give commands}
+
+\protect\hyperlink{watch-the-simulation-in-rviz}{Watch the simulation in RViz}
+
+\protect\hyperlink{stop-the-simulation}{Stop the simulation}
+
+\protect\hyperlink{part-2:-start-the-real-robot}{\textbf{Part 2: Start the real robot}}
+
+\protect\hyperlink{step-1:-prepare-the-room}{Step 1: Prepare the room}
+
+\protect\hyperlink{step-2:-switch-on-the-robot}{Step 2: Switch on the robot}
+
+\protect\hyperlink{step-3:-start-the-software-from-the-laptop}{Step 3: Start the software from the laptop}
+
+\protect\hyperlink{step-4:-bring-the-arm-to-transport}{Step 4: Bring the arm to transport}
+
+\protect\hyperlink{step-5:-check-that-the-robot-is-ready}{Step 5: Check that the robot is ready}
+
+\protect\hyperlink{part-3:-watch-the-real-robot-in-rviz-ux28digital-shadowux29}{\textbf{Part 3: Watch the real robot in RViz (digital shadow)}}
+
+\protect\hyperlink{part-4:-move-the-robot}{\textbf{Part 4: Move the robot}}
+
+\protect\hyperlink{overview}{Overview}
+
+\protect\hyperlink{status:-see-the-state}{status: see the state}
+
+\protect\hyperlink{reset:-clear-a-stop}{reset: clear a stop}
+
+\protect\hyperlink{arm-transport-and-arm-home}{arm transport and arm home}
+
+\protect\hyperlink{base:-drive-the-platform}{base: drive the platform}
+
+\protect\hyperlink{task:-a-full-task-to-a-target-point}{task: a full task to a target point}
+
+\protect\hyperlink{rest-and-wake}{rest and wake}
+
+\protect\hyperlink{stop-the-robot}{\textbf{Stop the robot}}
+
+\protect\hyperlink{the-robot-also-stops-by-itself}{The robot also stops by itself}
+
+\protect\hyperlink{continue-after-a-stop}{Continue after a stop}
+
+\protect\hyperlink{shut-down}{\textbf{Shut down}}
+
+\protect\hyperlink{troubleshooting}{\textbf{Troubleshooting}}
+
+\protect\hyperlink{laptop-and-network}{Laptop and network}
+
+\protect\hyperlink{starting-the-robot}{Starting the robot}
+
+\protect\hyperlink{commands-and-motion}{Commands and motion}
+
+\protect\hyperlink{the-arm}{The arm}
+
+\protect\hyperlink{simulation-and-rviz}{Simulation and RViz}
+
+\protect\hyperlink{more-information}{\textbf{More information}}
+
+\protect\hyperlink{guides-of-the-previous-teams}{Guides of the previous teams}
+
+\section{Introduction}
+
+This guide explains, step by step, how to use the CENTAURUS robot as it was left by the EPS team of autumn 2026. You do not need to know anything about the project, about robots or about Linux. Follow the steps in order and type the commands exactly as written.
+
+\textbf{What CENTAURUS is.} CENTAURUS is one robot made of two robots:
+
+\begin{itemize}
+\tightlist
+\item
+  a \textbf{robot arm}, the Kinova Gen3, with 7 joints and a reach of about 90 cm;\\
+\item
+  a \textbf{mobile platform}, the Clearpath Ridgeback, a low box on four special wheels that can drive forward, sideways and turn on the spot.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=0.32\linewidth]{figures/image90}
+\end{center}
+
+\textbf{Figure 1.} \emph{CENTAURUS in the lab: the Kinova arm on its plate on top of the Ridgeback, the Kinova emergency stop in its blue holder on the plate, inside the taped zone.}
+
+\begin{center}
+\includegraphics[width=0.49\linewidth]{figures/image91}\hfill\includegraphics[width=0.47\linewidth]{figures/image92}
+\end{center}
+
+\textbf{Figure 2.} \emph{The two robots as their makers show them (images: Clearpath Robotics and Kinova). J1 to J7 are the arm\textquotesingle s joints, counted from the base. The gripper in the picture is not used in this project.}
+
+The arm is bolted on top of the platform with a metal plate. A small computer inside the platform controls both. You give the robot one target point in the room. The robot then:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  folds the arm into a safe driving position ("transport");\\
+\item
+  drives the platform close to the target;\\
+\item
+  moves the arm until the end of the arm (the round tool flange) is at the target point.
+\end{enumerate}
+
+\textbf{What it can do today} (tested on the real robot on 3 December 2026):
+
+\begin{itemize}
+\tightlist
+\item
+  move the arm between fixed positions (transport, home, rest);\\
+\item
+  drive the platform a short distance at walking-slow speed (0.1 m/s at most);\\
+\item
+  run the full task above, ten times in a row;\\
+\item
+  stop within about 1 second when the emergency stop is pressed or a connection is lost.
+\end{itemize}
+
+\textbf{What it cannot do:} it cannot see. It does not avoid obstacles, does not recognise objects, does not build a map and cannot grip anything (the gripper is not used). It drives blind, so the floor around it must be empty.
+
+\textbf{How this guide is organised.}
+
+\begin{itemize}
+\tightlist
+\item
+  The first sections explain how the parts are connected, the words used, the safety rules, and how to set up your own laptop.\\
+\item
+  \textbf{Part 1} shows how to practise in the \textbf{simulation}, a model of the robot inside your laptop. Nothing real moves there, so it is the best place to learn.\\
+\item
+  \textbf{Parts 2 to 4} use the real robot: start it, watch it live on screen (the digital shadow) and move it.\\
+\item
+  The last sections explain how to stop, how to switch off and what to do when something goes wrong.
+\end{itemize}
+
+\section{How the parts connect}
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image93}
+\end{center}
+
+\textbf{Figure 3.} How the laptop, router, robot computer and arm are connected.
+
+The laptop is connected by cable to the lab router; the robot computer inside the Ridgeback is connected to the same router by Wi-Fi. The robot computer runs all the robot software and controls both the wheels and the arm; the arm hangs on the robot\textquotesingle s own small network and cannot be reached from the laptop directly. The laptop only sends your commands, sends the "I am here" signal, and shows the robot in RViz. The simulation runs inside the same virtual machine on its own private channel, so it never talks to the real robot.
+
+\section{Words you will meet}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Word
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Meaning
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Ridgeback} & The mobile platform with wheels. Its name on the network is \texttt{r100\_0135}. \\
+\textbf{Kinova, the arm} & The robot arm on top of the platform. \\
+\textbf{Robot computer} & The computer inside the Ridgeback. It runs all the robot software. You never sit at it; you reach it over the network from your laptop. \\
+\textbf{Virtual machine (VM), VirtualBox} & A complete Ubuntu Linux computer that runs as a window on your laptop, inside the program VirtualBox. All commands of this guide are typed in it. \\
+\textbf{Terminal} & A window in which you type text commands. \\
+\textbf{Command} & One line of text you type in the terminal and confirm with Enter. \\
+\textbf{Session script, \texttt{centaurus.sh}} & The program you use for everything in this guide. It checks the robot, starts the software and sends your commands safely. \\
+\textbf{Transport} & The folded arm position used while the platform drives. The platform refuses to drive in any other arm position. \\
+\textbf{Home} & The arm raised in front of the robot. \\
+\textbf{Rest (pre-park)} & The arm folded down low over the plate, the position before switching off. \\
+\textbf{Task} & One full job: fold the arm, drive, reach a target point. \\
+\textbf{Target point} & Where the end of the arm must go, given as three numbers X, Y, Z in metres. \\
+\textbf{Emergency stop (e-stop)} & The red push buttons on the Ridgeback. Pressing one stops the wheels at once. \\
+\textbf{Reset} & Clearing a stop so the robot accepts commands again. There is a reset button on the robot and a reset command in the software; you need both after an emergency stop. \\
+\textbf{Digital Twin (the simulation in Gazebo and RViz)} & A model of the robot, with the arm on the platform, that runs inside your virtual machine with the same software and settings as the real robot. It does not follow the real robot live. Nothing real moves. \\
+\textbf{RViz, digital shadow} & RViz is a 3D viewer. The digital shadow uses it to show the real robot live, in one direction: from the robot to the screen. It never moves anything. \\
+\textbf{States: \texttt{IDLE}, \texttt{DONE}, \texttt{FAILED}, \texttt{STOP}} & What the robot is doing. \texttt{IDLE} = waiting. \texttt{DONE} = task finished. \texttt{FAILED} = task refused or not possible, robot still. \texttt{STOP} = stopped for safety, needs a reset. \\
+\end{longtable}
+
+\section{Safety rules}
+
+Read this section before you touch the robot. The complete rules are in \texttt{docs/SAFETY.md} in the repository; this is what you must know.
+
+\textbf{WARNING The arm has no brakes.} When the arm loses power it does not stay where it is: it sinks and falls onto the plate, or onto a hand that is under it. Never put a hand or your head under the arm.
+
+\textbf{Three people, three roles.} Never work alone with the robot.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Role
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Does
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Never does
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Operator} & Types the commands and reads each one aloud before confirming it & Leaves a running command unattended \\
+\textbf{Checker} & Listens and confirms each command (what moves, which direction, how far) & Types \\
+\textbf{Safety person} & Only watches the robot, hand near a red emergency stop, presses it at the first doubt & Anything else: no phone, no typing \\
+\end{longtable}
+
+\textbf{Mark a safety zone on the floor} with tape before switching on. Nobody enters it while the robot can move, except the safety person at the rear corner of the robot on the side of the yellow Kinova box.
+
+\begin{itemize}
+\tightlist
+\item
+  The zone is everything within \textbf{1.65 m} of where the centre of the robot will be during the session (the arm reaches 1.1 m from the centre, plus 0.5 m margin).\\
+\item
+  Robot that does not drive: a square of about \textbf{3.3 × 3.3 m} around it.\\
+\item
+  Robot that drives in a straight line of length L: a rectangle of \textbf{(L + 3.3 m) × 3.3 m} along the path. For the example tasks in this guide the robot drives at most about 0.8 m, so tape about \textbf{4.1 × 3.6 m} around the start.\\
+\item
+  The floor inside the zone is empty: no bags, cables or chairs. The robot cannot see them.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=0.79\linewidth]{figures/image94}
+\end{center}
+
+\textbf{Figure 4.} \emph{A taped zone in the lab, here around the Ridgeback before the arm was mounted. With the arm mounted the zone is larger: everything within 1.65 m of the robot\textquotesingle s centre along its path.}
+
+\textbf{Stops.}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{First choice, always: a red emergency stop on the Ridgeback.} The wheels stop at once, the software stops the task, and the arm keeps its power and holds its position.\\
+\item
+  \textbf{The Kinova emergency stop} (the yellow box in the arm\textquotesingle s power cable) cuts the arm\textquotesingle s power, so the arm falls. Use it only if the arm keeps moving after you pressed the Ridgeback stop and someone is in danger.
+\end{itemize}
+
+\begin{center}
+\includegraphics[width=0.41\linewidth]{figures/image95}\hfill\includegraphics[width=0.49\linewidth]{figures/image96}
+\end{center}
+
+\textbf{Figure 5.} \emph{Top: a red emergency stop on a corner of the Ridgeback; the corner lights turn red while it is pressed. Bottom: the reset button (press it after you release the emergency stop) and the power button (On), each under an emergency stop.}
+
+\begin{center}
+\includegraphics[width=0.42\linewidth]{figures/image97}
+\end{center}
+
+\textbf{Figure 6.} \emph{The Kinova emergency stop in its blue holder on the plate. Pressing it cuts the arm power: use it only if the arm keeps moving after a Ridgeback stop.}
+
+\textbf{Other rules.}
+
+\begin{itemize}
+\tightlist
+\item
+  The PS4 joystick of the Ridgeback stays switched off: it can override the software.\\
+\item
+  Never move the arm by hand, and never with the Kinova Web App (a web page for the arm), while the robot software is running.\\
+\item
+  The speed limits are built into the software: platform at most 0.1 m/s, each arm movement at least 8 seconds. A command above a limit is refused, not slowed down. Do not try to change the limits.\\
+\item
+  Never run the simulation (Part 1) on your laptop while you work with the real robot: it can overload the laptop.
+\end{itemize}
+
+\section{Before you begin: set up your laptop}
+
+You work from your own laptop. The CENTAURUS software runs inside a \textbf{virtual machine}: a complete Ubuntu Linux computer that runs as a program (VirtualBox) on your laptop. You get this virtual machine as one ready-made file from your supervisor, so you do not have to install ROS 2 or the robot software yourself. You do this set-up once per laptop.
+
+\section{What your laptop needs}
+
+\begin{itemize}
+\tightlist
+\item
+  An \textbf{Intel or AMD processor} (Windows or Linux). Apple Silicon Macs (M1, M2, M3, M4) cannot run this virtual machine: VirtualBox refuses it.\\
+\item
+  \textbf{16 GB memory} recommended. 8 GB works, but slowly.\\
+\item
+  \textbf{About 80 GB free disk space.} The virtual disk of the 2026 machine was made for 70 to 80 GB.\\
+\item
+  An \textbf{Ethernet port} (or a USB-Ethernet adapter) for the cable to the lab router.
+\end{itemize}
+
+\section{What you get from your supervisor}
+
+\begin{itemize}
+\tightlist
+\item
+  The \textbf{CENTAURUS image}: one large file ending in \texttt{.ova}. It holds Ubuntu 24.04, ROS 2 Jazzy and the CENTAURUS software exactly as the autumn 2026 team left it.\\
+\item
+  The \textbf{passwords} of the virtual machine (user \texttt{eps}) and of the robot computer (user \texttt{robot}). They are listed in the CENTAURUS Developer Guide, section 5 (Credentials)
+\end{itemize}
+
+\section{Install VirtualBox and import the image (once)}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Download \textbf{Oracle VirtualBox} from virtualbox.org (the 2026 teams used version 7.2.8) and install it with the default options.\\
+\item
+  Open VirtualBox. In the menu choose \textbf{File \textgreater{} Import Appliance}. Select the \texttt{.ova} file, click \textbf{Next}, then \textbf{Finish}. Importing takes a while.\\
+  \includegraphics{figures/image98.png} \includegraphics{figures/image99.png}\\
+  \textbf{Figure 7.} \emph{File \textgreater{} Import Appliance, then the .ova file and Finish. Screenshots from the VM Setup \& Simulation Guide V0.2 of the spring 2026 team; your file name and drive letter will differ.}\\
+\item
+  The new virtual machine now appears in the list on the left. With it still switched off, select it and click \textbf{Settings}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    \textbf{System \textgreater{} Motherboard \textgreater{} Base Memory}: about half of your laptop\textquotesingle s memory: 8192 MB on a 16 GB laptop, 4096 MB on an 8 GB laptop. Stay in the green part of the slider.\\
+    \includegraphics{figures/image100.png}\\
+    \textbf{Figure 8.} \emph{Where to set Base Memory (screenshot from the spring 2026 guide). Pick the value for your own laptop; leave UEFI unticked.}\\
+  \item
+    \textbf{System \textgreater{} Processor}: 4 processors on a 16 GB laptop, 2 or 3 on an 8 GB laptop.\\
+  \item
+    \textbf{Display \textgreater{} Screen}: Video Memory to the maximum, and tick \textbf{Enable 3D Acceleration}.\\
+    \includegraphics{figures/image101.png}\\
+    \textbf{Figure 9.} \emph{Video Memory slider and the Enable 3D Acceleration box (screenshot from the spring 2026 guide).}\\
+  \item
+    \textbf{Network \textgreater{} Adapter 1}: Attached to \textbf{Bridged Adapter}, Name: your laptop\textquotesingle s \textbf{wired Ethernet} card (not Wi-Fi, not "Host-Only"). This puts the virtual machine on the lab network as a computer of its own, so it can talk to the robot.\\
+    \includegraphics{figures/image102.png}\\
+    \textbf{Figure 10.} \emph{Where to change Adapter 1 (screenshot from the spring 2026 guide). The screenshot still shows NAT, as their image was delivered: change "Attached to" to Bridged Adapter and pick your wired Ethernet card under Name.}\\
+  \item
+    \textbf{Network \textgreater{} Adapter 2}: Attached to \textbf{NAT}. This gives the virtual machine internet through your laptop.\\
+  \item
+    Click \textbf{OK}.\\
+  \end{itemize}
+\item
+  Select the virtual machine and click \textbf{Start}. Log in as \texttt{eps}.
+\end{enumerate}
+
+\section{Open a terminal and type commands}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Inside the virtual machine, press \textbf{Ctrl+Alt+T}, or open the applications menu and search for "Terminal". A window with a line like \texttt{eps@eps-VirtualBox:\textasciitilde{}\$} opens. This line is the \textbf{prompt}: the terminal is waiting for a command.\\
+  \includegraphics{figures/image103.png}\\
+  \textbf{Figure 11.} \emph{A terminal in the virtual machine: the prompt eps@eps-VirtualBox:\textasciitilde\$ waits for a command (screenshot from the spring 2026 guide).}\\
+\item
+  Go to the CENTAURUS folder. Type this and press Enter:\\
+  \texttt{cd\ \textasciitilde{}/centaurus-env}\strut \\
+  The prompt now ends with \texttt{\textasciitilde{}/centaurus-env\$}. Do this every time you open a new terminal.\\
+\item
+  Type the commands of this guide exactly, with the spaces, and press Enter. Copying is safer than typing: copy from the guide, then paste in the terminal with \textbf{Ctrl+Shift+V} (plain Ctrl+V does not work in a terminal).\\
+\item
+  A command is finished when the prompt comes back.\\
+\item
+  When a password is asked, typing shows nothing on screen, not even dots. Type it and press Enter.\\
+\item
+  When the script asks \textbf{\texttt{Type\ yes\ to\ send:}}, the operator reads the line above it aloud, the checker confirms, and only then you type \texttt{yes} and Enter. Anything else (also \texttt{y} or Enter alone) sends nothing.
+\end{enumerate}
+
+Every command in this guide starts with \texttt{scripts/session/centaurus.sh}. This is the session script; the words after it tell it what to do.
+
+\section{First time on the lab network (once)}
+
+Plug the laptop cable into a LAN port of the lab router, switch on the robot (Part 2, Steps 1 and 2) and type:
+
+\texttt{scripts/session/centaurus.sh\ setup\ robot}
+
+It checks that the virtual machine is on the lab network, that it can log in to the robot computer, and that the CENTAURUS software on the laptop and on the robot is exactly the same version (otherwise they do not understand each other). If it offers to copy ("deploy") software to the robot or to install something on the robot, answer \texttt{N} unless your supervisor or an experienced user asked you to update it.
+
+\begin{center}
+\includegraphics[width=0.42\linewidth]{figures/image104}
+\end{center}
+
+\textbf{Figure 12.} \emph{The laptop cable in a LAN port of the lab router (MikroTik hAP). Do not use the port marked Internet.}
+
+\section{Network addresses}
+
+You do not have to change anything here. The addresses help when you read error messages.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Device
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Address
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Lab router (MikroTik, Wi-Fi \texttt{CENTAURUS-LAB})} & 192.168.4.1 \\
+\textbf{Robot computer (inside the Ridgeback), on Wi-Fi} & 192.168.4.2 \\
+\textbf{Your virtual machine} & 192.168.4.something (given by the router) \\
+\textbf{Kinova arm (only reachable from the robot computer, not from the laptop)} & 192.168.131.40 \\
+\end{longtable}
+
+\section{Part 1: Practise in the simulation}
+
+The simulation (made with Gazebo, a robot simulator) is a model of the robot that runs inside your virtual machine, with the same CENTAURUS software as the real robot. The commands of Part 4 (all except rest and wake) also work here, with \texttt{run\ sim} instead of \texttt{run\ robot}. Nothing real moves, so try every command here first. The team\textquotesingle s rule was: a command is only used on the real robot after it worked in the simulation.
+
+The simulation is heavy for a laptop. In the 2026 virtual machines it ran at only about 10 to 24 \% of real speed, so motions look slow. Close other programs while it runs.
+
+\textbf{Never run the simulation while you work with the real robot.} On 23 November 2026 a virtual machine restarted when the simulation started during a robot session. The script keeps the simulation on its own private channel (number 11, only inside your laptop), so it cannot talk to the real robot, but the laptop must not be overloaded while the robot moves.
+
+The robot and the router are not needed for Part 1.
+
+\section{Prepare once}
+
+Only the very first time on your virtual machine:
+
+\texttt{scripts/session/centaurus.sh\ setup\ sim}
+
+It checks the virtual machine and builds the CENTAURUS software for the simulation. Note the line \texttt{workspace:\ ...}: it names the folder with the built software, normally \texttt{/home/eps/centaurus\_lab\_ws}. If a package is missing, it lists it and asks \texttt{Install\ now?\ {[}y/N{]}}. Type \texttt{y} and the \texttt{eps} password: it installs only those packages (it needs internet, through adapter 2) and never updates the whole system.
+
+\section{Start the simulation}
+
+\texttt{scripts/session/centaurus.sh\ start\ sim}
+
+This takes 2 minutes or more and prints dots while it waits. The simulation runs in the background, without its own window. At the end it resets the software, shows the status and suggests the next commands (\texttt{Next:\ ...}).
+
+Then bring the simulated arm to transport once (it starts stretched straight up):
+
+\texttt{scripts/session/centaurus.sh\ run\ sim\ prepare}
+
+\section{Give commands}
+
+In the simulation the script does not ask for \texttt{yes}. Examples:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+What
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Command
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Show the state} & \texttt{scripts/session/centaurus.sh\ run\ sim\ status} \\
+\textbf{Arm to home} & \texttt{scripts/session/centaurus.sh\ run\ sim\ arm\ home} \\
+\textbf{Arm back to transport} & \texttt{scripts/session/centaurus.sh\ run\ sim\ arm\ transport} \\
+\textbf{Drive 0.5 m forward} & \texttt{scripts/session/centaurus.sh\ run\ sim\ base\ 0.5\ 0\ 0} \\
+\textbf{Full task to a target point} & \texttt{scripts/session/centaurus.sh\ run\ sim\ task\ 1.2\ 0\ 0.6} \\
+\textbf{Clear a stop} & \texttt{scripts/session/centaurus.sh\ run\ sim\ reset} \\
+\textbf{Run the team\textquotesingle s test of 10 tasks} & \texttt{scripts/session/centaurus.sh\ run\ sim\ test\ task\ 10} \\
+\end{longtable}
+
+\section{Watch the simulation in RViz}
+
+RViz shows the robot in 3D. Open a \textbf{second terminal} and type these lines one by one. The first two connect the terminal to the simulation\textquotesingle s private channel 11. If \texttt{setup\ sim} named another workspace folder, use that folder in the first line.
+
+\texttt{source\ /opt/ros/jazzy/setup.bash\ \&\&\ source\ \textasciitilde{}/centaurus\_lab\_ws/install/setup.bash}\strut \\
+\texttt{export\ ROS\_DOMAIN\_ID=11\ RMW\_IMPLEMENTATION=rmw\_fastrtps\_cpp\ ROS\_AUTOMATIC\_DISCOVERY\_RANGE=LOCALHOST}\strut \\
+\texttt{ros2\ launch\ centaurus\_bringup\ shadow.launch.py\ target:=sim}
+
+An RViz window opens with the robot. Move the view with the mouse: left button to rotate, scroll wheel to zoom, middle button (or Shift + left button) to move sideways. Leave it open while you send commands from the first terminal. To close: Ctrl+C in that terminal.
+
+Note: this viewer was tested with the real robot (Part 3); it had not yet been tried with the simulation when this guide was written. If the robot does not appear, see Troubleshooting.
+
+\section{Stop the simulation}
+
+Always stop it when you are done; it uses a lot of the laptop:
+
+\texttt{scripts/session/centaurus.sh\ stop\ sim}
+
+\section{Part 2: Start the real robot}
+
+Starting takes 5 to 10 minutes. Do the steps in this order.
+
+\section{Step 1: Prepare the room}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Tape the safety zone (see Safety rules) and clear the floor inside it.\\
+\item
+  Check that the PS4 joystick is switched off.\\
+\item
+  Agree who is operator, checker and safety person. The safety person stands at the rear corner of the robot, on the side of the yellow Kinova box.\\
+\item
+  Look at the arm. Normally it rests folded down over the plate, with the pad under its wrist. If it lies in another position on the plate, do not switch on: see developers guide.\\
+  \includegraphics{figures/image105.png}\\
+  \textbf{Figure 13.} \emph{The arm in the rest pose, folded over the plate with its wrist on the pad. This is how the robot must look before you switch it on and after you switch it off.}
+\end{enumerate}
+
+\section{Step 2: Switch on the robot}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Switch on the Ridgeback.}\\
+  \includegraphics{figures/image106.png}\\
+  \textbf{Figure 14.} \emph{The Ridgeback power button (On), on the right; the reset button is on the left.}\\
+\item
+  \textbf{Within about 10 seconds, switch on the Kinova arm.} The arm takes its power from the Ridgeback battery, so it can only be switched on after the Ridgeback.\\
+  \includegraphics{figures/image107.png}\\
+  \textbf{Figure 15.} \emph{Back of the Kinova base: the ON/OFF button with its status light, the power cable, the network cable (Communication) and the controller port, which CENTAURUS does not use (photo of the spring 2026 team, arm still on its table). On the mounted robot the panel is the same.}\\
+\item
+  Wait until the light on the arm is steady (the arm has finished starting), and give the robot computer about 2 minutes to start.
+\end{enumerate}
+
+\section{Step 3: Start the software from the laptop}
+
+Start the virtual machine, open a terminal, type \texttt{cd\ \textasciitilde{}/centaurus-env} (see Before you begin), then:
+
+\texttt{scripts/session/centaurus.sh\ start\ robot}
+
+The script works through several checks. Each starts with a line beginning with \texttt{==}. This is what you will see, in order:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Network.} \texttt{laptop\ VM\ on\ the\ lab\ network:\ ...}, \texttt{router\ and\ robot\ reachable} and \texttt{SSH\ to\ \textless{}robot@192.168.4.2\textgreater{}:\ ok}. The laptop can talk to the robot.\\
+\item
+  \textbf{Robot bringup.} The robot computer starts its own programs. If it asks \texttt{clearpath-robot\ is\ not\ running\ on\ the\ robot.\ Start\ it\ now\ ...?\ {[}y/N{]}}, type \texttt{y} and the robot password. Then it waits and prints dots (up to 4 minutes) until it says \texttt{clearpath-robot\ running,\ both\ arm\ controllers\ active}.\\
+\item
+  \textbf{Preflight.} It tests the cable to the arm 100 times: \texttt{ping\ robot\ -\textgreater{}\ Kinova:\ 0\ \%\ loss} is good. It lists the arm controllers, reads the arm\textquotesingle s joint angles and names the arm position: \texttt{arm\ pose:\ transport}, \texttt{home}, \texttt{park}, \texttt{out\_of\_limits} or \texttt{other}.\\
+\item
+  \textbf{Arm link recovery} (only if the cable test was not 0 \%). The script tries to repair the connection to the arm by itself. It may ask you to confirm that the arm rests on the pad and the emergency stop is pressed, and then to switch the Kinova off and on. Do what it asks and press Enter.\\
+\item
+  \textbf{Our software on the robot.} It starts the CENTAURUS software on the robot computer, prints dots, then \texttt{ready}.\\
+\item
+  \textbf{Operator heartbeat.} The laptop now sends a small "I am here" signal to the robot 10 times per second. If this signal stops for half a second (laptop off, cable out), the robot stops by itself. That is why the laptop must stay on the cable.\\
+\item
+  \textbf{Emergency stop check (mandatory).} The script asks: \texttt{Safety\ person:\ press\ the\ Ridgeback\ e-stop\ now,\ then\ Enter.} The safety person presses a red stop; the operator presses Enter. You should see \texttt{e-stop\ reached\ our\ software\ (estop:\ true)}. Then: \texttt{Release\ the\ e-stop\ and\ press\ the\ robot\textquotesingle{}s\ reset\ button,\ then\ Enter.} The safety person releases the stop and presses the reset button at the rear of the robot; the operator presses Enter. You should see \texttt{released\ (estop:\ false)}, then \texttt{success=True}.\\
+\item
+  \textbf{Status.} Three lines that show the state (explained below), then \texttt{Next:\ ...} with suggested commands.
+\end{enumerate}
+
+\section{Step 4: Bring the arm to transport}
+
+Look at the \texttt{arm\ pose:} line from the preflight:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{\texttt{park}} (the arm rests on the plate): type \texttt{scripts/session/centaurus.sh\ run\ robot\ wake}. The script asks for \texttt{yes} twice. After the first part the arm has lifted off the pad: take the pad away before you confirm the second part. At the end the arm is in transport.\\
+\item
+  \textbf{\texttt{home}}: type \texttt{scripts/session/centaurus.sh\ run\ robot\ arm\ transport} and confirm with \texttt{yes}.\\
+\item
+  \textbf{\texttt{transport}}: nothing to do.\\
+\item
+  \textbf{\texttt{out\_of\_limits} or \texttt{other}}: stop here. The arm is in an unsafe or unknown position. Do not send any arm command; ask an experienced user.
+\end{itemize}
+
+\section{Step 5: Check that the robot is ready}
+
+\texttt{scripts/session/centaurus.sh\ run\ robot\ status}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Line
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ready when
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Meaning
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{task:} & \texttt{IDLE\ reset\_required=False} & Waiting for a command, no stop pending \\
+\texttt{arm:} & \texttt{in\_transport\_posture=True\ moving=False} & Arm folded and still \\
+\texttt{base:} & \texttt{estop=False\ watchdog\_tripped=False} & No emergency stop, no safety stop. \texttt{x}, \texttt{y}, \texttt{yaw} are where the robot thinks it is since it was switched on \\
+\texttt{joints\ {[}deg{]}:} & numbers for J1 to J7 & The angles of the 7 arm joints \\
+\end{longtable}
+
+If a line looks different, see Troubleshooting.
+
+\section{Part 3: Watch the real robot in RViz (digital shadow)}
+
+The digital shadow shows the real robot live in 3D on your laptop: the platform where it thinks it is, and the arm in its real position. It only listens. It cannot send anything to the robot, so it is safe to keep open while the robot moves. It was used on the real robot on 26 November and 1 December 2026.
+
+\textbf{Digital Twin and shadow.} The Digital Twin is the simulation of Part 1: the Kinova on the Ridgeback in Gazebo and RViz, running the same software with the same settings as the real robot. It does not follow the real robot live. The shadow is a separate thing: it shows the real robot in RViz, in one direction only, from the robot to the screen. The Digital Twin and the real robot do not run together, and you cannot command the robot from RViz. The script has a mode meant for running them together, \texttt{scripts/session/centaurus.sh\ start\ twin}; it refuses to start and lists what is still missing. The next steps are in the developer guide.
+
+Start it after Part 2, in a \textbf{new terminal} on the laptop. Type these lines one by one:
+
+\texttt{cd\ \textasciitilde{}/centaurus-env}\strut \\
+\texttt{export\ ROS\_DOMAIN\_ID=0\ RMW\_IMPLEMENTATION=rmw\_fastrtps\_cpp}\strut \\
+\texttt{source\ /opt/ros/jazzy/setup.bash\ \&\&\ source\ \textasciitilde{}/centaurus\_lab\_ws/install/setup.bash}\strut \\
+\texttt{ros2\ launch\ centaurus\_bringup\ shadow.launch.py\ target:=real}
+
+The second and third lines connect this terminal to the robot. The last line opens RViz.
+
+\textbf{What you see.} The grid is the floor. The platform and the arm on top of it. An arrow shows the platform\textquotesingle s position and direction. On the left, "Global Status" should be \texttt{Ok}.
+
+\begin{center}
+\includegraphics[width=0.82\linewidth]{figures/image108}
+\end{center}
+
+\textbf{Figure 16.} \emph{The RViz shadow during the team\textquotesingle s motion test of 26 Nov 2026: the platform, the arm on top, the grid and the red odometry arrow.}
+
+\textbf{If you do not see the robot.} The view looks at the point where the robot was switched on; after driving, the robot can be out of view. In the \textbf{Views} panel on the right, set \textbf{Target Frame} to \texttt{base\_link} and click \textbf{Zero}. The view now follows the robot. This only moves the camera.
+
+\textbf{If the arm has no shape} (only lines or nothing): the arm\textquotesingle s 3D shapes are missing on this laptop. Copy them once from the robot (this installs nothing):
+
+\texttt{scp\ -r\ \textless{}robot@192.168.4.2\textgreater{}:kortex\_ws/install/kortex\_description\ \textasciitilde{}/kd\_robot}
+
+Then, before the \texttt{ros2\ launch} line, type every time:
+
+\texttt{export\ AMENT\_PREFIX\_PATH=\$HOME/kd\_robot:\$AMENT\_PREFIX\_PATH}
+
+\textbf{Messages you can ignore.} The terminal prints a warning every 10 seconds about the clock difference between laptop and robot (about 0.8 s) and about "no static TF" from the arm. RViz works anyway. The arm may be drawn twice exactly on top of itself; that is also harmless.
+
+\textbf{To close:} Ctrl+C in this terminal.
+
+\section{Part 4: Move the robot}
+
+Every command below starts with \texttt{scripts/session/centaurus.sh\ run\ robot}. Before anything moves, the script:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  reads the arm position and \textbf{refuses} commands that are not safe from there. It then prints \texttt{ERROR:\ refused\ (arm\ pose\ ...)} with the reason, and nothing moves;\\
+\item
+  prints a line starting with \texttt{\textgreater{}\textgreater{}\textgreater{}} that says exactly what will move, followed by \texttt{Type\ yes\ to\ send:}.
+\end{enumerate}
+
+The operator reads the \texttt{\textgreater{}\textgreater{}\textgreater{}} line aloud, the checker confirms, the safety person is ready at the stop. Then type \texttt{yes} and Enter.
+
+\section{Overview}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+What you want
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Type after \texttt{scripts/session/centaurus.sh\ run\ robot}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What moves
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Allowed when the arm is in
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{See the state} & \texttt{status} & nothing & any position \\
+\textbf{Clear a stop} & \texttt{reset} & nothing & any position \\
+\textbf{Fold the arm for driving} & \texttt{arm\ transport} & arm, 10 s & home or transport \\
+\textbf{Raise the arm} & \texttt{arm\ home} & arm, 10 s & transport or home \\
+\textbf{Drive the platform} & \texttt{base\ 0.3\ 0\ 0} (example) & platform & transport \\
+\textbf{Full task to a target point} & \texttt{task\ 1.2\ 0\ 0.6} (example) & arm, platform, arm & transport or home \\
+\textbf{Fold the arm down before switching off} & \texttt{rest} & arm, about 45 s & transport \\
+\textbf{Lift the arm from rest} & \texttt{wake} & arm, about 45 s & rest \\
+\end{longtable}
+
+\section{\texorpdfstring{\texttt{status}: see the state}{status: see the state}}
+
+Shows the task, arm and platform lines explained in Part 2, Step 5. Use it whenever you are unsure what the robot is doing. Moves nothing.
+
+\section{\texorpdfstring{\texttt{reset}: clear a stop}{reset: clear a stop}}
+
+After a stop the robot refuses all motion until a person clears it. \texttt{reset} does that. It answers \texttt{success=True}, or \texttt{success=False} with the reason (for example \texttt{e-stop\ active}). Moves nothing. You need it after \texttt{start\ robot} (the script does it for you), after every emergency stop and after every \texttt{STOP}.
+
+\section{\texorpdfstring{\texttt{arm\ transport} and \texttt{arm\ home}}{arm transport and arm home}}
+
+\texttt{scripts/session/centaurus.sh\ run\ robot\ arm\ transport}\strut \\
+\texttt{scripts/session/centaurus.sh\ run\ robot\ arm\ home}
+
+Moves the arm in 10 seconds to the folded driving position (transport) or the raised position in front (home). After the move the script waits 1 second and compares all 7 joint angles with the goal. Only if every joint is within 2° does it accept the move. If not, it prints \textbf{\texttt{STOP:\ the\ arm\ is\ not\ at\ ...}}: see Troubleshooting. (The arm\textquotesingle s own controller sometimes reports "success" without having moved; this check catches that.)
+
+The arm sometimes stopped with a fault near home during tests. Watch the arm\textquotesingle s light: red means a fault.
+
+\section{\texorpdfstring{\texttt{base}: drive the platform}{base: drive the platform}}
+
+\texttt{scripts/session/centaurus.sh\ run\ robot\ base\ 0.3\ 0\ 0}
+
+The three numbers are, relative to where the robot stands now and the way it faces:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  metres \textbf{forward} (negative = backward);\\
+\item
+  metres to the \textbf{left} (negative = right);\\
+\item
+  degrees to \textbf{turn left}, counter-clockwise seen from above (negative = turn right).
+\end{enumerate}
+
+Examples: \texttt{base\ 0\ -0.2\ 0} drives 0.2 m to the right; \texttt{base\ 0\ 0\ 30} turns 30° to the left on the spot.
+
+\begin{itemize}
+\tightlist
+\item
+  The arm must be in transport, otherwise the platform refuses.\\
+\item
+  Speed at most 0.1 m/s; turning at most about 5° per second.\\
+\item
+  \textbf{The platform stops as soon as it is within 10 cm and 5° of the goal.} So \texttt{base\ 0.3\ 0\ 0} drives about 0.2 m. Short moves therefore look shorter than asked.\\
+\item
+  The \texttt{\textgreater{}\textgreater{}\textgreater{}} line still ends with "robot on blocks?" from the time the team tested with the wheels off the floor. On the floor, answer \texttt{yes} only when the path in front of the robot is clear and inside the zone.\\
+\item
+  The robot knows its position only from its wheels. After a few moves it can be several centimetres off.
+\end{itemize}
+
+\section{\texorpdfstring{\texttt{task}: a full task to a target point}{task: a full task to a target point}}
+
+\texttt{scripts/session/centaurus.sh\ run\ robot\ task\ 1.2\ 0\ 0.6}
+
+The three numbers are the target point in metres:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{X}: forward, measured from the centre of the robot (the middle of the platform) where it stands when the task starts;\\
+\item
+  \textbf{Y}: to the left of that centre (negative = right);\\
+\item
+  \textbf{Z}: height above the floor.
+\end{itemize}
+
+The end of the arm goes to that point with the tool pointing straight down. The robot first folds the arm, then drives so that the target is within reach, then stretches the arm to it. While it runs, the terminal shows the steps: \texttt{ARM\_TRANSPORT} (folding), \texttt{BASE\_MOVE} (driving), \texttt{ARM\_REACH} (reaching), \texttt{DONE} (finished). A task takes about 25 seconds. At the end it shows \texttt{success} and the software\textquotesingle s own estimate of how close it got.
+
+Target points from the team\textquotesingle s test set, all reachable:
+
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+X (m) & Y (m) & Z (m) & The robot drives about \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1.2 & 0 & 0.6 & 0.5 m forward \\
+1.2 & 0.3 & 0.5 & 0.5 m, turns 14° left \\
+1.0 & 0.2 & 0.45 & 0.3 m, turns 11° left \\
+1.4 & 0.2 & 0.4 & 0.7 m, turns 8° left \\
+\end{longtable}
+
+Good to know:
+
+\begin{itemize}
+\tightlist
+\item
+  A target the arm cannot reach is refused before anything moves, with the reason (for example too high or too far). The state becomes \texttt{FAILED} and then \texttt{IDLE} again.\\
+\item
+  Each task measures from where the robot stands \textbf{at that moment}. After a task, the robot has moved, so the same numbers give a target further away.\\
+\item
+  After a task the arm stays stretched at the target. Fold it with \texttt{arm\ transport}, or give the next task (it folds the arm first).\\
+\item
+  To drive back to the start, fold the arm and use \texttt{base} with negative numbers, in small steps. \texttt{status} shows \texttt{x}, \texttt{y}, \texttt{yaw} (position since switching on) to help.
+\end{itemize}
+
+\section{\texorpdfstring{\texttt{rest} and \texttt{wake}}{rest and wake}}
+
+\texttt{scripts/session/centaurus.sh\ run\ robot\ rest}\strut \\
+\texttt{scripts/session/centaurus.sh\ run\ robot\ wake}
+
+\texttt{rest} folds the arm down over the plate, the position for switching off (only from transport). It asks for \texttt{yes} twice: first the folded arm turns on its base, then it lowers to just above the plate. At the end it says \texttt{pre-park\ reached}: slide the pad under the wrist \textbf{without pushing the arm}.
+
+\texttt{wake} does the opposite, back to transport. It also asks twice: after the first part the arm has lifted; take the pad away before you confirm the second part.
+
+If one step fails, the script stops there and sends nothing more.
+
+\section{Stop the robot}
+
+\textbf{To stop a motion, press a red emergency stop on the Ridgeback.} The wheels stop at once, the software puts the task in \texttt{STOP}, and the arm keeps its power and holds its position.
+
+\textbf{WARNING Ctrl+C in the terminal does not stop the robot.} It only closes the command on the laptop (the script then prints \texttt{client\ stopped\ (Ctrl+C)}); the robot carries on with what it was doing. Always use the emergency stop.
+
+\section{The robot also stops by itself}
+
+Within about 1 second, without you doing anything, when:
+
+\begin{itemize}
+\tightlist
+\item
+  the laptop\textquotesingle s "I am here" signal stops (laptop cable out, laptop off, virtual machine frozen);\\
+\item
+  the robot computer loses the connection to the arm;\\
+\item
+  a part of the CENTAURUS software on the robot stops working;\\
+\item
+  an emergency stop is pressed.
+\end{itemize}
+
+The state then shows \texttt{STOP}, with a message that says why.
+
+\section{Continue after a stop}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Find out why it stopped} before anything moves again. Read the message in \texttt{scripts/session/centaurus.sh\ run\ robot\ status}.\\
+\item
+  If an emergency stop was pressed: \textbf{release it} and press the \textbf{reset button at the rear} of the robot.\\
+\item
+  Clear the stop in the software:\\
+  \texttt{scripts/session/centaurus.sh\ run\ robot\ reset}\strut \\
+  It must answer \texttt{success=True}. If it answers \texttt{success=False}, the reason is shown (see Troubleshooting).\\
+\item
+  Check the arm: if its light is red, or the arm is not where you expect, see Troubleshooting before you continue.\\
+\item
+  Give the command again. An interrupted task never continues by itself; it starts from the beginning.
+\end{enumerate}
+
+A stop pressed \textbf{while the arm moves} can put the arm in a fault (red light). That is expected; the fix is in Troubleshooting.
+
+\section{Shut down}
+
+The arm has no brakes: without support it falls onto the plate when its power goes off. So always fold it to rest and support it first, then switch off. Do the steps in this order.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Arm to transport}, if it is not there already:\\
+  \texttt{scripts/session/centaurus.sh\ run\ robot\ arm\ transport}\strut \\
+\item
+  \textbf{Arm to rest} (two \texttt{yes} questions, about 45 seconds):\\
+  \texttt{scripts/session/centaurus.sh\ run\ robot\ rest}\strut \\
+\item
+  When it says \texttt{pre-park\ reached}: slide the \textbf{pad} under the wrist \textbf{without pushing the arm}. The wrist is only 1 to 2 cm above the plate.\\
+\item
+  The safety person \textbf{presses a red emergency stop} on the Ridgeback.\\
+\item
+  If the RViz shadow is open: Ctrl+C in its terminal.\\
+\item
+  \textbf{Stop the software:}\\
+  \texttt{scripts/session/centaurus.sh\ stop\ robot}\strut \\
+  It stops the laptop signal and the CENTAURUS software on the robot, checks that nothing of ours still sends commands to the wheels, and prints the shutdown steps. Then it asks \texttt{Run\ \textquotesingle{}sudo\ systemctl\ stop\ clearpath-robot\textquotesingle{}\ on\ the\ robot\ now?\ {[}y/N{]}}: type \texttt{y} and the robot password. This stops the robot\textquotesingle s own programs cleanly before the power goes off (an abrupt stop caused connection problems with the arm afterwards).\\
+\item
+  \textbf{Switch off the Kinova arm, then the Ridgeback.} The arm settles slowly onto the pad.\\
+\item
+  Close the virtual machine (in Ubuntu: Power off) and the laptop.
+\end{enumerate}
+
+\section{Troubleshooting}
+
+\textbf{First rule:} if anything moves in a way you did not expect, press the Ridgeback emergency stop first and read this section afterwards.
+
+Error messages of the script start with \texttt{ERROR:}. Look for the words of the message in the left column. In the commands below, \texttt{centaurus.sh} is short for \texttt{scripts/session/centaurus.sh} (type the full form, from the \texttt{centaurus-env} folder).
+
+\section{Laptop and network}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+You see
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it means
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What to do
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{\texttt{no\ 192.168.4.x\ address}} & The virtual machine is not on the lab network & Check that the laptop cable is in a LAN port of the router. In VirtualBox, Settings \textgreater{} Network: adapter 1 "Bridged Adapter" on the Ethernet card. Restart the virtual machine. \\
+\textbf{\texttt{router\ 192.168.4.1\ not\ reachable}} & The virtual machine lost its cable connection & VirtualBox menu Devices \textgreater{} Network \textgreater{} disconnect and connect the cable again, or restart the virtual machine. \\
+\textbf{\texttt{robot\ 192.168.4.2\ not\ reachable}} & The robot is off, still starting, or its Wi-Fi is not up & Check that the Ridgeback is on. Wait 2 minutes after switching on and try again. \\
+\textbf{\texttt{no\ SSH\ login\ without\ password}} & This laptop has not been introduced to the robot yet & Type \texttt{ssh-copy-id\ \textless{}robot@192.168.4.2\textgreater{}} once and give the robot password. \\
+\textbf{\texttt{ros2:\ command\ not\ found} or \texttt{Package\ \textquotesingle{}centaurus\_bringup\textquotesingle{}\ not\ found}} & A new terminal without the robot connection lines & Type the \texttt{export} and \texttt{source} lines of Part 3 (or Part 1 for the simulation) again in that terminal. \\
+\end{longtable}
+
+\section{Starting the robot}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+You see
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it means
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What to do
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{\texttt{arm\ controllers\ not\ active\ after\ the\ wait}} & The robot\textquotesingle s arm software did not start & The script continues with a recovery: follow its questions. Still failing: \texttt{centaurus.sh\ run\ robot\ driver-restart}. \\
+\textbf{\texttt{Arm\ link\ not\ ready} or a ping loss above 0 \%} & The connection between robot computer and arm is stuck. This happened often right after switching on & Follow the recovery of the script. It may ask you to switch the Kinova off and on: arm on the pad and emergency stop pressed first. If it still fails: switch everything off, push the network cable at the foot of the arm firmly back in, and start again. \\
+\textbf{\texttt{a\ node\ died\ on\ the\ robot} or \texttt{not\ ready\ after\ 90\ s}} & The CENTAURUS software on the robot did not start & \texttt{centaurus.sh\ restart\ robot}. Still failing: \texttt{centaurus.sh\ stop\ robot} (answer \texttt{N} to stopping clearpath-robot), then \texttt{centaurus.sh\ start\ robot}. \\
+\textbf{\texttt{could\ not\ start\ tmux\ on\ the\ robot}} & The software was left running from an earlier session & \texttt{centaurus.sh\ stop\ robot} (answer \texttt{N}), then \texttt{centaurus.sh\ start\ robot}. \\
+\textbf{\texttt{BaseStatus\ never\ showed\ estop:\ true} or \texttt{e-stop\ check\ failed}} & The emergency stop signal did not reach the software & Do not move the robot. Press the stop fully, try \texttt{centaurus.sh\ start\ robot} again. Still failing: ask an experienced user. \\
+\textbf{\texttt{estop\ still\ ...\ after\ release}} & The stop was released but not reset & Press the reset button at the rear of the robot and try again. \\
+\textbf{\texttt{status} shows \texttt{no\ TaskStatus} and \texttt{no\ BaseStatus} while the robot is reachable} & The robot computer started its programs before its Wi-Fi was ready, so the laptop cannot see them & First \texttt{centaurus.sh\ start\ robot} again. Still nothing: arm in transport or rest, emergency stop pressed, then \texttt{ssh\ -t\ \textless{}robot@192.168.4.2\textgreater{}\ sudo\ systemctl\ restart\ clearpath-robot}, wait 2 minutes, \texttt{centaurus.sh\ start\ robot}. \\
+\end{longtable}
+
+\begin{center}
+\includegraphics[width=0.38\linewidth]{figures/image109}
+\end{center}
+
+\textbf{Figure 17.} \emph{What the four corner lights of the Ridgeback mean: driving, emergency stop pressed, reset needed, fault, idle, charged, charging, low battery and battery fault.}
+
+\section{Commands and motion}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+You see
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it means
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What to do
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{\texttt{reset} answers \texttt{e-stop\ active}} & An emergency stop is still pressed or not reset & Release all stops, press the reset button at the rear, \texttt{centaurus.sh\ run\ robot\ reset} again. \\
+\textbf{\texttt{reset} answers \texttt{heartbeat\ stale}} & The laptop\textquotesingle s "I am here" signal is not running & \texttt{centaurus.sh\ stop\ robot} (answer \texttt{N}), then \texttt{centaurus.sh\ start\ robot}. \\
+\textbf{\texttt{status}: \texttt{reset\_required=True} or \texttt{watchdog\_tripped=True}} & A stop is still pending & \texttt{centaurus.sh\ run\ robot\ reset}. \\
+\textbf{\texttt{ERROR:\ refused\ (arm\ pose\ ...)}} & The command is not safe from the arm\textquotesingle s current position & Read the reason. Most often: bring the arm to transport first (\texttt{arm\ transport}, or \texttt{wake} from rest). \\
+\textbf{\texttt{arm\ not\ in\ transport\ posture}} & The platform only drives with the arm folded & \texttt{centaurus.sh\ run\ robot\ arm\ transport}, then repeat. \\
+\textbf{\texttt{no\ arm\ joint\ states:\ command\ NOT\ sent}} & The laptop does not receive the arm position: the arm software on the robot is not running & \texttt{centaurus.sh\ run\ robot\ driver-restart}. \\
+\textbf{Task ends \texttt{FAILED} with a reason} & The target cannot be reached, or a step could not be done. The robot is already still & Read the reason and choose another target point. No reset needed. \\
+\textbf{\texttt{no\ result\ after\ ...\ s} or \texttt{client\ stopped\ (Ctrl+C)}} & The laptop stopped waiting for the answer. The robot may still be busy & \texttt{centaurus.sh\ run\ robot\ status}. Press the emergency stop if it still moves. \\
+\textbf{\texttt{usage:\ run\ robot\ ...}} & Wrong number of words or numbers & Type the command again as in Part 4. \\
+\textbf{\texttt{duration\ ...\ \textless{}\ minimum\ 8.0\ s} or a speed above the limit} & A safety limit refused the command & Normal behaviour: the limits cannot be exceeded. \\
+\end{longtable}
+
+\section{The arm}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+You see
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it means
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What to do
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{\texttt{STOP:\ the\ arm\ is\ not\ at\ ...} after an arm command, the arm\textquotesingle s light is red, or the arm did not move} & The arm is in a fault. It happened during tests near home and when an emergency stop was pressed while the arm moved & Press the Ridgeback stop. Then \texttt{centaurus.sh\ run\ robot\ driver-restart}, release the stop, press the reset button, \texttt{centaurus.sh\ run\ robot\ reset}, \texttt{centaurus.sh\ run\ robot\ arm\ transport}. \\
+\textbf{The arm still ignores commands after a driver restart (light green)} & The arm itself is stuck & Arm to rest if possible, pad under the wrist, \texttt{centaurus.sh\ stop\ robot} (answer \texttt{y}), switch everything off, wait a minute and start again from Part 2. \\
+\textbf{Arm pose \texttt{out\_of\_limits} or \texttt{other} at start, or the arm lies on the plate in an odd position} & The arm was switched off without support and fell, or someone moved it & Do not send any arm command. Check arm and cables for damage. Ask an experienced user. \\
+\end{longtable}
+
+\begin{center}
+\includegraphics[width=0.88\linewidth]{figures/image110}
+\end{center}
+
+\textbf{Figure 18.} \emph{The login page of the Kortex Web App (screenshot from the Kinova Report of the spring 2026 team, old address 192.168.1.10). Today it is at http://192.168.131.40, only with the laptop on the Ridgeback\textquotesingle s service port and the arm driver stopped.}
+
+\begin{center}
+\includegraphics[width=0.88\linewidth]{figures/image111}
+\end{center}
+
+\textbf{Figure 19.} \emph{Monitoring \textgreater{} Overview shows each joint (actuator) in degrees from 0 to 360. Subtract 360 from values above 180: actuator 4 at 215.7° is −144.3°, just inside the ±145° limit. Use the Web App only with the arm driver stopped.}
+
+\section{Simulation and RViz}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+You see
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it means
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What to do
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{\texttt{no\ workspace\ with\ centaurus\_bringup} or \texttt{...\ is\ not\ built}} & The simulation is not prepared in this virtual machine & \texttt{centaurus.sh\ setup\ sim}. \\
+\textbf{\texttt{Install\ now?\ {[}y/N{]}} during \texttt{setup\ sim}} & A simulation package is missing & Type \texttt{y} and the \texttt{eps} password. The virtual machine needs internet (VirtualBox adapter 2 on NAT). \\
+\textbf{\texttt{sim\ not\ running}} & The simulation was not started & \texttt{centaurus.sh\ start\ sim}. \\
+\textbf{\texttt{a\ node\ died\ during\ start-up} or \texttt{not\ ready\ after\ 300\ s}} & The simulation did not start completely, often because the laptop is too busy & Close other programs, \texttt{centaurus.sh\ stop\ sim}, then \texttt{centaurus.sh\ start\ sim}. Give the virtual machine more memory and processors if the laptop allows it (Before you begin). \\
+\textbf{The virtual machine freezes or restarts when the simulation starts} & Not enough memory for the simulation & Stop the virtual machine, give it more memory in VirtualBox Settings \textgreater{} System, close other programs on the laptop. \\
+\textbf{RViz opens but shows no robot} & The view looks somewhere else, or the terminal is not connected to the robot or the simulation & Views panel: Target Frame \texttt{base\_link}, Zero. Check the \texttt{export} line: \texttt{ROS\_DOMAIN\_ID=0} for the real robot, \texttt{11} (and \texttt{ROS\_AUTOMATIC\_DISCOVERY\_RANGE=LOCALHOST}) for the simulation. \\
+\textbf{The arm in RViz has no shape} & The arm\textquotesingle s 3D shapes are missing on the laptop & See Part 3, "If the arm has no shape". \\
+\textbf{\texttt{start\ twin} refuses and lists open points} & The Digital Twin does not follow the real robot live, and you cannot command the robot from RViz & Normal; see the developer guide. \\
+\end{longtable}
+
+\section{More information}
+
+All software and documents are in the team\textquotesingle s GitHub repository \texttt{jsh2003/centaurus-env} (state of 3 December 2026). Your virtual machine has a copy in \texttt{\textasciitilde{}/centaurus-env}.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Document
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What is in it
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{\texttt{docs/SAFETY.md}} & The complete safety rules \\
+\textbf{\texttt{scripts/session/README.md}} & Every option of the session script, including the test and verification runs \\
+\textbf{\texttt{docs/ROBOT\_LAB\_GUIDE.md}} & The same steps with the underlying ROS 2 commands, for experienced users \\
+\textbf{\texttt{docs/tests/2026-12-03\_requirements\_verification\_robot\_summary.md}} & What was tested on the robot on 3 December 2026 and the results \\
+\textbf{Developer guide} & How everything works inside: architecture, network and router, SSH, Kinova Web App, the code, the Digital Twin and the next steps \\
+\end{longtable}
+
+\textbf{New software?} The CENTAURUS software on your laptop and on the robot must be exactly the same version, otherwise they do not understand each other. \texttt{scripts/session/centaurus.sh\ setup\ robot} checks this and can copy the laptop\textquotesingle s version to the robot. Change or copy software only together with someone who knows the project (see the developer guide).
+
+\section{Guides of the previous teams}
+
+The spring 2026 CENTAURUS team left its own guides. They describe the robot as it was before November 2026: ROS 1 on the Ridgeback, a Docker bridge, an ESP32 Wi-Fi box and the arm on its own table with a cable to the laptop. Use them only as background. Where they differ from this guide, this guide is right.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Guide (spring 2026)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Where it is
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Checked version (autumn 2026)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{VM Setup \& Simulation Guide V0.1 (appendix K of their final document)} & Team Drive, 04\_Software: VM setup guide V0.2.pdf (V0.1 corrected by Joshua Lartey, 20 Oct 2026, list of changes in its appendix A) & VM\_setup\_commands v2, 23 Oct 2026, 04\_Software \\
+\textbf{Kinova Report, with Test \#1 of the Test and Verification Report} & Team Drive, Files Centaurus \textgreater{} Technical Documents: Kinova Report.pdf & Kinova\_setup\_\&\_test v5, 20 Oct 2026, 04\_Software \\
+\textbf{Ridgeback report (with the ROS 1 to ROS 2 bridge), with Test \#2} & Handover files of the spring 2026 team & Ridgeback\_setup\_\&\_test v4, 21 Oct 2026, 04\_Software \\
+\textbf{Operation \& Safety Guidelines V0.1} & Handover files of the spring 2026 team & docs/SAFETY.md in the repository (extends V0.1, never relaxes it) \\
+\end{longtable}
+
+The checked versions mark every correction with {[}FIX{]}. They are history too: they still use the direct cable to the arm, the bridge and the removed eps\_kinova.launch.py. The errors that matter for a new user:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+The old guides say
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What is right
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Why it matters
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{VirtualBox Adapter 1 on NAT, and NAT puts the VM on the same network as the laptop} & Adapter 1 on Bridged Adapter (wired Ethernet), Adapter 2 on NAT & With NAT the robot cannot be reached \\
+\textbf{Video memory at most 128 MB} & 256 MB is the maximum (VMSVGA), with 3D acceleration on & Gazebo and RViz are much slower without it \\
+\textbf{Long commands split over several lines, with " quotes, curly quotes, a long dash in -once, "Rostopic" with a capital R} & Every command on one line, straight quotes, -\/-once, all lower case; this guide uses the session script instead & Pasted as printed, the commands fail \\
+\textbf{Typing errors: "administator", "192.168.4.211311", "aptkey", "ros-archivekeyring.gpg", wrong package names} & administrator, 192.168.4.2:11311, apt-key, ros-archive-keyring.gpg (old setup only) & Login, address or installation fails \\
+\textbf{6 to 10 s per arm motion} & At least 8 s; the team uses 10 to 15 s & Safety rule SR-3 \\
+\textbf{Kinova Retract pose, J4 at −146°} & Transport pose with J4 at −144°, and the rest pose for switching off & −146° is outside the software limit of ±145° \\
+\textbf{Kinova at 192.168.1.10, laptop cable straight into the arm, eps\_kinova.launch.py} & Kinova at 192.168.131.40, reached only through the robot computer; the launch file was removed on 19 Nov 2026 & That launch file moved the real arm without our checks; never use it \\
+\textbf{Ridgeback on ROS 1 through a Docker bridge and the ESP32 Wi-Fi box} & ROS 2 Jazzy on the robot since 9 Nov 2026; lab router CENTAURUS-LAB, robot at 192.168.4.2 & The bridge and the ESP32 are no longer used \\
+\textbf{Simulation examples at 0.25 m/s and 2 s per arm move} & Simulation only; the real robot is limited to 0.1 m/s and 8 s & These numbers are dangerous on the real robot \\
+\textbf{Simulation started with eps\_sim.launch.py (Nav2 and a cmd\_vel relay)} & scripts/session/centaurus.sh start sim & The relay bypassed the stop logic; the file was removed \\
+\end{longtable}

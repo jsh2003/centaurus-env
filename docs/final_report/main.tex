@@ -1,7 +1,18 @@
+% CENTAURUS final report. Chapters are generated from the Google Doc by
+% tools/gdoc2latex.py (see README.md); edit the title page and layout here.
 \input{preamble}
 \title{Collaboration of Mobile-Manipulator Robot with Human in Industry 5.0}
 \author{Joshua Lartey, Melanie Hof, Jean Gielen, Manuel Rico}
 \date{European Project Semester, Fall 2026}
+
+% Hooks used by chapters/_order.tex
+\newcommand{\frontlists}{%
+  \tableofcontents
+  \listoffigures
+  \listoftables}
+\newcommand{\mainmatterstart}{\clearpage\pagenumbering{arabic}}
+\newcommand{\appendixpart}{\clearpage\phantomsection}
+
 \begin{document}
 \begin{titlepage}
   \centering\vspace*{4cm}
@@ -12,19 +23,5 @@
   \vfill ENIT Tarbes, Laboratoire G\'enie de Production\par
 \end{titlepage}
 \pagenumbering{roman}
-\input{chapters/00_acknowledgements}
-\tableofcontents
-\input{chapters/01_glossary}
-\clearpage\pagenumbering{arabic}
-\input{chapters/02_introduction}
-\input{chapters/03_scope}
-\input{chapters/04_project_management}
-\input{chapters/05_state_of_the_art}
-\input{chapters/06_objectives}
-\input{chapters/07_validation}
-\input{chapters/08_monitoring}
-\input{chapters/09_discussion}
-\input{chapters/10_conclusion}
-\input{chapters/20_appendices}
-\input{chapters/21_appendix_k_user_guide}
+\input{chapters/_order}
 \end{document}

@@ -1,0 +1,1128 @@
+\chapter{P Handover Package and Backlog}
+
+\begin{itemize}
+\tightlist
+\item
+  Source: docs/recommendations\_next\_team.md (N-01 to N-14), register of open items (Section R5.5), docs/DECISIONS\_2026-11-19.md ("Open: needs input").\\
+\item
+  Content: backlog with owner, prerequisite and effort per item; known issues of CLAUDE.md Section 8; list of accounts, credentials holders and where the access inventory is kept (credentials themselves never in the report).\\
+\item
+  \textbf{{[}OPEN{]}} Final handover checklist signed by the LGP (M9, 17 December).
+\end{itemize}
+
+The recommendations come from docs/recommendations\_next\_team.md, a living document started on 24 November on branch d8-recommendations-next-team, and from the findings of the lab sessions; the numbers N-01 to N-14 refer to that file.
+
+\begin{itemize}
+\tightlist
+\item
+  Digital shadow in RViz (N-01) done this semester (shadow.launch.py, 26 Nov); next: the shadow in Gazebo on its own ROS domain with a one-way bridge (N-02, about 4 to 6 days).\\
+\item
+  The cause of the Kinova faults (F11; the arrival check for F1 was added on 3 December); a decision on contact for the final fold to the rest pose (option B of 30 Nov).\\
+\item
+  Live bidirectional twin with Gazebo not recommended as a near-term goal (N-03): with RTF 0.86 to 0.89 the simulation falls 7 to 8 s behind per minute; keep the model as a gate that may refuse, never command.\\
+\item
+  Offline shadow: record real runs with ros2 bag and replay them against the simulation to measure the sim-to-real gap (N-04).\\
+\item
+  External pose reference behind PoseSource if the physical VR-2 error is too large (N-05).\\
+\item
+  External VR-2 measurement on the mounted robot with the prepared procedure (docs/2026-12-03\_lab\_procedure\_vr2\_floor.md: ten targets, floor marks, tape trilateration and forward kinematics, about 2.5 h with three people), after the open M4b gates G4 and G7 to G9 are closed.\\
+\item
+  SR-5: analyse the 0.41 to 0.59 s run-out in the rosbags and shorten the operator-heartbeat timeout (for example to 0.35 to 0.4 s) once the Wi-Fi gaps stay below it; then rerun the Digital Twin and the SR-5 series (VR-1).\\
+\item
+  FR-6 on the robot: allow the wrist--plate contact of the park pose in the collision model, so that the path check can stay on for both targets.\\
+\item
+  Kortex Web App: find the factory value of the empty joint accelerations of the Cartesian waypoint trajectory before setting it, and check the effect of the Web App limits on the ROS driver (SAFETY.md OPEN-5).\\
+\item
+  Hardware: the battery voltage under arm load and a shared hardware stop chain for the mounted system.\\
+\item
+  Navigation through the MotionBackend seam (Nav2Backend placeholder), outside the V1.4 scope (N-06); never bring back the relay that bypassed twist\_mux.\\
+\item
+  LiDAR proximity guard (branch sd5.3-lidar-proximity-guard, ADR-010): decide whether it is a safety extension under SR-2 (N-07).\\
+\item
+  Base placement extension F2 (candidate poses on a ring, cost J) and whole-body control (N-08).\\
+\item
+  Namespace or separate ROS domain for the /centaurus/* topics (N-09).\\
+\item
+  Real-time priority for the arm controller manager on the onboard computer (N-10, OI-22).\\
+\item
+  Collision shapes for the plate and the 11 Ridgeback links without collision geometry (N-11).\\
+\item
+  Nightly L3 runner and a handover Docker image built on version tags (N-12).\\
+\item
+  Report the \{-2*pi\} URDF issue to Clearpath (N-13).\\
+\item
+  Hardware: gripper pin, R100-0136 boot fault, fixed Wi-Fi channel 36 to 48 instead of DFS channel 140, router on the robot or not (N-14).\\
+\item
+  More coordinated motion: the task is computed as a whole but runs step by step, so it looks sequential; overlapping base and arm motion is the next step. Precondition: a stability (tipping) analysis of the mounted robot (MR-3) and a revision of SR-6 and the safety guidelines based on it, approved by the supervisors.\\
+\item
+  Perception and obstacle avoidance: object detection, LiDAR, Nav2 with a map and external localisation instead of odometry alone, behind the MotionBackend and PoseSource seams.\\
+\item
+  A camera on the arm or the platform.\\
+\item
+  The gripper repaired and integrated, then grasping tasks.\\
+\item
+  The second Ridgeback (R100-0136) back in operation, with the help of Clearpath support.\\
+\item
+  An external computer with a GPU for perception and heavier simulation.
+\end{itemize}
+
+Q Technical Background (details of Chapter 4)
+
+This appendix gives the full technical background of Chapter 4, with the formulas, tables and implementation details that Chapter 4 leaves out. It keeps the structure of the Spring 2026 report (development environment, ROS 2, the two robots, simulation, safety) and adds three topics this semester needed: how a mobile base and an arm are coordinated, how frames link a target to the joints, and how robot software is verified before it touches hardware.
+
+\section{Q.1 Development Environments: Virtual Machines, Containers and Version Control}
+
+Robot software depends on a long chain of exact versions: operating system, ROS distribution, vendor drivers, simulation packages and project code. A development environment is reproducible when another person can rebuild that chain and get the same behaviour. Three techniques serve that goal, each with its own limits.
+
+\textbf{Virtual machines.} A hypervisor such as VirtualBox runs a complete guest operating system on top of the host. The whole environment can be copied as one disk image, which is why the Spring 2026 team chose it. A virtual machine has three weaknesses for robotics: it can only run guests of the host\textquotesingle s processor architecture (an x86 image does not start on an ARM laptop), it adds latency and jitter to the network path to the robot, and it hides the history of the changes made inside it.
+
+\textbf{Containers.} A container (Docker) packages one application with its libraries but shares the host\textquotesingle s kernel. Images are built from a text file (\texttt{Dockerfile}), so the build recipe itself can be reviewed and versioned. On an ARM host, an x86 image can run under emulation (Rosetta on Apple Silicon), slower but sufficient for a driver that does not need 3D graphics.
+
+\textbf{Version control and continuous integration.} Git records every change with its author and reason. Only the project\textquotesingle s own code and configuration need to live there; upstream packages are pinned to exact commits in a list (\texttt{centaurus.repos}), so they can be fetched again instead of copied. Continuous integration (CI) builds and tests the code automatically on every push in a clean environment, which catches a change that only worked on one developer\textquotesingle s machine.
+
+\emph{Table X. Comparison of development enviroments}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Aspect
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Virtual machine image
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Container
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Repository with setup script
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+What is handed over & Whole disk (here 17 GB) & Build recipe and image & Source, configuration, pinned upstream list \\
+Runs on another CPU architecture & No & With emulation & Yes, when rebuilt natively \\
+Shows what changed and why & No & Recipe only & Yes, every commit \\
+Access to robot network and USB & Through virtual adapters & Through host networking & Native \\
+Used in this project for & Inherited environment, lab laptops & Real Kinova driver on Apple Silicon & Everything the team wrote \\
+\end{longtable}
+
+\section{Q.2 ROS 2 Jazzy: Nodes, Topics and Actions}
+
+The Robot Operating System (ROS) is not an operating system but a middleware and a collection of tools for robot software. A ROS 2 system is a graph of \textbf{nodes}, small programs that each do one job, which exchange data through three patterns:
+
+Table x. ROS 2 communication patterns
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Pattern
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How it works
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Typical use
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Example in this project
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Topic & One-way stream, any number of publishers and subscribers & Sensor data, states, commands at a fixed rate & Odometry, joint states, base velocity at ≥ 20 Hz, task status at 2 Hz \\
+Service & Request and one reply & Short computations, settings & Inverse kinematics (GetPositionIK), manual reset \\
+Action & Goal, periodic feedback, final result; can be cancelled & Long tasks that move something & Arm trajectory (FollowJointTrajectory), the whole task (ExecuteTask) \\
+\end{longtable}
+
+\textbf{DDS and discovery.} ROS 2 has no central master, unlike ROS 1 (\texttt{ROS\_MASTER\_URI}). Its middleware, DDS (Data Distribution Service), lets nodes discover each other automatically on the local network. Only nodes with the same \texttt{ROS\_DOMAIN\_ID} see each other, so two simulations or a simulation and a real robot on the same network must use different domain IDs. The DDS implementation is chosen with \texttt{RMW\_IMPLEMENTATION}; this project uses Fast DDS. Discovery depends on the network interfaces that exist when a node starts, which matters on a robot whose Wi-Fi comes up after its software.
+
+\textbf{Quality of service (QoS).} Each topic has a delivery contract. \emph{Reliable} retransmits lost messages, which suits commands and states that must arrive. \emph{Best effort} drops late messages instead of queuing them, which suits high-rate data and heartbeats, where an old message is worse than none. Publisher and subscriber must use compatible settings, or no data flows.
+
+\textbf{Namespaces and parameters.} A namespace prefixes every name of one robot (\texttt{/r100\_0135/...}), so two robots, or a simulation and a robot, cannot be confused. Parameters are named values read at start-up from YAML files, which lets the same code run with different names, limits and gains.
+
+\textbf{TF.} The TF library keeps the tree of coordinate frames of a robot (base, wheels, arm links) and their transforms over time. Any node can ask where one frame is relative to another at a given moment. Section Q.5 shows the frames this project relies on.
+
+\textbf{ROS 1 and ROS 2} are not compatible on the network. A ROS 1 robot can join a ROS 2 system only through a bridge process that translates each message type, which adds latency, a container and a point of failure. That was the situation of the Ridgeback before its migration.
+
+\section{Q.3 Kinova Gen3 robotic arm}
+
+The Kinova Gen3 is a lightweight collaborative arm with seven revolute joints and a torque sensor in every joint. The 7-DOF version reaches 902 mm and weighs 8.2 kg without gripper (Kinova Gen3 User Guide R07). Joints 1, 3, 5 and 7 can turn without end stops (continuous joints); joints 2, 4 and 6 are limited, in the Clearpath model to ±2.41, ±2.66 and ±2.23 rad. The arm has \textbf{no mechanical brakes}: when its power is cut, it falls, slowed only by the actuators.
+
+\textbf{Forward and inverse kinematics.} Forward kinematics (FK) computes the pose of the end effector from the seven joint angles q; it always has exactly one answer. Inverse kinematics (IK) does the opposite: it searches joint angles that put the end effector at a target pose.
+
+\[x = f(q), \quad q \in \mathbb{R}^7 \qquad\qquad \text{IK: find } q \text{ such that } f(q) = x_{\mathrm{target}},\; q_{\min} \le q \le q_{\max}\]
+
+\textbf{Redundancy.} A full pose has six constraints (three for position, three for orientation), so a 7-joint arm keeps one degree of freedom left over: the elbow can swing while the hand stays still. This project specifies only the position and the direction of the tool axis (five constraints) and leaves the rotation about that axis free, so two degrees of freedom remain. IK therefore has many solutions, or none when the target is outside the reach. A numerical solver such as KDL starts from a seed and converges to one of them; trying several seeds or several roll angles about the tool axis raises the chance of finding a solution and lets the software choose one that respects joint limits and avoids collisions.
+
+\textbf{Continuous joints and wrap-around.} An angle of −π and one of +π are the same position. A controller that interpolates naively from −3.12 rad to +3.14 rad would turn almost a full revolution instead of 0.02 rad. Trajectory controllers therefore treat continuous joints with angle wrap-around; the software must still avoid targets near a half turn, where the direction is undefined.
+
+\textbf{Control path.} The arm is driven through the Kortex API, which only exists for Linux x86\_64, over Ethernet. In ROS 2 the vendor driver plugs into \texttt{ros2\_control} as a hardware interface; a \texttt{joint\_trajectory\_controller} then executes \texttt{FollowJointTrajectory} goals at 1 kHz. The goal states the joint positions and the time to reach them (\texttt{time\_from\_start}), which is how a minimum movement duration, here 8 s, is enforced. A 1 kHz loop needs a short and steady round trip to the arm (design value below 2 ms in the network design SD4.2), which is why the arm must always be on a cable and never on Wi-Fi.
+
+\section{Q.4 Clearpath Ridgeback mobile platform}
+
+The Ridgeback is an indoor omnidirectional platform. Each of its four mecanum wheels carries rollers at 45° to the wheel axis, so the platform can drive forward, sideways and turn at the same time, without first rotating towards its goal. A velocity command therefore has three components: \texttt{linear.x} (forward), \texttt{linear.y} (left) and \texttt{angular.z} (counter-clockwise yaw).
+
+\textbf{Mecanum kinematics.} For wheels of radius r at half-distances \(l_{x}\) and \(l_{y}\) from the centre, a common arrangement gives the wheel speeds from the body velocity as follows (the signs depend on the roller orientation):
+
+\[\begin{bmatrix}\omega_{FL}\\ \omega_{FR}\\ \omega_{RL}\\ \omega_{RR}\end{bmatrix} = \frac{1}{r}\begin{bmatrix}1 & -1 & -(l_x+l_y)\\ 1 & 1 & (l_x+l_y)\\ 1 & 1 & -(l_x+l_y)\\ 1 & -1 & (l_x+l_y)\end{bmatrix}\begin{bmatrix}v_x\\ v_y\\ \omega_z\end{bmatrix}\]
+
+The controller on the robot applies this mapping; the coordination software only sends \texttt{(v\_x,\ v\_y,\ ω\_z)}. Rotation matters for safety on the mounted robot: a point at distance R from the rotation centre moves at \(\omega_{z}\) · R, so the tip of an extended arm can be faster than the platform itself. This is why SR-3 limits rotation separately from translation. With the arm base 0.215 m in front of the rotation centre and a reach of 0.902 m, the tip of the extended arm is about 1.12 m from the centre, so the rotation is limited to 0.1 m/s / 1.117 m ≈ 0.089 rad/s.
+
+\textbf{Command path.} Several sources can drive the base: joystick, remote control and software. \texttt{twist\_mux} passes on the input with the highest priority that is still fresh, and blocks every input while an emergency stop or safety stoplock is active. Behind it, the wheel controller stops the wheels if no new command arrives within its reference timeout. Both mechanisms are safety layers, but only if no program bypasses \texttt{twist\_mux} by writing to its output.
+
+\textbf{Odometry and drift.} Odometry estimates the pose by integrating the wheel speeds over time. Mecanum rollers slip, especially sideways and on rotation, so the estimate drifts and the error grows with the distance driven: a heading error of 1° over 2 m already gives about 3.5 cm sideways. An extended Kalman filter (EKF) fuses wheel odometry with the IMU; the gyroscope mainly corrects the heading, while the position still comes from the wheels. A small heading error turns into a lateral position error that grows with distance:
+
+\[e_{\perp} \approx d \cdot \sin(\Delta\theta) \qquad \text{e.g. } d = 2\ \mathrm{m},\ \Delta\theta = 1^{\circ} \Rightarrow e_{\perp} \approx 3.5\ \mathrm{cm}\]
+
+With a tolerance of 10 cm at the end effector, such errors are not negligible. That is why the acceptance of the real robot is measured externally, never from the robot\textquotesingle s own odometry, and why the base position source in the software is designed to be replaceable.
+
+\section{Q.5 Mobile Manipulation: Coordinating Base and Arm}
+
+A mobile manipulator combines the unlimited workspace of a platform with the dexterity of an arm. The two can be coordinated in two ways.
+
+Table x. Sequential and whole-body coordination of a mobile manipulator
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Aspect
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Sequential (decoupled) control
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Whole-body (simultaneous) control
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Principle & Base and arm move one after the other; one of them always stands still & One controller moves all joints and wheels together towards the end-effector goal \\
+Strength & Simple to reason about and to make safe; each robot keeps its own controller and limits & Faster, smoother, can track moving targets \\
+Weakness & Slower; the base must stop close enough to the right place & Needs a combined model, tight timing and a much harder safety case \\
+Fit for this project & Chosen (FR-7): two robots from different vendors, speed limits, an arm without brakes & Possible later, once the system is validated \\
+\end{longtable}
+
+\textbf{Base placement.} In sequential control, the base must stop where the arm can reach the target. A simple and robust rule places the base at a stand-off distance d from the target, facing it along an approach direction u. With t the horizontal position of the arm base on the platform, the base goal is:
+
+\[\theta_B = \operatorname{atan2}(u_y, u_x), \qquad p_B = p_T - d\,u - R(\theta_B)\,t\]
+
+The base is then driven by a proportional controller on its pose error, saturated at the speed limits, and stops inside an internal tolerance:
+
+\[e = R(\theta)^{\mathsf T}(p_B - p), \quad e_\theta = \operatorname{wrap}(\theta_B - \theta), \quad v = \operatorname{sat}(K_p\,e,\ v_{\max}), \quad \omega = \operatorname{sat}(K_\theta\,e_\theta,\ \omega_{\max})\]
+
+\textbf{Closing the loop through the arm.} The base never stops exactly on its goal. If the arm goal were computed before the drive, every centimetre of base error would end up at the end effector. Instead, the arm goal is recomputed from the pose where the base actually stopped. The arm, which is far more precise than the base, then absorbs the base error, as long as it stays within reach. This requires a chain of coordinate frames from the target to the tool:
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image121}
+\end{center}
+
+The arm goal in the arm base frame follows from inverting that chain, with the measured base pose in place of the planned one:
+
+\[{}^{A}p_T = \left( T_{\mathrm{task} \to \mathrm{base}} \cdot T_{\mathrm{base} \to \mathrm{arm}} \right)^{-1} \, {}^{\mathrm{task}}p_T\]
+
+Two links of the chain are uncertain on the real robot: the base pose comes from drifting odometry, and the mount offset depends on how the plate is built. The acceptance test therefore measures the end effector against floor marks in the task frame, which checks the whole chain at once.
+
+\section{Q.6 Gazebo, RViz, MoveIt and the Digital Twin}
+
+\textbf{Gazebo} simulates rigid-body physics, sensors and the same \texttt{ros2\_control} interfaces the real robot offers, so controllers and nodes run unchanged against it. Its speed is expressed as the real-time factor (RTF): simulated time divided by wall-clock time. An RTF below 1 means the simulation runs slower than reality; ROS nodes that use simulated time (\texttt{use\_sim\_time}) stay consistent with it. Gazebo also knows the true pose of every body (ground truth), which a real robot never does.
+
+\textbf{RViz} only visualises: robot models, TF frames, sensor data and planned paths. It simulates nothing, and it shows the same data from the simulation or from the real robot.
+
+\textbf{MoveIt} is the ROS motion-planning framework. Its central node, \texttt{move\_group}, keeps a planning scene: the robot model, its current joint state and known obstacles. On that scene it offers inverse and forward kinematics (pluggable solvers such as KDL), collision checking of a single state (\texttt{check\_state\_validity}), and path planners (OMPL). A semantic description (SRDF) defines the planning groups, named poses such as \texttt{home}, and which pairs of links may touch, so that adjacent links are not reported as collisions. Collision checking is only as good as the model: a link without collision geometry, or a mounting plate missing from the model, is invisible to it.
+
+\textbf{Digital twin.} The term covers a range. Kritzinger et al. distinguish a \emph{digital model} (no automatic data exchange with the physical object), a \emph{digital shadow} (data flows automatically from the object to the model) and a \emph{digital twin} (automatic exchange in both directions). By that classification, this project\textquotesingle s Digital Twin is a digital model: the same software and parameters run against a simulation of the mounted robot, without live synchronisation. Specification V1.4 defines the term in exactly this sense.
+
+\textbf{The sim-to-real gap.} A simulation is always simpler than reality. The gaps that matter here are wheel slip (Gazebo odometry is almost perfect), network latency and jitter (absent in simulation), controller timing on a busy onboard computer, and geometry that is not yet modelled. System identification measures the real response with the same command profiles as in simulation. A common model for one axis of a velocity-controlled base is a first-order system with dead time:
+
+\[G(s) = \frac{K\, e^{-T_d s}}{\tau s + 1}\]
+
+with gain K, time constant τ and dead time \(T_{d}\). Comparing these values between simulation and robot shows where controller gains or timeouts must be adapted. A result in the Digital Twin therefore proves that the logic is right; it does not prove that the real robot meets the tolerance.
+
+\section{Q.7 Software verification}
+
+\textbf{Verification and validation.} Verification asks whether the system was built right: does each part meet its written requirement? Validation asks whether the right system was built: does the whole do what the clients need? In this project, every requirement has a verification method (test, demonstration, analysis or inspection), and the coordinated task of VR-2 is the validation of the whole system.
+
+\textbf{Test levels.} Errors are cheapest to find in small, fast tests, but some only show up when everything runs together. Tests are therefore layered, many fast ones at the bottom and few slow ones at the top:
+
+Table x. Test levels
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Level
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What is tested
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Speed
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Where it runs
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Unit & One function or class of pure logic, without ROS & Milliseconds & Automatically on every change \\
+Node / integration & One ROS node against simulated partners & Seconds & Automatically on every change \\
+Scenario & The full system in simulation & Minutes to 30 min & On a simulation host \\
+Hardware & The same scenarios on the real robot & Hours, with people & In the lab, started by hand \\
+\end{longtable}
+
+Hardware tests are never started automatically: a robot must only move when a person in the room has started it and can stop it.
+
+\textbf{Test doubles.} To test one node without the others, its partners are replaced by stand-ins. A \emph{stub} returns fixed answers, a \emph{fake} is a simple working version (for example an odometry source that integrates the commanded speed), and a \emph{mock} also records how it was called, so the test can check, for instance, that a zero velocity was sent within one second. This only works if the code is written with seams: the node receives its dependencies (pose source, motion backend, IK solver) through an interface instead of creating them itself, so a test can pass in a double.
+
+\textbf{Test-driven development (TDD).} In TDD the test for a requirement is written before the code that fulfils it, following the cycle \emph{red} (the new test fails), \emph{green} (the simplest code that passes), \emph{refactor} (clean up while the tests stay green). The benefit is that every requirement has an automatic check from the start, and a later change that breaks it is noticed at once. It also forces the interfaces to be decided early, because the test must call them.
+
+\section{Q.8 Human--Robot Interaction and Safety}
+
+Human--robot interaction (HRI) studies systems in which people and robots share a workspace. Industry 5.0 puts this collaboration at the centre: robots that assist people instead of replacing them. The safety of industrial robots is covered by ISO 10218 (parts 1 and 2), and the technical specification ISO/TS 15066 adds guidance for collaborative operation. They describe four ways a robot may work near people:
+
+Table x. Collaborative operation modes (ISO 10218, ISO/TS 15066)
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Collaborative mode
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Principle
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Relation to this project
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Safety-rated monitored stop & The robot stops while a person is in the shared space & Comparable to the rule that nobody is inside the zone while anything moves \\
+Hand guiding & A person moves the robot by hand & The Kinova admittance mode \\
+Speed and separation monitoring & Speed is reduced as a person approaches & Not used; a LiDAR proximity guard is a recommendation for later \\
+Power and force limiting & Contact forces are kept below body-region limits & Not claimed; the Kinova has torque sensors, but no force limits were set or measured \\
+\end{longtable}
+
+This project does not aim at certification (Specification V1.4, §6.3). It works in a laboratory with people kept out of the moving robot\textquotesingle s zone, and builds safety in layers, so that the failure of one layer does not cause harm:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Inherent limits:} low speeds (base ≤ 0.1 m/s, arm ≥ 8 s per movement), so there is time to react.\\
+\item
+  \textbf{Separation:} a taped zone sized to the robot\textquotesingle s reach and braking distance; nobody inside while anything can move.\\
+\item
+  \textbf{People and procedures:} one person whose only task is the emergency stop; a second person who checks every command before it is entered (two-person rule); checklists before and after each session.\\
+\item
+  \textbf{Software:} requests above a limit are refused with a reason rather than silently reduced, so the operator always knows why nothing moved; watchdogs stop the robot when a signal goes missing; an interlock lets the base drive only with the arm folded.
+\end{enumerate}
+
+Two principles guide the software layer. \textbf{Fail-safe:} a missing heartbeat, stale odometry or a lost status is treated as a reason to stop, never as "no news is good news". \textbf{Defence in depth:} a stop condition is checked in more than one place, for example in the coordinator and again in the base layer, so a bug in one does not remove the protection.
+
+Mounting the arm on the platform creates hazards that neither robot has alone: an arm that can hit its own platform, a robot that can tip when the platform brakes with the arm extended, and an arm without brakes that drops onto the platform when its emergency stop cuts power. These hazards are why combined operation requires an extended and approved set of safety guidelines (SR-2) before the first combined movement.
+
+\section{R1 D3 -- Verified Inherited System (O-1)}
+
+Objective O-1 checks whether the system handed over in June 2026 works as documented before anything is built on it. Its measures (Specification V1.4, §4) are: the Kinova and Ridgeback tests of the previous team each pass in at least 8 of 10 trials, the simulation test is repeated three times with the real-time factor recorded, and the errors in the inherited guides are listed. The deliverable D3 consists of the test records and an inherited-state assessment with a register of open items; milestone M3 was planned for 23 October.
+
+\section{R1.1 Review of Inherited Documents and Open Items}
+
+\textbf{Method.} The handover consisted of seven documents (final report, VM setup guide V0.1, Kinova report, Ridgeback report, Centaurus introduction, Test \& Verification Report V0.1, Operation \& Safety Guidelines V0.1) and one 17 GB VirtualBox image. The image was not booted. On 12 September its contents were extracted read-only and compared with the documents line by line; on 5 November the rebuilt environment on the cloud host was compared with the handover once more. Every statement was labelled by its evidence: \textbf{{[}V{]}} verified on the running system, \textbf{{[}C{]}} read from the code, \textbf{{[}D{]}} stated only in a document, \textbf{{[}A{]}} an assumption. The two records are the handover recovery log and the environment inventory (Appendix G).
+
+\textbf{Where the handover description differs from reality.} Four differences mattered for safety or for the design:
+
+Table x. Differences between the handover description and the inherited system
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Handover statement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What was found
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Evidence
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+eps\_kinova.launch.py starts the Kinova in simulation & It starts the driver for the real arm at 192.168.1.10, with no simulated-hardware option set & {[}C{]} \\
+No navigation in the simulation & Nav2 and AMCL start with the simulation; a relay sends Nav2 commands past twist\_mux & {[}V{]} \\
+MoveIt not configured & MoveIt is installed with a generated configuration, but move\_group is never started in the simulation & {[}V{]} \\
+Kinova mounted on the Ridgeback top & robot.yaml names top\_link, the running model uses default\_mount; the two are 0.28 m apart in height & {[}V{]} \\
+\end{longtable}
+
+The review also found undocumented parts: a second required variable (\texttt{CLEARPATH\_CONFIG}), a one-click launch script \texttt{eps\_kinova\_connect.sh}, a topic mirror \texttt{eps\_mirror} that sent every arm trajectory to the simulated and the real arm at once, and a MoveIt bridge with which a plan, not an execution, could move the arm. Three defects were recorded: the launch script disabled the host firewall and went from a successful ping straight to powering the arm, the source tree was writable by every user, and \texttt{robot.yaml} still held template placeholders (serial \texttt{r100-0000}, an offboard IP that matches no host).
+
+\textbf{Errors in the inherited guides.} These errors break a command when it is copied, or conflict with the safety rules. Package names were checked against the ROS package index on 24 September.
+
+Table x. Errors in the inherited guides
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Document
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+As printed
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Correct or remark
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+VM setup guide & ros-archivekeyring.gpg & ros-archive-keyring.gpg \\
+VM setup guide & rosjazzy-nav2-bringup & ros-jazzy-nav2-bringup \\
+VM setup guide & ros-jazzy-clearpathmsgs & ros-jazzy-clearpath-msgs \\
+VM setup guide & ros-jazzy-amentcmake-google-benchmark & ros-jazzy-ament-cmake-google-benchmark \\
+VM setup guide & ros-jazzy-py-bindingtools & ros-jazzy-py-binding-tools \\
+VM setup guide & One apt install line for all packages & Split it: one wrong name aborts the whole installation \\
+VM setup guide & Video memory "usually 128 MB" & The delivered VM uses 236 MB of a 256 MB maximum \\
+Ridgeback report, Test \& Verification Report & export ROS\_MASTER\_URI=http://192.168.4.11311 & http://192.168.4.2:11311 (IP and colon missing) \\
+Ridgeback report & ssh administator@... & administrator (ROS 1 image; after the migration the user is different) \\
+Ridgeback report, Test \& Verification Report & Rostopic pub, Rostopic list, Ping & Lower case: rostopic, ping \\
+Kinova report, Test \& Verification Report & \textquotesingle-\/-once, -f printed with an en dash (--once, --f) & Two hyphens or one hyphen; the en dash makes the command fail \\
+Kinova report & time\_from\_start 6--10 s on real hardware & Below 8 s breaks the safety rule; minimum 8 s \\
+VM setup guide, Test \#3 & Base command x: -0.25 m/s; arm time\_from\_start 2 s & Simulation only; the real limits are 0.1 m/s and 8 s \\
+\end{longtable}
+
+All open points from the review are collected in the register of Section R5.5.
+
+\section{R1.3 Kinova Gen3 Re-Test}
+
+\textbf{Inherited result.} In Test \#1 of the Spring 2026 team, the VM started the Kinova driver, read the joint states and moved the arm to Zero and then to Retract. It passed 9 of 10 trials; the failed trial gave a joint-limit warning and an unclean movement.
+
+\textbf{Re-test procedure.} The team repeated Test \#1 with its own procedure "Kinova setup \& test" (version 5 of 20 October, team Drive). Changes to the inherited steps: \texttt{time\_from\_start} of at least 8 s (15 s in the tests), a ping before every session, Zero always before Retract (see the findings), and the safety rules of mode M1: arm fixed to its table, one person only on the emergency stop, two-person rule for commands.
+
+\textbf{{[}UPDATED{]} Results of the 10 trials} with the VM (20 October). The test ran from the inherited VirtualBox VM on a Windows laptop wired to the arm, with the inherited launch file, which was removed later because it drives the real arm without checks (OI-02). Melanie Hof ran the test and Jean Gielen stood only at the emergency stop; the second person of the two-person rule was not named in the log. Each trial moved the arm to Zero and then to Retract, 15 s per move. The Retract joint values were missing from the inherited documents, so they were read from the Kortex Web App; joint 4 then stands at −146°, 1.8° inside its limit. All ten trials passed, against 9 of 10 for the Spring 2026 team, without an emergency stop and without a joint-limit warning. Timed with a stopwatch, the Zero move took 15.01, 14.96, 14.96, 14.74, 15.01, 15.05, 15.03, 14.95, 15.08 and 15.05 s (mean 14.98 s; the previous team measured a mean of 15.15 s over five trials). The log is in the Fall 2026 Test \& Verification Report V0.1 of 2 November (Appendix M).
+
+\textbf{Driver from a container (13 November).} Because the VM does not run on the Apple Silicon laptop, the Kinova ROS 2 driver was also started from a Docker container on that laptop (laptop at 192.168.1.12, arm at 192.168.1.10). The test ran in three gates:
+
+Table x. Kinova driver from a Docker container (13 November)
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Step
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Check
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & Driver with simulated hardware, no arm connected & Action present; Zero and Retract (15 s each) SUCCEEDED, error\_code: 0; final pose exactly on target \\
+2 & Driver connected to the real arm, nothing moving & Both controllers active; /joint\_states matches the Kortex Web App \\
+3 & Real arm: Zero, then Retract, time\_from\_start 15 s & Arm moved as commanded (operator report); per-trial results not logged \\
+\end{longtable}
+
+The arm was moved from the container, but these moves were not logged trial by trial; the ten logged trials are those from the VM on 20 October. Since 25 November the arm has been commanded from the Ridgeback onboard computer, and since 3 December the arrival of every move is checked (Section R7.4).
+
+\textbf{Findings that the inherited documents did not contain.}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Gripper flag.} On the real arm the driver must start with \texttt{use\_internal\_bus\_gripper\_comm:=false}. Without it, the driver looks for a gripper joint that is not in the model, and the controllers never start. The simulated hardware does not show this.\\
+\item
+  \textbf{Joint 4 has two limits:} ±2.57 rad in the Kinova description, ±2.66 rad in the command interface. The arm stood at −2.6514 rad, between the two, so a check against the first limit would refuse to move it.\\
+\item
+  \textbf{Joint 3 near ±π.} In the Retract pose J3 read −3.1197 rad while Retract targets +3.1416 rad. A naive move could turn almost a full revolution. The manual procedure therefore goes through Zero first; in simulation the controller took the short way (ADR-011), which is still to be confirmed on the arm.\\
+\item
+  \textbf{The arm\textquotesingle s IP changed once} (found at .11 instead of .10 on 19 October). Since 19 November the arm has a fixed address on the Ridgeback network (192.168.131.40, see chapter D4).\\
+\item
+  \textbf{Timing under emulation.} The 1 kHz controller loop needed 1.0--1.3 ms per cycle under Rosetta, longer than its period. Acceptable for slow test moves, not for operation; the arm now runs from the onboard computer.
+\end{itemize}
+
+\section{R1.4 Ridgeback R100-0135 Re-Test}
+
+\textbf{Inherited result.} In Test \#2 of the Spring 2026 team, the VM connected to the Ridgeback over the ESP32 access point through the ROS 1--ROS 2 bridge and drove it forward at 0.1 m/s. It passed 8 of 10 trials; trial 4 did not connect and in trial 5 the ESP32 dropped the link during the test.
+
+\textbf{Why the re-test was done on the migrated robot.} The two failures pointed at the ESP32 and the bridge, and both were to be replaced anyway (O-2). The team therefore migrated R100-0135 to Ubuntu 24.04 and ROS 2 Jazzy on 9 November and verified the robot in that state, without the bridge. Test \#4 (10--17 November, report V1.1) repeated the re-test of the base on the migrated robot, over cable and over Wi-Fi. Before the migration, Test \#2 was also repeated on the ROS 1 state, on 21 October: the VM drove the robot through the bridge container over an Ethernet cable at 0.1 m/s, and all ten trials passed (Fall 2026 Test \& Verification Report V0.1). Because of the cable, this result does not show whether the Wi-Fi had improved. The whole ROS 1 disk was backed up before the install (Section R6.2). Test \#4 lists the backup as unknown only because the tester had no record of it.
+
+\textbf{Test \#4 -- procedure.} The VM commanded the robot directly in ROS 2, once with a cable to the robot and once over the new router (installed 17 November). Every motion ran under the Operation \& Safety Guidelines: taped safety box with nobody inside, at most 0.1 m/s, one person only on the emergency stop, two people when commands were entered, joystick off, all stops checked before and after the session.
+
+Table x. Test \#4 -- Ridgeback R100-0135 on ROS 2 Jazzy
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Sub-test
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Key data
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+4.1 Onboard system & Pass (13/14) & Namespace /r100\_0135, Fast DDS, domain 0; ROS 1 disk backup unknown \\
+4.2 Network & Pass & 0 \% packet loss on cable and Wi-Fi; Wi-Fi ping VM → robot 4.7 ms after the power-save fix \\
+4.3 ROS 2 communication & Pass & 56 robot topics seen from the VM; odometry at 20 Hz; messages arrive both ways \\
+4.4 Sensors and odometry & Pass & LiDAR, IMU and odometry publish; no drift at rest \\
+4.5 Emergency stop & Pass & All four chassis buttons stop the robot; the reset button is needed after release \\
+4.6 Single motions & Pass with observation & Translations within 0.3 cm of the tape mark; the first 90° turns were jerky, later ones smooth \\
+4.7 Reliability & Pass & 10/10 on cable, 10/10 over Wi-Fi \\
+4.8 Kinova regression & Moved & To the separate Kinova test (Section R5.2) \\
+\end{longtable}
+
+The jerky motion over Wi-Fi came from the robot\textquotesingle s Wi-Fi power-save mode: commands arrived in bursts with gaps of about 0.2 s. A service now switches power save off at every boot. Two findings changed the software: the wheel controller stops after 0.1 s without a command, so every program must publish at 20 Hz or more; and the robot itself accepts up to 1.3 m/s, so the 0.1 m/s limit rests on the team\textquotesingle s software and on the hard limit of ADR-012.
+
+\textbf{Link stability (T4.2.e, 19 November).} A 30-minute run with nothing moving measured the gaps that the software\textquotesingle s stop timeouts would see, with the Kinova on the Ridgeback network and the VM on laptop Wi-Fi. The Kinova link was stable (0 \% loss, round trip median 0.17 ms). The Wi-Fi link never dropped, but one stall of 0.75 s would have triggered one unnecessary stop with the planned operator-heartbeat timeout of 0.5 s. After a cold boot the VM saw no robot topics until the Clearpath services were restarted once the Wi-Fi had its address. \textbf{{[}UPDATED{]}} Repeat with the laptop on a cable: planned for 24 November but not run as a separate test. The 30-minute run of 3 December, with the laptop on a cable to the router, gives the evidence instead: 0 of 9,110 pings to the robot lost and a longest operator-heartbeat gap of 0.375 s.
+
+\section{R1.5 Simulation Re-Test (Real-Time Factor)}
+
+\textbf{Inherited result.} In Test \#3 the Spring 2026 team moved both robots at the same time in Gazebo and RViz inside the VM, three runs on a weaker laptop (PC A) and three on a stronger one (PC B). They set an RTF of 20 \% as the minimum for checking the logic. PC A reached 10.7--12.7 \%, PC B 20.0--24.5 \%. The simulated duration of the arm move stayed at about 2.3 s on both, the wall-clock wait fell from 13--18 s to about 9 s, and the RViz and Gazebo clocks always agreed.
+
+\textbf{Re-test environment.} Because the VM does not run on every team laptop, the simulation was rebuilt from the repository on a cloud host: Hetzner CX33, 4 vCPU, 8 GB RAM, Ubuntu 24.04 directly on the host (no VirtualBox), no GPU, desktop over VNC. The workspace held the same 72 packages, pinned to the commits of the handover.
+
+\textbf{Test \#3 cloud baseline (20 October).} The inherited Test \#3 was repeated on this host in two series of 10 runs. All 20 runs passed under criteria the team proposed but the supervisors have not yet approved. \textbf{{[}UPDATED{]} RTF per run and criteria}.
+
+\textbf{Real-time factor measured on the cloud host.}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Measurement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Conditions
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+RTF
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Spring 2026, PC A (3 runs) & VirtualBox, both robots moving, RViz open & 10.7--12.7 \% \\
+Spring 2026, PC B (3 runs) & VirtualBox, both robots moving, RViz open & 20.0--24.5 \% \\
+Cloud host, 24 September & Rebuilt warehouse simulation, robot idle, 60 s window & 86 \% \\
+Cloud host, 5 November & Robot idle, RViz closed, one 30 s window & 89 \% \\
+Test \#3 cloud baseline, 20 October & Both robots moving, two series of 10 runs & {[}OPEN{]} \\
+\end{longtable}
+
+With both robots moving, the cloud host reached more than twice the best VM figure and more than four times the figure of the weaker laptop; idle, it reached 86 to 89 \%. Host, hypervisor and renderer differ, so the figures show that the rebuilt environment is fast enough for scenario tests, not that the two setups compare one to one. The simulation also loads the host heavily: about 2.6 minutes from launch until all nodes were active, a load of 12.7 on 4 vCPU, and the Gazebo window alone used almost two cores, because the host renders without a GPU. Since 23 November the simulation starts without its graphical window and without Nav2, which lowers that load.
+
+\section{R1.6 Results and Register of Open Items}
+
+\textbf{Results against the O-1 measures} (status 7 December):
+
+Table x. Results against the O-1 measures (status 7 December)
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+O-1 measure
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Kinova test ≥ 8/10 & Spring 2026: 9/10. Re-test from the VM (20 Oct): 10/10. From the container: driver, controllers and joint states verified, Zero and Retract run, trials not logged & Open \\
+Ridgeback test ≥ 8/10 & Test \#2 from the VM (21 Oct, ROS 1 bridge, cable): 10/10. Test \#4 on the migrated robot: 10/10 on cable, 10/10 over Wi-Fi (Spring 2026: 8/10 over the ESP32) & Met \\
+Simulation test 3× with RTF recorded & Test \#3 cloud baseline: 20 runs, all passed under proposed criteria; RTF per run 45.9--61.9 \% (20 Oct); idle RTF 86--89 \% on the cloud host & Partly met \\
+Errors in the inherited guides listed & 13 entries in Section R5.1, package names checked against the ROS index & Met \\
+Inherited-state assessment with register of open items & Handover recovery log (12 Sep) and environment inventory (5 Nov); register in Table 5.7 & Met, pending approval \\
+\end{longtable}
+
+Milestone M3 (planned 23 October) is therefore met. \textbf{{[}UPDATED{]}} Final M3 status: met on 21 October. The Kinova and simulation re-tests ran on 20 October and the Ridgeback re-test on 21 October; their logs were filed in the Fall 2026 Test \& Verification Report V0.1 on 2 November. Two approvals are still pending: the criteria proposed for Test \#3 and the inherited-state assessment.
+
+\textbf{Register of open items.} Every point that the review and the re-tests raised, with its status on 7 December. Items closed by later work point to where that work is described.
+
+Table x. Register of open items (status 7 December)
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Item
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Found in
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status 7 Dec
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+OI-01 & Handover VM does not start on ARM laptops and has no version history & Recovery log & Closed: repository with setup script, pinned sources and CI; Docker image for the Kinova driver \\
+OI-02 & eps\_kinova.launch.py drives the real arm, documented as simulation & Inventory & Closed: removed 19 Nov, merged 23 Nov (ADR-014) \\
+OI-03 & eps\_kinova\_connect.sh disables the firewall and powers the arm without confirmation & Recovery log & Closed: removed 19 Nov, merged 23 Nov (ADR-014) \\
+OI-04 & Nav2 and AMCL run in the simulation; a relay bypasses twist\_mux & Inventory & Closed: own simulation launch without Nav2 (ADR-014); own twist\_mux input (ADR-006, ADR-012) \\
+OI-05 & eps\_mirror and MoveIt bridge: a plan can move the arm, simulation and real arm commanded together & Recovery log & Closed: removed 19 Nov, merged 23 Nov (ADR-014) \\
+OI-06 & MoveIt installed but move\_group never started in the simulation & Inventory & Closed: started by the simulation launch; IK gate 40/40 \\
+OI-07 & Mount link: robot.yaml names top\_link, the model uses default\_mount (0.28 m apart) & Inventory & Closed: arm position (0.215, 0, 0) m and Ridgeback top surface 0.294 m entered in real.yaml and robot.yaml (24 and 25 Nov) \\
+OI-08 & Template placeholders in robot.yaml (serial r100-0000, offboard IP) & Recovery log & Partly: the real robot uses r100\_0135; the simulation keeps r100\_0000 on purpose \\
+OI-09 & Source tree writable by every user & Recovery log & {[}OPEN{]} Check and correct in the handover VM \\
+OI-10 & Errors in the VM setup guide (Section R5.1) & Recovery log & Partly: corrected in setup.sh; updated setup guide (DR-1) open \\
+OI-11 & Kinova report advises 6--10 s per move, below the 8 s rule & Kinova report & Closed in software (moves under 8 s refused, SR-3); Cartesian linear speed set to 0.1 m/s in the Kortex Web App on 3 Dec \\
+OI-12 & Ridgeback on ROS 1 behind a Docker bridge & Ridgeback report & Closed: migrated to ROS 2 Jazzy 9 Nov \\
+OI-13 & ESP32 access point unstable & Test \#2 & Closed: router 17 Nov; one 0.75 s Wi-Fi stall in T4.2.e, no lost ping in the 30-minute run of 3 Dec \\
+OI-14 & Gripper unusable (missing pin) & Kinova report & Open, out of scope (V1.4 §6.3) \\
+OI-15 & R100-0136 does not boot & Ridgeback report & Open, out of scope (V1.4 §6.3) \\
+OI-16 & ros2\_control reports Error parsing the limits ... \{-2*pi\} & Inventory & Closed: cause in a Clearpath package, no effect on the project; to report to Clearpath \\
+OI-17 & The Kinova changed its IP address by itself (19 Oct) & Lab session & Closed: fixed address 192.168.131.40 on the robot switch \\
+OI-18 & Spring 2026 modal analysis of the plate shows rigid-body modes near 0 Hz & Centaurus introduction & Open: plate analysis redone with fixed supports and 8.2 kg \\
+OI-19 & Backup of the ROS 1 disk of R100-0135 unknown & Test \#4 & Closed: ROS 1 disk backed up before the migration (robot-backup archive and Clonezilla image, checked 6 Nov; Section R6.2) \\
+OI-20 & Kinova re-test: 10 trials not logged & Section R5.2 & Closed: 10/10 from the VM on 20 Oct, logged in the Fall 2026 Test \& Verification Report V0.1 (2 Nov) \\
+OI-21 & Test \#3 cloud results not in the repository & Section R5.4 & Partly: RTF per run filed in the Fall 2026 Test \& Verification Report V0.1 (2 Nov); raw data only on the cloud VM (branch test3-cloud-baseline, commit cb1cd76) \\
+OI-22 & No real-time scheduling for the controller loop ("Could not enable FIFO RT scheduling") & Recovery log, Kinova network record & Open: about one controller overrun per second on the onboard computer \\
+\end{longtable}
+
+\section{R2 D4 -- Common ROS 2 Environment (O-2)}
+
+Objective O-2 asked for a common ROS 2 environment for both robots. Its measures were a migration plan with a full backup approved in writing, the Ridgeback running ROS 2 Jazzy without the bridge, and both robots carrying out different commands at the same time five times in a row without a crash or a connection loss, first in the Digital Twin and then on the physical robots standing apart (milestone M4, planned for 6 November).
+
+All physical criteria were met, about two and a half weeks after the target date: the Ridgeback has run ROS 2 Jazzy since 9 November, the router network has been in use since 17 November, Test \#6 showed simultaneous commands on 23 November (five of five, reported), and one RViz session showed both robots live on 26 November. The migration plan was signed by Mourad Benoussaad. No written confirmation of milestone M4 by the supervisors was recorded.
+
+\section{R2.1 Options Considered: ROS 1--ROS 2 Bridge vs. Migration}
+
+Two options were compared on 3 November (task T4.1.c). The first kept the Ridgeback on Ubuntu 20.04 and ROS 1 Noetic and connected it through the ros1\_ros2\_bridge in a Docker container on the workstation. Every message type then has to be translated, which adds latency, an extra container and a single point of failure (risk R-09, score 36). The second migrated the onboard computer to Ubuntu 24.04 and ROS 2 Jazzy, so that both robots use one middleware and the same Clearpath packages as the simulation.
+
+\textbf{Decision criteria.} The comparison weighed stability, effort, risk to the robot, support lifetime, fit with the target architecture and the approval needed (Table x). There is no official bridge between Noetic and Jazzy (ros1\_bridge issue \#436), and a bridge between Jazzy and Foxy was never shown to work. The migration was chosen for its stability, support lifetime and fit with the architecture, accepting the higher effort and the risk to the only working Ridgeback.
+
+\emph{Table x. Bridge and migration compared (T4.1.c, 3 November)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Criterion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Option 1: keep the ROS 1 bridge
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Option 2: migrate to ROS 2 Jazzy
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Stability & Extra hop for every message; the ROS 1 master is a single point of failure; a Jazzy--Foxy bridge was never shown to work & One middleware for both robots, no translation \\
+Effort & About 28 h & About 41.5 h \\
+Risk to the robot & Robot unchanged & Disk wiped and MCU firmware flashed on the only working Ridgeback; covered by backup and return procedure \\
+Support lifetime & Noetic ended in May 2025, Foxy in June 2023 & Jazzy supported until May 2029 \\
+Fit with the target architecture & Two ROS generations, no official Noetic--Jazzy bridge (ros1\_bridge issue \#436) & Same Clearpath packages as the simulation \\
+Approval & None needed & Written approval required (Specification V1.3 §6.2); signed by M. Benoussaad \\
+Decision & Rejected & Chosen (3 November), carried out on 9 November \\
+\end{longtable}
+
+\textbf{Approval.} The team sent the recommendation and the migration plan for approval on 3 November. Mourad Benoussaad, the supervisor responsible for the Ridgeback, approved the migration plan in writing, and the migration was carried out on 9 November.
+
+\textbf{Risk of losing the working system.} The migration plan (Section R6.2) put three backup layers in place before anything changed, wrote down a return procedure, set gates between the phases, limited the work to two lab sessions and kept the robot on blocks for the firmware flash. The return path was never needed.
+
+\section{R2.2 Migration of the Ridgeback to Ubuntu 24.04 / ROS 2 Jazzy}
+
+\textbf{Migration plan.} The plan (T4.1.d, 3 and 4 November, D4 folder of the team Drive) starts with a go/no-go checklist and has three phases with a gate after each: the backup; then the image check, the Jazzy installation, the robot configuration and the MCU firmware flash; then eight verification checks. A written return procedure restores the drive image and re-flashes the Noetic firmware if a gate fails or the work runs over two lab sessions.
+
+\emph{\textbf{{[}FIGURE{]}} Figure x. Migration flow: backup, image check, installation, configuration, firmware flash and verification, with the gates and the return path.}
+
+\textbf{Backup (5 and 6 November).} The state of the robot was recorded with an information script, the configuration was saved with Clearpath\textquotesingle s robot-backup script (r100-0135\_noetic.tar.gz), and a full Clonezilla image of the disk was written to a USB stick and checked as restorable on 6 November. The Noetic recovery ISO was kept as a last resort. This closes item OI-19 of the register (Section R5.5). The image holds old Wi-Fi credentials and is therefore kept out of the shared Drive and the repository.
+
+\textbf{Installation (9 November).} Melanie Hof migrated R100-0135 in one lab day, with internet over the lab\textquotesingle s wall Ethernet port: the Clearpath Jazzy autoinstall ISO, clearpath\_computer\_installer.sh (robot package 2.9.8, common 2.9.19, firmware 3.0.5), a robot.yaml for R100-0135 and the MCU firmware flash over mini-USB. The robot now runs Ubuntu 24.04 and ROS 2 Jazzy with the namespace r100\_0135, ROS\_DOMAIN\_ID 0 and Fast DDS. Test \#4 verified it from 10 to 17 November (Section R5.3): 23 nodes and 56 topics, the base command cmd\_vel (TwistStamped) through twist\_mux, the odometry on platform/odom/filtered, the e-stop topic, the IMU and the LiDAR. The interface reference for the code is docs/Ridgeback\_R100-0135\_ROS2\_Interface.md.
+
+\textbf{Problems met.} The second ridgeback robot switched off about 30 s after booting from USB until the MCU was set to AUX mode, to fix this was not scope of the project. On the first Ridgeback, the first MCU flash failed and left the MCU lights red; the second flash over mini-USB worked. Firmware 3.x needs platform: mcu: protocol: proton in robot.yaml, otherwise the lights stay red and mcu/status stays empty. The installer also starts again on reboot if the USB stick is left in.
+
+\textbf{Later changes on the robot.} The full bringup has to finish before any test, and clearpath-robot needs a longer start timeout (300 s) once the arm is added. Because the wheel controller accepted up to 1.3 m/s, the own twist\_mux input centaurus/cmd\_vel (priority 5) and a hard limit of ±0.1 m/s were set on 24 November, and the rotation limit was lowered to ±0.089 rad/s on 25 November (ADR-012, SR-3); these limits apply to every input, the joystick included. On 19 November the Kortex driver was added through the Clearpath configuration (Route B, ADR-008), with a backup of /etc/clearpath before every change, and since 25 November MoveIt runs on the robot and provides the inverse and forward kinematics for arm\_interface. The six CENTAURUS packages are built on the onboard computer and on the laptop VM from the same commit, because ROS 2 Jazzy does not deliver the team\textquotesingle s own message types between computers whose definitions differ.
+
+\section{R2.3 Network Architecture (Router replacing the ESP32)}
+
+The network has two parts (Figure x). The lab network is a MikroTik hAP router, installed on 17 November after a late delivery, with the LAN 192.168.4.0/24 and the SSID CENTAURUS-LAB on 5 GHz. The robot joins it over Wi-Fi at 192.168.4.2 (static lease), and the workstation VM is bridged on the laptop\textquotesingle s Ethernet port and cabled to the router. The router gets its WAN address by DHCP from the school network (172.27.161.41) with NAT and a firewall; this still has to be confirmed with the tutors. The router stays in the lab and is not mounted on the robot.
+
+The robot network 192.168.131.0/24 runs on the Ridgeback\textquotesingle s Netgear switch: the onboard computer at 192.168.131.1 and the Kinova at 192.168.131.40, always on a cable. The router does not route between the two subnets, so the laptop never reaches the arm directly; the Kortex Web App is reached only over the robot\textquotesingle s service port. ROS 2 discovery with the default setting (subnet) works between the cabled VM and the robot on Wi-Fi without a discovery server. Credentials are kept only in the team access inventory, never in the report or the repository.
+
+\emph{\textbf{{[}FIGURE{]}} Figure x. Network as built: router LAN, robot Wi-Fi, Netgear switch on the robot, Kinova and laptop.}
+
+\textbf{Link quality.} Wi-Fi power save on the robot made commands arrive in bursts with gaps of about 0.2 s and the motion jerky; a boot service now switches it off, which lowered the ping from 61 ms to 4.7 ms. In the 30-minute link test T4.2.e (19 November) the Kinova link lost no packets (median round trip 0.17 ms), and the Wi-Fi never dropped but stalled once for 0.75 s, which would trip a 0.5 s heartbeat timeout. The planned repeat with the laptop on a cable was not run as a separate test; the 30-minute run of 3 December, with the laptop on a cable to the router, lost 0 of 9,110 pings to the robot and 0 of 9,018 to the Kinova. Packet loss to the arm came twice from the robot side: from a stuck driver session after power-on (25 November; stop and start clearpath-manipulators once the arm has booted) and from a loose Ethernet plug at the arm base (1 December, reseated). Every session now opens with 100 pings at 0 \% loss. The Wi-Fi channel was not fixed and stays on DFS channel 140 (recommendation N-14).
+
+\section{R2.4 Development Environment: VM, Repository, Cloud VM, Docker Image}
+
+The inherited VirtualBox VM (17 GB image, Ubuntu 24.04, ROS 2 Jazzy) runs on the x86 laptops but not on the Apple Silicon laptop, and it hides the history of its changes. The team therefore built its environment around the repository jsh2003/centaurus-env, which holds only the team\textquotesingle s code and configuration; the upstream packages are pinned to exact commits in centaurus.repos, and setup.sh rebuilds the workspace of 72 packages on x86\_64 Ubuntu 24.04. The simulation runs on a cloud VM (Hetzner CX33, 4 vCPU, 8 GB RAM, no GPU, VNC desktop), headless since 19 November, which lowered the load from about 15 to about 5. A Docker image (Dockerfile.kinova) runs the real Kinova driver on Apple Silicon under Rosetta and was used on 13 November. MoveIt 2.14.1 is built from source over the apt version 2.12.4, an ABI risk that has not shown so far.
+
+\emph{\textbf{{[}FIGURE{]}} Figure x. Development environment: repository and CI, cloud VM with the Digital Twin, lab laptop VM and robot.}
+
+Continuous integration on GitHub Actions builds the packages in a ros:jazzy container and runs the linters and tests on every push; it never deploys to a robot. The session script scripts/session/centaurus.sh (1 December) sets up, starts, runs and stops the Digital Twin on its own ROS domain. Its robot mode, which asks for a typed yes before every motion, has been used on R100-0135 since 2 December: start robot waits for the full bringup and offers the recovery of a stuck Kinova driver session, restart robot restarts only the CENTAURUS nodes, and verify sim\textbar robot runs the one-run requirement verification (Section R9.5). The lab runbook for the mounted robot is docs/ROBOT\_LAB\_GUIDE.md.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{{[}OPEN{]}} Full end-to-end run of setup.sh; rebuild on two computers by a non-author (NFR-1); updated VM image for the handover.
+\end{itemize}
+
+\section{R2.5 Validation (FR-1)}
+
+FR-1 asks that the Ridgeback onboard computer controls both robots, that an external workstation sends the target and shows both robots in one RViz, and that different commands run at the same time five times in a row without a node crash. In the Digital Twin, test\_parallel passed 5/5 together with the SR-6 interlock.
+
+\textbf{Physical robots standing apart (Test \#6, 23 November).} With the arm on its table and the base on the floor, the onboard computer commanded both robots in five consecutive trials with different commands at the same time: an arm joint goal in 10 s and the base at ±0.05 m/s. The test owner reported 5 of 5; the terminal outputs were not saved, so the result rests on that report. The supervisors\textquotesingle{} approval for that day was reported orally by Rico without a written reference; since 25 November section 0 of SAFETY.md records the oral approval of modes M3 and M4. The role names of 23 November are still missing.
+
+\textbf{One RViz for both robots (sub-test 6.6, 26 November).} shadow.launch.py with the node tf\_shadow\_relay merges the TF trees of base and arm read-only into /shadow/tf. In RViz the end effector matched odometry, arm mount and forward kinematics within 1 mm, and RViz publishes nothing to the robot.
+
+\emph{\textbf{{[}FIGURE{]}} Figure x. RViz digital shadow of the mounted robot (results/2026-11-26\_rviz\_shadow/ in the repository).}
+
+\textbf{Mounted robot.} On 26 November the onboard computer commanded the mounted arm (home and transport) and the base (a 0.30 m goal) through the motion layers in 5 of 5 trials, 15 goals, without a node crash in 1 h 16 min. Once the arm is mounted only one robot moves at a time, because SR-6 forbids arm motion while the base drives. That the workstation sends the target was shown on 2 December, when two complete ExecuteTask runs were started from the laptop, and on 3 December, when test\_task ran on the laptop against the mounted robot with 10/10 coordinated tasks and 45/45 in the 30-minute run (Section R9.5).
+
+\section{R3 D5 -- Coordination Software (O-3)}
+
+Objective O-3 asked that each function passes its test in at least 8 of 10 trials in the Digital Twin, that commands above the safety limits are refused in 10 of 10 trials and that a cancel stops both robots within 1 s (milestone M6, 20 November). Deliverable D5 has six sub-deliverables with 122 hours planned in WBS v7 (197 h in the first plan): the architecture and interfaces (SD5.1), the arm motion layer (SD5.2), the base motion layer (SD5.3), the target decomposition (SD5.4), the sequencer and status reporting (SD5.5) and the repository with READMEs, build instructions and CI (SD5.6).
+
+The software was complete in the Digital Twin on 19 November (PR \#48, 412 tests, no failures), one day before M6, and has run on the robot since 24 November. After the lab findings of 2 December, PR \#76 added the arrival check for arm moves (FR-5) and a faster SR-5 stop chain. That commit (fbc289a) passed every stage in the Digital Twin on 2 December and was verified on the mounted robot on 3 December (Section R9.5). The automatic tests have grown to 628.
+
+\section{R3.1 Software Architecture and Interfaces}
+
+The software coordinates base and arm sequentially (Section 4.5): one of them always stands still. Figure x shows the system in its environment. The operator or a test script sends a target, can cancel and resets after a stop. The coordination software drives the Ridgeback through twist\_mux and the Kinova through its trajectory controller, and asks MoveIt for inverse kinematics and collision checks. With target:=sim the Digital Twin replaces both robots behind the same interfaces.
+
+\emph{\textbf{{[}FIGURE{]}} Figure x. System context (C4 level 1), from the architecture overview CENTAURUS\_Architekturbild.}
+
+\textbf{Nodes and packages.} Three nodes do the work (Figure x). task\_server (package centaurus\_coordinator) checks and splits the target, runs the three steps, publishes TaskStatus and the heartbeat and offers the reset service. arm\_interface (centaurus\_arm) is the only node that sends arm trajectories, and base\_interface (centaurus\_base) is the only node that sends base velocities. Arm and base never talk to each other directly; base\_interface only reads ArmStatus for the SR-6 interlock. centaurus\_interfaces defines the team\textquotesingle s own actions, service and messages, centaurus\_bringup holds the launch file and the configuration, and centaurus\_tests holds the test doubles, the scenario scripts and the system-identification tools.
+
+\emph{\textbf{{[}FIGURE{]}} Figure x. ROS packages and nodes (C4 level 2) and the ROS communication graph, from the architecture overview.}
+
+\textbf{Inside the nodes.} All logic sits in plain Python modules under core/ that do not import ROS: the TaskRunner with the state machine, the TargetSplitter, the task frame, the safety supervisor and the configuration schema in task\_server; the limits, named poses, transport-posture check and IK backend in arm\_interface; and the watchdog, pose source, motion backend and controller in base\_interface. The ROS nodes are thin wrappers, so the unit tests run in milliseconds. Five seams are passed in through the constructor and can be swapped without changing the rest: PoseSource (odometry now, an external reference later), MotionBackend (cmd\_vel now, a Nav2 client later), IkBackend (MoveIt or numeric), and ArmClient and BaseClient (ROS or test stubs). No topic, action or frame name appears in the code; all come from the YAML files of the target.
+
+\textbf{Interfaces.} Table x lists the interfaces between the nodes and to the robots. Actions are used where something moves and must be cancellable, services for short calculations and topics for status and heartbeats. Base-only tasks (ADR-015, 2 December) reuse ExecuteTask: with mode base\_only the task runs VALIDATE, ARM\_TRANSPORT and BASE\_MOVE and ends in DONE with the arm left in transport. The operator tool stations uses it to drive the robot home, to named stations or along a route, one ExecuteTask per station, so that no tool sends MoveBase past task\_server (SR-4, SR-5).
+
+\emph{Table x. Interfaces of the coordination software (team names from common.yaml; \textless ns\textgreater{} is /r100\_0000 in the Digital Twin and /r100\_0135 on the robot)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Name
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Kind and type
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+From → to
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Content
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+/centaurus/execute\_task & Action ExecuteTask & Operator, test script → task\_server & Target pose in the task frame, mode \textquotesingle\textquotesingle{} or base\_only; feedback state and step; result success, reason, error estimate \\
+/centaurus/task\_status & Topic TaskStatus, 2 Hz & task\_server → operator & State, step, reason (FR-8) \\
+/centaurus/reset & Service Trigger & Operator → task\_server & Leaves STOP and clears a latched base watchdog (SR-4) \\
+/centaurus/heartbeat & Topic Heartbeat, 10 Hz, best effort & task\_server → base\_interface & Coordinator alive (SR-5) \\
+/centaurus/operator\_heartbeat & Topic Heartbeat & Workstation (operator\_heartbeat) → task\_server, base\_interface & Workstation link alive (SR-5, ADR-008) \\
+/centaurus/arm/move\_arm & Action MoveArm & task\_server → arm\_interface & Named pose or 7 joint angles, at least 8 s; result with the reached end-effector pose (FK) \\
+/centaurus/arm/compute\_arm\_goal & Service ComputeArmGoal & task\_server → arm\_interface & Inverse kinematics in the arm base frame \\
+/centaurus/arm/status & Topic ArmStatus, 20 Hz & arm\_interface → task\_server, base\_interface & Joints, moving, in transport posture (SR-6) \\
+/centaurus/base/move\_base & Action MoveBase & task\_server → base\_interface & x, y, yaw in the odometry frame; result with the measured stop pose (FR-4) \\
+/centaurus/base/status & Topic BaseStatus, 5 Hz & base\_interface → task\_server & Pose, moving, watchdog state \\
+/centaurus/base/reset & Service Trigger & task\_server → base\_interface & Clears the base watchdog latch \\
+\textless ns\textgreater/centaurus/cmd\_vel & Topic TwistStamped, 25 Hz & base\_interface → twist\_mux & Base velocity, at most 0.1 m/s and 0.089 rad/s (SR-3) \\
+\textless ns\textgreater/platform/odom/filtered & Topic Odometry & Robot → base\_interface & Base pose (EKF of wheel odometry and IMU) \\
+\textless ns\textgreater/platform/emergency\_stop & Topic Bool & Robot → base\_interface & E-stop state \\
+\textless ns\textgreater/{[}manipulators/{]}arm\_0\_joint\_trajectory\_controller/follow\_joint\_trajectory & Action FollowJointTrajectory & arm\_interface → arm controller & Joint trajectory (manipulators/ only on the robot) \\
+\textless ns\textgreater/platform/joint\_states & Topic JointState & Robot → arm\_interface & Arm joint positions \\
+\textless ns\textgreater/compute\_ik, \textless ns\textgreater/compute\_fk & Services GetPositionIK, GetPositionFK & arm\_interface → MoveIt move\_group & Inverse and forward kinematics \\
+\end{longtable}
+
+\textbf{Design decisions.} The main decisions are recorded as Architecture Decision Records with their alternatives. The first five were taken with the SD5.1 skeleton on 10 and 11 November and are documented in the architecture overview: the Ridgeback was migrated to ROS 2 instead of keeping the bridge (ADR-001); MoveIt is used only for inverse kinematics, forward kinematics and collision checks, encapsulated in centaurus\_arm, because in the inherited set-up a MoveIt plan could move the real arm (ADR-002); one launch argument and YAML files switch between simulation and robot (ADR-003); a proportional controller on cmd\_vel replaces Nav2, which is out of scope, behind the MotionBackend seam (ADR-004); and the team\textquotesingle s own actions separate the coordinator from the motion layers, so that every module can be tested alone and the limits have one owner (ADR-005). The records in docs/adr/ of the repository cover the later decisions: the own twist\_mux input (ADR-006), MoveBase goals in the odometry frame (ADR-007), starting the mounted Kinova through the Clearpath configuration on the onboard computer (ADR-008), the continuous arm joints (ADR-011), the hard speed limit (ADR-012), the task frame (ADR-013), the completion of the Digital Twin (ADR-014) and the base-only tasks (ADR-015). The full interface specification is docs/SD5.1\_architecture.md (Appendix N).
+
+\section{R3.2 Target Decomposition into Base and Arm Goals (FR-3)}
+
+An ExecuteTask goal gives the target position and the direction of the tool axis (local +z) in the task frame; the rotation about the tool axis is left free (ADR-013). task\_server first checks reachability: the target must lie between 0.20 and 1.10 m above the floor and within the reach of the 0.902 m arm, otherwise it is refused with a reason (FR-3).
+
+The base goal follows the rule of Section 4.5: the base heading comes from the approach direction u, and the base goal is \(p_{B}\) = \(p_{T}\) − d·u − R(\(\theta_{B}\))·t, with the stand-off d and the arm base position t on the plate. The start value d = 0.5 m was kept and not tuned; it worked for every test target (Digital Twin 10/10 within 1.5 cm, robot 10/10 tasks and 45/45 in the 30-minute run on 3 December), so tuning is left to the next team. The real geometry was entered on 24 November: arm axis 0.215 m forward of base\_link on the centre line, Ridgeback top surface 0.294 m above the floor (measured with tape) and a 25 mm plate, so the arm base sits 0.319 m above the floor. The Digital Twin keeps the arm on the centre (D-14).
+
+\emph{\textbf{{[}FIGURE{]}} Figure x. Target splitting: target, approach direction, stand-off d, base goal and arm base position.}
+
+After the base has stopped, the arm goal is recomputed from the measured stop pose (FR-7) and solved by inverse kinematics: MoveIt GetPositionIK with the KDL solver tries 8 roll angles about the tool axis and then a finer grid of 36 (D-29), with a numeric solver as fallback (D-08). On the robot MoveIt has run on the onboard computer since 25 November; in the dry run from the transport posture both test targets were solved with the flange within 1 mm of the target. The result of a task reports success, the reason and the estimated position and tool-axis error.
+
+\section{R3.3 Base Motion and Arrival Criterion (FR-4)}
+
+MoveBase takes x, y and yaw in the odometry frame; only task\_server knows the task frame and converts between the two (ADR-007). base\_interface closes a proportional loop on the pose from PoseSource, here platform/odom/filtered, the EKF of wheel odometry and IMU. The linear and angular speeds are saturated at the SR-3 limits, and the commands go out at 25 Hz, because the wheel controller stops after 0.1 s without a command (D-02). The controller stops inside 10 cm and 5 degrees. This is an internal criterion only: FR-4 asks for the measured stop pose, and acceptance is judged on the end effector. The time limit, 2 × (distance / 0.1 m/s + angle / \(\omega_{max}\)) + 10 s, is computed in base\_interface only.
+
+In the Digital Twin, test\_base\_goals passed 10/10, and the system identification gave a gain of 1.0, time constants of 0.01 to 0.07 s and dead times of 0.06 to 0.10 s. On blocks the base stopped at the internal criterion, so a 0.30 m goal drove about 0.20 m, and the wheels coasted 0.7 to 1.5 cm after the result (26 November); on 1 December it drove 0.201 m forward and back. On the floor on 3 December every base step of the 55 tasks returned its measured stop pose, from which the arm goal was recomputed. The commanded speed never exceeded 0.100 m/s. The wheel odometry showed peaks of up to 0.110 m/s for 0.1 to 0.2 s after each start, but the speed derived from the distance driven over any one second stayed at or below 0.1003 m/s (analysis of 190 drives, docs/tests/2026-12-03\_requirements\_verification\_robot/speed\_peaks.md).
+
+\emph{\textbf{{[}FIGURE{]}} Figure x. Base speed after a start on 3 December: commanded speed, raw odometry and speed over one second (from speed\_peaks.md).}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{{[}UPDATED{]} Odometry} assessment and system identification on R100-0135. The only comparison of the odometry with an external measurement was made in Test \#4 on 16 November, right after the migration: the base was commanded at 0.1 m/s or 0.1 rad/s and the distance was measured with a tape from floor marks. Four translations of about 0.2 m agreed with the odometry within 0.03 to 0.25 cm (forward 20.3 cm by tape against 20.33 cm by odometry, left 20.3 against 20.19 cm, right 19.3 against 19.11 cm, backward about 0.25 cm per run over two runs). The 90° turns reached 89.8 to 90.0° once the base had warmed up; the first two counter-clockwise turns stopped short (80.2° and 83.4°), most likely because the commands were sent at 10 Hz, at the 0.1 s timeout of the wheel controller, which is why the software now drives the base at 25 Hz. At rest the odometry did not drift in 60 s. These moves were short and slow, so they show that the odometry is consistent, not how much it drifts over a whole task with mecanum slip. That drift, the system identification on the robot (S1 to S5) and the SD5.3 decision record were not done. The end-effector error is where any drift would appear, so the external VR-2 measurement is the next check (N-05).
+\end{itemize}
+
+\section{R3.4 Arm Motion and Collision Avoidance (FR-5, FR-6)}
+
+MoveArm takes a named pose or seven joint angles together with a duration of at least 8 s; shorter requests are refused with a reason (SR-3). arm\_interface sends a FollowJointTrajectory goal to the arm controller and returns the end-effector pose reached, from forward kinematics. The software joint limits are 120 degrees for J2 and J6 and 145 degrees for J4, taken from the Kortex Web App (D-01) and checked against the limits of the robot description in use. The continuous joints J1, J3, J5 and J7 take the short way across ±π (ADR-011), and IK solutions that would need a near half turn are skipped (D-30). The named poses home and transport were verified on the real arm (\#54) and were reached exactly on 1 December.
+
+\textbf{Arrival (FR-5).} On the robot the trajectory controller reported success at the end of the trajectory time even when the Kinova was in fault and had not moved (finding F1, 26 November, 1 and 2 December). PR \#76 (3 December) therefore added an arrival check: arm\_interface reports success only when the measured joints are within 2 degrees (arm.arrival\_tolerance\_rad) of the goal within arm.arrival\_timeout\_s after the controller result, and it logs every joint goal it sends. All 10 tasks and all 45 soak tasks of 3 December passed with the check.
+
+\textbf{Collision avoidance (FR-6, Should).} In the Digital Twin the joint path is sampled every 0.05 rad and each sample is checked with MoveIt check\_state\_validity; a colliding sample refuses the goal, and the result reports path\_checked (D-07, ADR-014). test\_arm\_poses passed 10/10 with every path checked. On R100-0135 the path check is off, because the rest pose with the wrist on the plate is a contact pose in the model, so with the check on the arm could neither reach nor leave it (Digital Twin, 30 November). The team chose option A: the software ends the rest-pose sequence at pre-park, a few centimetres above the plate. Instead of the path check, the session script checks every arm command on the robot before it is sent (scripts/session/arm\_pose.py): only named poses and the validated park steps are allowed, free joint goals are refused, and a move from any other pose must pass an envelope check of its joint path (201 samples; elbow, wrist and flange at least 0.15 m above the plate, at most 0.30 m behind the arm base and at most 1.0 m high). No arm motion hit the platform or the plate in any session. The collision shapes of the plate were not added (recommendation N-11).
+
+\textbf{Kinova faults.} The Kinova faulted in moves between home and transport twice on 1 December and once on 2 December, but not in the 55 tasks of 3 December (F11). The cause is still unknown; the candidates are the battery voltage under arm load, a following error on J6 and the driver timing, and the Kinova fault list was not read. The issue is handed over as open.
+
+\section{R3.5 Task Sequencing and Status Reporting (FR-7, FR-8)}
+
+task\_server runs the state machine agreed at the intermediate review: IDLE, VALIDATE, ARM\_TRANSPORT, BASE\_MOVE, ARM\_REACH, DONE and back to IDLE (Figure x). Each step starts only after the previous one has completed (FR-7). A task that cannot be completed, because the target is out of reach, the base is too slow or the arm cannot reach the target from where the base stopped, ends in FAILED; the robot already stands still, and the task returns to IDLE by itself without a retry. An operator cancel, a safety limit or a lost connection during one of the three moving states ends in STOP: both robots stop within 1 s, pending goals are discarded and the operator must reset. If a motion layer never answers, task\_runner reads ArmStatus.moving or BaseStatus.moving before cancelling; a robot that still moves leads to STOP, one that stands still to FAILED (ADR-007). Since PR \#76 a step that a motion layer ends because a link or its watchdog was lost also ends in STOP; on 2 December a lost Kinova link had ended in FAILED and returned to IDLE without a reset.
+
+\emph{\textbf{{[}FIGURE{]}} Figure x. State machine of task\_server (UML) and the sequence of one task and of a cancel during BASE\_MOVE, from the architecture overview.}
+
+TaskStatus is published at 2 Hz in every state (FR-8 asks for at least 1 Hz) and the heartbeat at 10 Hz. At DONE, task\_server logs its own error estimate from odometry and forward kinematics, for comparison with an external measurement. The operator reset /centaurus/reset also clears a latched base watchdog through /centaurus/base/reset (\#57, found on the robot on 25 November).
+
+\textbf{Results.} In the Digital Twin a cancel stopped both robots after 0.12 to 0.24 s in 10/10 trials (19 November) and after 0.07 to 0.19 s on main 47ce735 (1 December). On the robot, one complete ExecuteTask ran on blocks on 25 November. test\_cancel passed 10/10 on blocks on 2 December (STOP 0.05 to 0.31 s after the cancel) and 10/10 on the floor on 3 December (STOP 0.06 to 0.22 s); every trial needed the operator reset and refused new goals until then. TaskStatus on the robot came at 2.00 Hz. On 3 December the robot ran 10/10 coordinated tasks in order and 45/45 in the 30-minute run, 55 complete tasks without a node crash. On blocks on 2 December both 30-minute runs had stopped after 0.6 and 1.2 minutes on Kinova faults (F11, F12), not on a node failure.
+
+\section{R3.6 Safety Functions in Software (SR-3, SR-5, SR-6)}
+
+\textbf{Speed limits (SR-3).} The software refuses, with a reason, any translation above 0.1 m/s (norm of x and y), any rotation at which the tip of the extended arm would move faster than 0.1 m/s, and any arm move shorter than 8 s. config\_schema refuses to start if \(\omega_{max}\) × (arm axis distance + 0.902 m) is above 0.1 m/s. A second layer sits in the robot: hard limits in the wheel controller of ±0.1 m/s per linear axis and ±0.089 rad/s, and the own twist\_mux input centaurus/cmd\_vel with priority 5 (ADR-006, ADR-012), in the simulation since 18 November and on R100-0135 since 24 and 25 November. The rotation limit follows from the arm axis 0.215 m forward of the centre: 0.1 m/s / (0.215 + 0.902) m = 0.089 rad/s. On 3 December the robot refused 10/10 commands above the limits, the commanded base speed never exceeded 0.100 m/s, and the Cartesian linear speed of the Kortex Web App was set to 0.1 m/s (Cartesian angular speed 20 degrees/s and joint speed 50 degrees/s left unchanged).
+
+\textbf{Stop and restart (SR-4).} After a stop, pending goals are discarded and nothing moves until the operator calls /centaurus/reset.
+
+\textbf{Connection loss and software failure (SR-5).} A latching watchdog in base\_interface sends 1 s of explicit zero commands when a goal is cancelled, when odometry, the heartbeat, the e-stop state or the Wi-Fi link goes stale, and on shutdown (D-03). The workstation sends an operator heartbeat (/centaurus/operator\_heartbeat, ADR-008), a lost Kinova link silences ArmStatus (\#34), and the whole operator stop chain must fit into 1 s (\#49). After the lab findings of 2 December, PR \#76 made base\_interface watch the operator heartbeat itself while a goal is active and stop in the same control cycle, made a lost link always end in STOP with manual reset, and shortened the Kinova-loss chain (joint-state timeout from 0.3 to 0.15 s, ArmStatus timeout from 0.5 to 0.35 s, ArmStatus at 20 Hz instead of 10 Hz).
+
+SR-5 was first tested with the platform lifted on 2 December, as the requirement asks, and repeated after PR \#76 on the floor on 3 December with ten trials per case while the base drove at 0.1 m/s (Table x). In all 40 trials the stop latched, STOP was reported with its reason, no arm motion started and the operator had to reset. Only the time to standstill fell short: three of the ten stops after a cut workstation link took 1.025, 1.031 and 1.091 s. Detection takes 0.50 to 0.54 s, because the operator-heartbeat timeout is 0.5 s, and the run-out from the first zero command to standstill takes 0.41 to 0.59 s. A software failure at rest had passed 4 of 4 on 30 November. The team decided on 3 December to report SR-5 as partly met without a further code change. A shorter timeout needs a steadier Wi-Fi link first, since the heartbeat gaps reached 0.375 s on 3 December and T4.2.e saw one 0.75 s stall; it is a recommendation for the next team.
+
+\emph{Table x. SR-5 stop times on the floor, 3 December (10 trials per case, base at 0.1 m/s)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Case
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Trigger during BASE\_MOVE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Stopped within 1 s
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Time to standstill
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+STOP latched, no arm motion, reset needed
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+R7a & Workstation link cut (firewall rule on the laptop) & 7/10 (fail) & 0.94--1.09 s & 10/10 \\
+R7b & Kinova driver stopped & 9/10 & 0.80--1.00 s & 10/10 \\
+R7c & task\_server killed & 8/10 & 0.83--1.04 s & 10/10 \\
+R7d & base\_interface killed & 10/10 & 0.39--0.50 s & 10/10 \\
+\end{longtable}
+
+\textbf{Transport posture (SR-6).} base\_interface refuses to drive unless ArmStatus reports the transport posture, which is computed from the measured joints. ArmStatus has been published at 20 Hz since 3 December (10 Hz before, D-31), and the transport pose keeps J4 at −144 degrees, inside the 145 degree software limit. On the mounted robot the interlock refused the base with the arm at home on 26 November and 1 December, and on the floor on 3 December, where the base moved 0.0 cm.
+
+\section{R3.7 Simulation/Hardware Deployment Switch (FR-2)}
+
+One launch file, centaurus.launch.py, starts the software with the arguments target:=sim\textbar real, mount:=attached\textbar unattached and rviz; no code differs between the targets (FR-2). The parameters come from common.yaml (the team\textquotesingle s names, limits, gains and geometry), sim.yaml and real.yaml (the robot names per target), real\_unattached.yaml (the standalone arm on the bench) and named\_poses.yaml. Values that have not been verified on the real robot stay empty and marked TODO VERIFY, and config\_schema refuses to start with them, for example joint\_prefix\_verified, named\_poses\_verified or a plate height of 0.0. use\_sim\_time is set only for target:=sim, and the simulation itself is started by centaurus\_sim.launch.py.
+
+real.yaml has matched the robot since 25 November (\#62): the Clearpath names with the arm\_0\_ prefix under /r100\_0135/manipulators, MoveIt IK and FK on the robot, the arm axis at 0.215 m and the Ridgeback top at 0.294 m; the FR-6 path check stays off on the robot (Section R7.4). The software first started with target:=real on 24 November and first moved the robot on 25 November. Since 2 December the session script checks that the robot, the laptop and the Digital Twin run the same commit. The commits recorded per session are 2f89cf1 (24 November), 5b8cb26 with the bringup files of branch d7-first-combined-motion (30 November and 1 December), d99a328 (2 December, with packages identical to the Digital Twin run of 1 December on 47ce735) and fbc289a (3 December, run in the Digital Twin on 2 December). No commit was recorded for 25 and 26 November.
+
+\section{R4 D6 -- Simulation Validation of the Combined System (O-4)}
+
+Objective O-4 asked that the coordinated task meets VR-2 in at least 8 of 10 trials, measured against the pose given by Gazebo, and that 30 minutes of repeated tasks run without a crash (milestone M7, 27 November).
+
+\section{R4.1 Model of the Kinova Mounted on the Ridgeback}
+
+The model of the Kinova mounted on the Ridgeback is generated by the Clearpath tools from packages/centaurus\_bringup/clearpath/sim/robot.yaml, which has been versioned in Git since 19 November and is generated per user (D-11): a Ridgeback R100 with the Kinova Gen3 7-DOF on default\_mount, namespace /r100\_0000. The geometry was taken from TF and Gazebo: the arm base lies 0.321 m and the Ridgeback top surface 0.296 m above the floor (D-14). centaurus\_sim.launch.py starts the Gazebo warehouse world, headless by default, the Clearpath stack, move\_group for IK, FK and collision checks, a ground-truth bridge and the three CENTAURUS nodes; Nav2 and AMCL are not started. In the classification of Kritzinger et al. (2018) this is a digital model: the same software and parameters run against it, without live data exchange with the robot.
+
+The model has two known limitations. The plate is not a collision body and 11 Ridgeback links have no collision geometry (D-19); the model\textquotesingle s deck lies within 2 mm of the real plate surface, so the collision check still sees the surface the wrist would really touch (30 November). The arm sits on the rotation centre, while the real arm axis is 0.215 m forward (D-14), so the target splitting with the real offset is not tested in the Digital Twin.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{{[}OPEN{]}} Screenshot of the model in Gazebo and RViz.
+\end{itemize}
+
+\section{R4.2 Test Procedure}
+
+Scenario scripts in centaurus\_tests run the same code and parameters as the robot: test\_arm\_poses, test\_base\_goals, test\_task, test\_cancel, test\_parallel and test\_soak, together with the MoveIt gate and the system-identification scripts. They act as the operator: they send ExecuteTask goals, cancel and reset the system between trials (D-23). VR-2 is measured against the Gazebo pose of the tool flange (/centaurus/sim/ground\_truth), never against odometry; the heading of the tool axis is evaluated only for axes that are not vertical (D-24). A function passes at 8 of 10 trials (VR-2), test\_parallel needs five trials in a row (FR-1), and the soak runs 30 minutes without a crash (NFR-2). Every run records the commit, so that the same commit can later run on the robot (VR-1).
+
+The ten targets of test\_task (Table x) lie in the free area of the warehouse world in front of and to the left of the spawn point, clear of a standing person at (1.0, −1.0) m and a shelf at (0.4, −2.0) m. They mix downward and inclined tool axes, so that both VR-2 angles are tested.
+
+\emph{Table x. Targets of test\_task in the task frame (packages/centaurus\_tests/centaurus\_tests/scenarios/test\_task.py)}
+
+\begin{longtable}[]{@{}lllll@{}}
+\toprule\noalign{}
+\# & x (m) & y (m) & z (m) & Tool axis \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & 1.20 & 0.00 & 0.60 & (0, 0, −1), down \\
+2 & 1.20 & 0.30 & 0.50 & (0, 0, −1), down \\
+3 & 1.00 & 0.50 & 0.70 & (0, 0, −1), down \\
+4 & 1.40 & 0.20 & 0.40 & (0, 0, −1), down \\
+5 & 1.30 & 0.00 & 0.80 & (1, 0, 0), horizontal forward \\
+6 & 1.10 & 0.40 & 0.60 & (0.94, 0.34, 0), horizontal \\
+7 & 1.50 & 0.10 & 0.55 & (0, 0, −1), down \\
+8 & 1.00 & 0.20 & 0.45 & (0, 0, −1), down \\
+9 & 1.20 & 0.60 & 0.65 & (0, 0, −1), down \\
+10 & 1.30 & 0.30 & 0.75 & (0.71, 0, −0.71), inclined 45° \\
+\end{longtable}
+
+\section{R4.3 Results (VR-2, NFR-2)}
+
+All scenarios ran on 19 November on the cloud host with the headless simulation; the results are in results/2026-11-19/, with a CSV file and a Markdown summary per scenario (Table x). The first soak run failed after 7.4 minutes: a half turn of a continuous joint was refused, and a late ArmStatus then stopped the base. Both causes were fixed (D-30, D-31), and the final run lasted 30.3 minutes with 39/39 tasks, no crash and flat memory. The system identification in simulation (S1, S2) gave a gain of 1.0, time constants of 0.01 to 0.07 s and dead times of 0.06 to 0.10 s for raw and EKF odometry. All 412 tests (L1 and L2) passed after a clean rebuild, so the M7 criteria were met in simulation on 19 November, eight days before the target date.
+
+\emph{Table x. Digital Twin results of 19 November}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Scenario
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirements
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result (results/2026-11-19/)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+test\_arm\_poses & FR-5, FR-6, SR-3 & 10/10, every path collision-checked, 5 s request refused \\
+test\_base\_goals & FR-4 & 10/10 (3 goals per trial) \\
+test\_task & FR-7, VR-2 & 10/10, largest error 1.5 cm, tool axis ≤ 0.49° \\
+test\_cancel & FR-8, SR-4 & 10/10, both robots stopped 0.12--0.24 s after the cancel, STOP and reset \\
+test\_parallel & FR-1, SR-6 & 5/5 \\
+MoveIt gate & FR-3, FR-6 & 40/40 with the fallback grid (39/40 before, D-29) \\
+test\_soak & NFR-2 & 30.3 min, 39/39 tasks, no crash, memory flat (first run failed after 7.4 min, D-30, D-31) \\
+System identification S1, S2 & SD5.3 & Gain 1.0, time constant 0.01--0.07 s, dead time 0.06--0.10 s \\
+\end{longtable}
+
+The scenarios were repeated with the robot\textquotesingle s code. On main 47ce735 (1 December), with the rotation limit of 0.089 rad/s and the reset service, test\_task passed 10/10 with a largest error of 1.35 cm and 0.37 degrees, test\_cancel stopped both robots after 0.07 to 0.19 s, and test\_soak ran 40 tasks in 30.0 minutes with the same processes and flat memory (results/2026-12-01\_sim\_47ce735/). On 2 December the one-run verification script ran commit fbc289a with the same stages as on the robot: every stage passed, with 38/38 tasks in a 30.2-minute soak; NFR-3 does not apply in the Digital Twin. The park steps of the rest pose ran in the Digital Twin with the path check on (30 November); the final fold onto the plate is a contact pose, so the software ends at pre-park (option A).
+
+The SD6.3 simulation validation record (30 November, Rico) rates O-4 as met, with three open deviations: the simulated arm sits on the platform centre, the path check is off on the robot, and the real-time factor was not recorded.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{{[}OPEN{]}} Figure of the test targets and of the error per trial; confirmation of M7 by the supervisors.
+\end{itemize}
+
+\section{R5 D7 -- Physically Integrated System (O-5)}
+
+Objective O-5 asked for a mounting plate at least twice as strong as needed, extended safety guidelines approved before the first combined movement, a coordinated task that meets VR-2 in at least 8 of 10 trials within the safety limits, and no connection loss during a 30-minute run (plate fitted in week 48, validation by 8 December).
+
+By 3 December the plate was fitted and the arm mounted, with the Kinova powered from the Ridgeback VBAT port. The mounted robot was tested on blocks (mode M4a) from 25 November to 2 December and ran once on the floor (mode M4b) on 3 December: 10/10 coordinated tasks and 45/45 in the 30-minute run, without a node crash or a lost ping. The end effector was not measured externally, so VR-2 is only partly met on the robot. M8 was reached on 3 December with these limitations.
+
+\section{5.1 Mounting Plate: Concepts, Design and Calculations (MR-1 to MR-5)}
+
+\begin{itemize}
+\tightlist
+\item
+  Design by Gielen in SOLIDWORKS; drawing and STEP model of 5 November in docs/hardware/ (copies of Drive 03\_CAD).\\
+\item
+  Plate: diameter 185 mm, thickness 25 mm (this lifts the arm base by 25 mm, t\_mount in the software); 2 through holes for M16 hex bolts with counterbores, 137.5 mm apart (to the Ridgeback); 4 countersunk holes of 5.5 mm on an 83 mm circle (to the Kinova base). The hole positions were taken from the official Kinova and Clearpath user guides, because the manufacturers\textquotesingle{} 3D models are provided for distribution only and could not be measured or changed.\\
+\item
+  Arm position, given on 24 November: arm axis 215 mm forward of the Ridgeback centre (base\_link) on the centre line; the preliminary Assem39 reading was 211.25 mm, the 3.75 mm difference is not explained yet. With the reach of 0.902 m this gives a radius of 1.117 m and the base rotation limit of 0.089 rad/s (SR-3).\\
+\item
+  Arm mass 8.2 kg without gripper; Spring 2026 modal analysis showed rigid-body modes near 0 Hz (OI-18) and is redone with fixed supports.\\
+\item
+  \textbf{{[}UPDATED{]}} Concepts and selection: no morphological table was needed because the design is simple. The team chose a plate thickness of 25 mm, took over the existing hole patterns of the Ridgeback and of the Kinova base, and chose a round shape because it uses the least material.\\
+\item
+  \textbf{{[}OPEN{]}} Calculations: strength with safety factor 2 for every part and bolt (MR-2), use of existing mounting points (MR-1), arm position and tipping stability during braking with the arm extended (MR-3), bolt securing (MR-4), stiffness (MR-5, Should).\\
+\item
+  Ridgeback top surface 0.294 m above the floor (tape, 24 Nov), arm base 0.319 m; in the robot configuration the arm sits at (0.215, 0, 0) m from default\_mount (25 Nov). \textbf{{[}OPEN{]}} Rotation of the plate about z; confirm 215 mm against the CAD model (Gielen). The robot configuration read on 3 December models no rotation (rpy 0, 0, 0 from default\_mount).
+\end{itemize}
+
+\section{R5.2 Manufacturing and Fitting}
+
+Jean Gielen finished the design on 2 November and asked Mourad Benoussaad how to have the plate produced. On 5 November Mourad Benoussaad introduced the team to Lionel Duco of the ENIT workshop, and the same day the team sent him the STEP model and a PDF drawing with the main dimensions; this was the release of the drawings (M5). On his advice the team chose aluminium 2017 (AU4G), which machines better (9 November). Only one plate was needed, but the workshop ordered three blanks of 200 × 200 mm, one of them as a support for the machining, and the thickness on the order was corrected from 20 to 25 mm on 10 November. The material (AU4G 2017A T451, 25 mm thick, ASMOBAX quotation DE0892616 of 10 November, €155 excluding VAT and €186 including VAT) was not in stock, had a delivery time of four to seven days and was paid from the investment budget of the HERR-MAN project (12 November).
+
+The workshop machined the plate, which was fitted in week 48; the arm has been mounted on it since 25 November. The plate is fixed to the Ridgeback with two 5/8-11 UNC × 1½ inch stainless steel (A2) socket head cap screws, bought on 24 November for €24.70 including VAT; the drawing still names M16 bolts.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{{[}OPEN{]}} Fitting record: bolts, torque, securing (MR-4), photos, check of the arm base position against Assem39.
+\end{itemize}
+
+\section{R5.3 Electrical and Computing Concept (Power, Cabling, Control Computer)}
+
+The Ridgeback onboard computer (Intel i3-9100TE, 4 cores, 15 GiB RAM, Ubuntu 24.04, ROS 2 Jazzy) runs the Clearpath bringup, the Kortex driver and the three CENTAURUS nodes; no extra computer was bought (V1.4, FR-1, ADR-008). The Kinova is cabled to the Ridgeback\textquotesingle s Netgear switch at 192.168.131.40 and never uses Wi-Fi, because its 1 kHz control loop needs a round trip below 2 ms (network design SD4.2); the measured ping was 0.29 ms on 19 November. clearpath-manipulators starts the Kortex driver from \textasciitilde/kortex\_ws, where ros2\_kortex is built from source because there is no apt release for Jazzy; its controller manager runs at 1000 Hz and overruns about once per second, because it has no real-time priority (OI-22). The workstation, a team laptop on the lab router, only sends targets, cancel and reset and shows RViz; the arm control loop and the stop path stay on the robot.
+
+\emph{\textbf{{[}FIGURE{]}} Figure x. Power and data connections of the mounted robot: Ridgeback VBAT to the Kinova, Netgear switch, router and laptop.}
+
+\textbf{Power.} Since 25 November the Kinova has been fed from the Ridgeback VBAT port, so it can only be switched on after the Ridgeback, within about 10 s, and the arm driver then needs one restart once the arm has booted (F8). The battery read 24.3 to 24.5 V at rest on 2 and 3 December. It was never measured under arm load, so the battery voltage as a cause of the Kinova faults (F11) is neither confirmed nor ruled out; later sessions stop a series if the battery falls below 24.0 V. The burst loss of 1 December (F9) was cured by reseating the plug and changing the switch port; strain relief for the arm cables was added afterwards (photos of 8 December).
+
+\textbf{Cable routing}
+
+The Ridgeback top plate has two large openings that are intended as cable pass-throughs. The Kinova Gen3 cables are routed through these existing openings into the Ridgeback. We did not design a dedicated cable management solution during this project, so cable routing remains an open point for future work.
+
+\textbf{Emergency stop holder}
+
+The Kinova arm may not be operated without its emergency stop button connected. With the arm mounted on the Ridgeback, the button needs a fixed position on the platform. We therefore designed a holder and 3D-printed it in plastic. The holder sits on the Ridgeback top plate next to one of the cable openings, and the cables can still pass through that opening.
+
+During tests, the team member responsible for the emergency stop stands next to the robot at the holder, so the button can be reached at all times.
+
+The CAD drawing of the holder is in Appendix X, and a photo of the holder installed on the Ridgeback is in Appendix Y.
+
+\textbf{Interim solution}
+
+The holder is an interim solution for the test phase only. It can easily be removed from the platform, and the blue colour makes the emergency stop less visible than a standard yellow housing would. A permanent solution for both the emergency stop and the cable routing should be developed in the future.
+
+\textbf{Stop chain.} A Ridgeback e-stop pressed during an arm move leaves the Kinova in Joint Fault, with the arm powered and holding (26 November), so e-stop checks are done with the arm at rest. SAFETY.md version 1.0 sets the stop concept in its section 5.2. The Ridgeback e-stop is the first choice for every hazard: the wheels stop in hardware, the coordinator cancels the arm motion, and the arm keeps power and holds. The Kinova e-stop is used only if the arm keeps moving, accepting that the arm then sinks onto the plate. There is no shared hardware stop chain; it stays a recommendation. Gate G4, a Ridgeback stop during an arm motion that stops the arm within 1 s, was not tested.
+
+\section{R5.4 Extended Operation \& Safety Guidelines (SR-2)}
+
+docs/SAFETY.md extends the inherited Operation \& Safety Guidelines V0.1 to the combined system. Version 1.0 was approved orally by Thierry Louge and Mourad Benoussaad at the team meeting of 25 November, reported by Rico on 26 November and recorded in section 0; SR-2 asks for approval, not for signatures. The repository has held its text since 3 December (PR \#78). For Test \#6 on 23 November the approval was reported orally by Rico, without a written reference.
+
+The guidelines define the operating modes M0 (simulation only), M1 (Kinova alone, fixed to its table), M2 (Ridgeback alone, on blocks and then on the floor), M3 (both robots side by side from one workstation) and M4 (arm mounted on the platform), which is split into M4a on blocks and M4b on the floor. M3 and M4 need the supervisors\textquotesingle{} approval recorded in section 0, and a floor run in M4b is allowed only after the gates G1 to G10 of section 10 are closed. The hard limits are 0.1 m/s and 0.089 rad/s for the base with the arm mounted and at least 8 s per arm motion (the sessions used 10 to 15 s); a request above a limit is refused and reported, never reduced. The zones Z1 to Z3 are sized per mode, one person does nothing but watch the emergency stops, every command is checked by a second person, and a session checklist (Annex A) is filled in before, during and after each session (SR-1). Further rules cover the mounted system and software and network hazards, for example no simulation in the robot\textquotesingle s ROS domain, and the conditions S1 to S10 of the ADR-008 safety review, for example a speed limit in the Kortex Web App (S2), only one Kortex driver connected (S4) and a tipping analysis (S10).
+
+In the stop concept the Ridgeback e-stop stops the base only, the Kinova e-stop cuts the arm power so that the arm drops (it has no brakes), and a software cancel stops both robots within 1 s and needs a manual reset (SR-4). Version 1.0 closed the open points of the draft: the zone Z3 sized from the arm position (OPEN-1), the rotation limit of 0.089 rad/s (OPEN-2), the stop concept (OPEN-3), the Kinova e-stop test in a folded pose in Test \#6 (OPEN-4) and the Annex A checklist as the session safety record (OPEN-6). OPEN-5 is only partly closed: the Web App limits were recorded on 23 November and the Cartesian linear speed was set to 0.1 m/s on 3 December, but their effect on the ROS driver was not verified.
+
+\textbf{Gates before the floor run.} On 3 December G2 was met (rotation limit read back from the controller configuration); G1, G3, G5, G6 and G10 were partly met; and G4 (Ridgeback stop during an arm motion), G7 (tipping analysis, MR-3), G8 (bolt torque, MR-4) and G9 (cables and strain relief, MR-6) were open. The floor run of 3 December therefore took place before all gates were closed, with the oral approval of the technical supervisors and with Mourad Benoussaad present (deviation V4, Section R9.5). SAFETY.md also lists the facts of 25 November to 2 December that a version 1.1 must take in: the power-up order with the arm on VBAT, gate G2 as applied, the rest pose, the SR-5 times, F11 and G4. The approved rules are unchanged.
+
+\section{R5.5 Unattached and Mounted Tests}
+
+The hardware test plan (docs/2026-11-24\_hardware\_test\_plan.md, proposal of 23 November) runs the same scenario scripts as the Digital Twin with -\/-target real, one phase after the other, each only after its gate. Before it, the Kinova had joined the Ridgeback network tethered and without motion (Route B, steps 1 to 6, 19 November), and Test \#4 had verified the base (Section R5.3). The position error is measured externally from floor marks, never from odometry. Table x summarises the sessions.
+
+\emph{Table x. Sessions with the physical robots}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Date
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Set-up
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Content
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+19 Nov & Kinova tethered on the Ridgeback network & Route B steps 1--6, no motion & Pass; ping 0.29 ms \\
+23 Nov & Test \#6: arm on its table, base on the floor & FR-1, different commands at the same time & 5/5 (reported) \\
+24 Nov & P0: software on the robot, nothing moves & Build, nodes with target:=real, own twist\_mux input, hard limits & Pass \\
+25 Nov & Arm mounted, on blocks & First motion: arm to transport, one complete ExecuteTask & Pass after two fixes (driver restart, reset \#57) \\
+26 Nov & Arm mounted, on blocks & MoveArm home and transport, MoveBase 0.30 m, RViz shadow & 5/5, 15 goals, no crash in 1 h 16 min; finding F1 \\
+30 Nov & Arm mounted, on blocks & Software failure at rest (SR-5), rest pose & 4/4 \\
+1 Dec & Arm mounted, on blocks & SR-6, arm poses, base moves, e-stop check, rest pose & Rest pose 6/6; series T5 stopped on Kinova faults (F11); F8, F9 \\
+2 Dec & Arm mounted, on blocks, commit d99a328 & Status rate, cancel, soak rehearsal, tasks from the laptop, SR-5 with the platform lifted & Cancel 10/10, soak rehearsal 4/4, 2 tasks; 30-min runs stopped on Kinova faults (F11, F12); SR-5 R7a/R7b over 1 s → PR \#76 \\
+3 Dec & Arm mounted, on the floor, commit fbc289a & One-run verification, 16 stages & All stages pass except SR-5 R7a (7/10); 10/10 tasks, 45/45 in 30 min (deviation V4) \\
+\end{longtable}
+
+\emph{\textbf{{[}FIGURE{]}} Figure x. The mounted robot on blocks and during the floor run of 3 December (photos).}
+
+\textbf{2 December.} The requirements closure session on blocks passed the status rate, cancel 10/10, a soak rehearsal 4/4 and two complete tasks started from the laptop. Both 30-minute runs stopped after 0.6 and 1.2 minutes on Kinova faults, without a software crash. The SR-5 cases were tested for the first time with the platform lifted; they missed the 1 s in R7a and R7b, and R7b did not latch STOP. In the morning part (Rico) one task failed: the arm stopped 0.38 m short with a Kinova fault and success was still reported (F1). These findings led to PR \#76 the next day.
+
+\textbf{3 December.} The one-run verification at commit fbc289a (operator Hof, safety person Rico, checker Gielen; Mourad Benoussaad present) ran scripts/session/centaurus.sh verify robot through 16 stages, each moving stage only after a typed yes. Every stage passed except SR-5 R7a: SR-3 refusals 10/10, unreachable targets refused 10/10, TaskStatus at 2.00 Hz, cancel 10/10, coordinated tasks 10/10, the SR-6 interlock, SR-5 R7b 9/10, R7c 8/10 and R7d 10/10 against R7a 7/10, the 30-minute run with 45/45 tasks, flat memory and no lost ping, the Kortex Web App limit and the e-stop check at the end. The clean-up removed the temporary sudo rule and the iptables rules used to cut the links.
+
+\textbf{Deviation V4.} The robot stood on the floor, not on blocks, during the whole run of 3 December, before all M4b gates were closed (Section R9.4). The gates were set conservatively before the plate existed. With the fitted robot, the supervisors agreed to run on the floor with G4 and G7 to G9 still open: the arm was folded in transport during every base move, so the tipping case of MR-3 never occurred, the platform is much heavier than the arm and its payload, and the loads on the bolts are small. Mourad Benoussaad was present, and no incident occurred. Working with gates proved a good practice and is kept for the next team; the open gates are listed in the backlog. This explains why the run was acceptable; it does not close MR-2 to MR-4, which still need their analyses and the torque record.
+
+\textbf{VR-2 on the robot.} The end effector was not measured externally; only the software\textquotesingle s own estimate from odometry and forward kinematics exists. The procedure for the external measurement is ready (docs/2026-12-03\_lab\_procedure\_vr2\_floor.md: ten targets, floor marks, tape trilateration and forward kinematics, about 2.5 hours with three people) and is handed over to the next team.
+
+\textbf{Session records (SR-1).} Role names are recorded for 26 November, 30 November and the morning of 2 December (operator Rico, safety person Gielen, checker Hof) and for 1 December, the afternoon of 2 December and 3 December (operator Hof, safety person Rico, checker Gielen). They are missing for Test \#6 (23 November), the first combined motion (25 November, where only the operator Hof is named) and the Test \#4 sessions. No filled Annex A session checklists were found; what is recorded instead is the e-stop check at the start and end of each session, the preflight of the verification script and the safety section of each test record.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{{[}OPEN{]}} Role names of 23 and 25 November and of Test \#4, and whether paper session checklists exist (Rico).
+\end{itemize}
+
+\section{R6 D8 -- Documentation and Handover Package (O-6)}
+
+Objective O-6 asks that the next team can continue without starting over. Its measures are an environment rebuilt from the repository and the guide on two computers by a non-author, every guide checked by a non-author, and a test record for every Must requirement (V1.4, Section 4).
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{{[}OPEN{]}} Status at M9 (10 and 17 December).
+\end{itemize}
+
+\section{R6.1 Setup Guide and Operator Guide}
+
+The setup guide is the section \textquotesingle Rebuilding the environment\textquotesingle{} of README.md, with the script setup.sh. It follows the current ROS 2 Jazzy installation procedure, logs every step and targets x86\_64 Ubuntu 24.04 with 4 vCPU and 8 GB RAM, and it corrects the errors of the inherited VM setup guide (Section R5.1). The README itself still states that setup.sh has not been validated end to end.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{{[}OPEN{]}} Full end-to-end run of setup.sh with measured run time; rebuild by a non-author on two computers (NFR-1, DR-1).
+\end{itemize}
+
+The operator guides are docs/ROBOT\_LAB\_GUIDE.md (switch-on and checks, start of the software, moving, shutdown and troubleshooting), the short \textquotesingle Quick start and shutdown\textquotesingle{} v3 in the team Drive and the CENTAURUS Robot User Guide of 7 December (D8 folder), written for a new operator with commands and troubleshooting; the CENTAURUS Developer Guide addresses developers. The check of the guides by a non-author is still missing, so DR-1 is partly met.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{{[}OPEN{]}} Check of the guides by a non-author (DR-1); restore the Developer Guide from the Drive trash or remove it here.
+\end{itemize}
+
+\section{R6.2 Repository and Docker Image}
+
+The repository jsh2003/centaurus-env (private) holds the six packages centaurus\_interfaces, centaurus\_arm, centaurus\_base, centaurus\_coordinator, centaurus\_bringup and centaurus\_tests, together with docs/, results/, setup.sh and centaurus.repos, which pins the upstream packages to exact commits. Only this repository has to be cloned; setup.sh fetches the 72 packages of the workspace again from their sources. Continuous integration on GitHub Actions (ros:jazzy container) runs colcon build, the ament linters and the L1 unit and L2 node tests on every push and pull request and never deploys to a robot; there were 412 tests on 19 November and 628 after PR \#76 on 3 December, all passing.
+
+The lab tools are the session script scripts/session/centaurus.sh for Digital Twin and robot sessions, scripts/lab/park\_steps.py for the rest pose, the one-run requirement verification scripts/session/verify\_requirements.py with its rosbag evaluation verify\_bag.py, the operator tool stations for home, named stations and routes (ADR-015) and the RViz digital shadow shadow.launch.py; docs/ROBOT\_LAB\_GUIDE.md describes the start-up and shutdown of the mounted robot. Dockerfile.kinova builds the Kinova ROS 2 driver for Apple Silicon (about 43 minutes under Rosetta). For the handover, a Docker image that contains every file of the internal repository is given to the LGP; no access to the GitHub repository is handed over (Section 7.5). CI itself only builds and tests; an image built automatically on version tags remains a recommendation (N-12). For the VirtualBox route, the team decided to hand over its VM as a new .ova through the supervisors; the export has not been made yet.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{{[}OPEN{]}} VM export for the handover (Hof). Before the Docker image is handed over, check the image and the repository files for credentials (Wi-Fi passwords, tokens, API keys, .env files, SSH keys, git remotes with embedded tokens, the old Wi-Fi credentials of the Clonezilla disk image); owner to be named.
+\end{itemize}
+
+\section{R6.3 Updated Test \& Verification Report}
+
+The team repeated the three inherited tests on 20 and 21 October and recorded them in the Fall 2026 Test \& Verification Report V0.1 of 2 November (Kinova 10/10, Ridgeback 10/10, simulation 20/20 with the real-time factor of each run). The records were then extended with Test \#4 of the Ridgeback on ROS 2 (V1.1, 10 to 17 November), the Kinova driver from a container (13 November), the MoveIt gate (17 November), the Digital Twin scenarios (19 November and 1 December), the Test \#6 common-environment check (23 November), the FR-1 individual commands on the mounted robot (26 November), the mounted robot without motion (30 November) and on blocks (1 December), the requirements closure session of 2 December with its morning part, the one-run requirement verification on the floor (3 December) and the SD6.3 simulation validation record (30 November). docs/tests/README.md indexes them, and every scenario script writes a CSV file and a Markdown summary with the commit hash into results/\textless date\textgreater/.
+
+These records are summarised in the CENTAURUS Requirements Verification Report of 3 December (Hof, D8 folder), with the result, evidence and record per requirement, the deviations and the open issues: 18 requirements met, 5 partly met and 5 open. Its check by a non-author is not yet recorded.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{{[}OPEN{]}} Check of the verification report by a non-author; signatures and date (Rico).
+\end{itemize}
+
+\section{R6.4 Backlog and Known Issues}
+
+The backlog consists of the recommendations N-01 to N-14 (Section 9.2) and the open items of the register in Section R5.5. Two inputs are still missing in the software: the collision shapes of the plate and the values of real\_unattached.yaml for the standalone arm.
+
+On the robot, the known issues are a stuck arm-driver session after power-on (restart once), the Kortex Web App taking the arm from the driver, joint states that keep the last sample after a driver drop-out (so their age must be checked), controller-manager overruns about once per second and the Kinova faults F11, whose cause is open. After the verification of 3 December the SR-5 workstation-link stop is still just over 1 s in 3 of 10 trials, the FR-6 path check is off on the robot, the joint accelerations of the Cartesian waypoint trajectory in the Kortex Web App are empty with an unknown factory value, and the M4b gates G4 and G7 to G9 are open.
+
+In the simulation the base keeps its last velocity after the last command, so only explicit zero commands stop it (ADR-012); a Clearpath URDF writes a \{-2*pi\} limit that ros2\_control cannot parse, without effect on the project; MoveIt is built from source over the apt version, an ABI risk not seen so far; and each Python node uses 40 to 50 \% of a CPU for /clock.

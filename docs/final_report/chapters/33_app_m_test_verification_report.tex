@@ -1,0 +1,419 @@
+\chapter{M Test \& Verification Report}
+
+This appendix gives the verification of every requirement of Specification V1.4. It reproduces the results of the CENTAURUS Requirements Verification Report of 3 December 2026 (Hof, D8 folder), updated on 8 December with the photos and videos of the fitted robot. That report is the binding record and still has to be signed and dated (Rico). The test records are in the repository under docs/tests/ (index docs/tests/README.md) and results/; the raw robot data and rosbags are in the team Drive. Section 6.1 summarises the result. The re-tests of the inherited system (O-1) on 20 and 21 October are recorded in the Fall 2026 Test \& Verification Report V0.1 of 2 November, which is attached to this appendix as evidence together with the records of Table M.1.
+
+\section{M.1 Result per requirement}
+
+Method as in the specification: T test, D demonstration, A analysis, I inspection. "Simulation" is the Gazebo model of the robot with the same code and configuration (headless, on the cloud VM centaurus-poc). It is the project\textquotesingle s Digital Twin as Specification V1.4 and the final report define it: the Gazebo and RViz simulation of the Kinova mounted on the Ridgeback, running the coordination software with the same parameters as the physical robot. It does not mean live synchronisation with the physical robot. Separately, the RViz digital shadow (FR-1, 26 Nov) shows the physical robot live in RViz, one way, from the robot to the screen.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Req
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (short)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Method
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Main evidence
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+FR-1 & Onboard computer controls both robots; workstation sends the target and shows both in one RViz & T & Test \#6 (23 Nov): 5/5 simultaneous trials side by side; RViz shadow (26 Nov); simulation test\_parallel 5/5 & Met \\
+FR-2 & Same software on simulation and robots; one launch parameter & I, D & Simulation run 2 Dec and robot run 3 Dec with the same code version, target:=sim / real & Met \\
+FR-3 & Target split into base and arm goal; unreachable targets refused with a reason & T & 10/10 refused without motion, simulation and robot & Met \\
+FR-4 & Base drives to its goal and reports the measured stop pose & T & Simulation test\_base\_goals 10/10; T4 on 1 Dec; every task on 3 Dec & Met \\
+FR-5 & Arm completion only after the controller confirms & T & 10/10 tasks with the arrival check, simulation and robot & Met \\
+FR-6 (Should) & Collision-free arm planning & T & Simulation: MoveIt gate 40/40, path check on; robot: path check off, session guard instead & Partly met \\
+FR-7 & Step by step; arm goal from where the base stopped & T & 10/10 tasks simulation and robot; 45/45 in the robot soak & Met \\
+FR-8 & Status at least 1 Hz; cancel stops both within 1 s & T & robot: 2.00 Hz, cancel 10/10 & Met \\
+MR-1 & Only existing mounting points, no drilling & I & technical report (25 Nov) and photos of the fitted plate (8 Dec): only existing holes used, nothing drilled & Met \\
+MR-2 & Mounting at least twice as strong as needed & A & material and screws in the technical report; calculation not available & Open \\
+MR-3 & Arm near the centre; stable against tipping & A & arm 0.215 m forward of centre (211.25 mm in CAD); tipping analysis not available & Open \\
+MR-4 & Bolts secured, torque recorded, checked each session & I & screws proposed in the technical report; torque not specified, record missing & Open \\
+MR-5 (Should) & No strong vibrations & A & videos (8 Dec): the mounted robot drives and the arm moves without visible vibration (observation) & Met \\
+MR-6 & Cables routed; battery supply measured; devices fixed & I, T & cables run through the Ridgeback top into the chassis, with strain relief, off the floor (photos and videos, 8 Dec); battery 24.3--24.5 V under load (2 Dec), no record of a measurement before the first connection & Partly met \\
+SR-1 & Sessions follow the guidelines, roles named, checklist & I & roles recorded for every session from 26 Nov on; e-stop check at start and end & Met \\
+SR-2 & Safety guidelines extended and approved by the supervisors & I & docs/SAFETY.md; oral approval of the technical supervisors & Met \\
+SR-3 & Commands above the limits refused; Web App limit & T, I & 10/10 refused; Kortex Web App Cartesian 0.1 m/s & Met \\
+SR-4 & Stop at any time; pending commands discarded; operator restarts & T & cancel 10/10; e-stop latched, released only with a reset & Met \\
+SR-5 & On link loss or software failure the platform stops within 1 s & T & R7a 7/10 (up to 1.09 s), R7b 9/10, R7c 8/10, R7d 10/10 & Partly met \\
+SR-6 & Platform drives only with the arm in transport; no arm collision & T & MoveBase refused, base moved 0.0 cm; simulation 5/5 & Met \\
+NFR-1 & Setup by a non-author on two computers & T & setup guide not yet followed by a non-author & Open \\
+NFR-2 & 30 min of repeated tasks, no crash, no link drop & T & robot: 45/45 tasks in 30.3 min, 0 pings lost & Met \\
+NFR-3 & One router-based network & T & 0 of 18,128 pings lost during the soak & Met \\
+VR-1 & Every command first in the simulation with the same settings & I & Same code version: simulation 2 Dec, then robot 3 Dec; exceptions explained & Met \\
+VR-2 & Written procedures, 10 trials, 80 \%; task within 10 cm and 5° & I & Simulation 10/10 (max 1.5 cm); robot tasks not measured externally & Partly met \\
+DR-1 & Setup and operator guides, checked by a non-author & I & guides exist; review record missing & Partly met \\
+DR-2 & One repository, README per package, English; handed to the LGP & I & jsh2003/centaurus-env, 6/6 package READMEs & Met \\
+DR-3 & Handover package with the final report & I & to be assembled; contents listed below & Open \\
+\end{longtable}
+
+The sections below give the evidence per requirement. Paths refer to the repository jsh2003/centaurus-env.
+
+\section{M.2 How the requirements were verified}
+
+The software requirements were verified by one script, first in the simulation and then on the robot with the same code version.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Simulation first (VR-1).} Every command ran first in the simulation, with the same code and the same configuration, before it was used on R100-0135.\\
+\item
+  \textbf{One-run verification script.} scripts/session/centaurus.sh verify sim\textbar robot (scripts/session/verify\_requirements.py) runs 16 stages: preflight, refusals, status rate, cancel, tasks, SR-6 interlock, the four SR-5 link-loss series, the 30-min soak, the Web App check, the closing e-stop check and the clean-up. Each repeatable function runs 10 times and passes at 8 of 10 (VR-2). It writes summary.md, summary.json and a rosbag per stage.\\
+\item
+  \textbf{Safety in the script.} Every robot motion is shown first and needs a typed yes; operator, safety person and checker are named at the start (SR-1). Robot code is never deployed from CI.
+\end{itemize}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Date
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Session
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Record
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+3 Dec & Robot run, robot on the floor & every stage passed except SR-5 R7a (7/10) & docs/tests/2026-12-03\_requirements\_verification\_robot\_summary.md \\
+2 Dec, evening & Simulation run & every stage passed; NFR-3 not applicable in the simulation & \textasciitilde/centaurus-session-logs/verify\_sim\_2026-12-02\_2054/ (cloud VM) \\
+2 Dec & Requirements closure session on blocks (R1--R9) & SR-5 not met (R7a, R7b); fixed in PR \#76 & docs/2026-12-02\_lab\_log\_requirements\_closure.md \\
+2 Dec, morning & Deploy, R1, R2 and one task on blocks (Rico), same code as the afternoon session & R1 and R2 passed; the task failed: the arm stopped 0.38 m short with a Kinova fault, and success was still reported (F1, F11) & docs/tests/2026-12-02\_morning\_part\_record.md \\
+1 Dec & Mounted robot on blocks: T2--T5, rest pose & T2--T4 passed, T5 stopped by a Kinova fault & docs/tests/2026-12-01\_mounted\_on\_blocks\_session\_summary.md \\
+30 Nov & Mounted robot, no motion (Rico): start-up, e-stop latch and reset, SR-6 interlock, software failure at rest & all passed; the trip time could not be read from the log & docs/tests/2026-11-30\_mounted\_checks\_without\_motion\_record.md \\
+26 Nov & FR-1 individual commands, mounted, on blocks; RViz shadow (Test \#6, 6.6) & 5/5 trials; RViz passed & docs/tests/2026-11-26\_fr1\_mounted\_individual\_trials\_summary.md \\
+23 Nov & Test \#6, both robots side by side from the onboard computer & 5/5 simultaneous trials (reported) & docs/tests/2026-11-23\_test6\_common\_environment\_summary.md \\
+19 Nov & Simulation runs: tasks, cancel, parallel, soak, MoveIt gate & all passed after fixes & results/2026-11-19/ \\
+19 Nov & T4.2.e link stability, 30 min & no drop, one 0.75 s stall & PR \#47 (not merged) \\
+\end{longtable}
+
+\section{M.3 Functional requirements}
+
+All Musts FR-1 to FR-5, FR-7 and FR-8 are met; the Should FR-6 is met in the simulation and replaced by a session guard on the robot.
+
+\textbf{FR-1 --- one computer controls both robots (met)}
+
+FR-1 has two parts, and both were shown.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{One computer, one RViz.} Since 25 Nov all CENTAURUS nodes (task\_server, arm\_interface, base\_interface) run on the Ridgeback onboard computer and command both robots (ADR-008). The workstation (laptop VM) only sends the target, sends the operator heartbeat and shows both robots in one RViz session through the RViz shadow (shadow.launch.py target:=real). On 26 Nov the shadow showed base and arm together; the end-effector frame matched odometry plus arm kinematics within 1 mm.\\
+\item
+  \textbf{Different commands at the same time, five times.} In Test \#6 (23 Nov) the onboard computer sent an arm goal and a base move at the same time, 5 of 5 trials in a row, without a node crash. The arm stood on its table next to the base. In the simulation, test\_parallel passed 5/5.
+\end{enumerate}
+
+\textbf{Why not with the arm mounted.} Once the arm is on the platform, SR-6 lets the platform drive only with the arm folded in transport, and the tipping rule of MR-3 forbids an extended arm while the base moves. Simultaneous motion is therefore prevented on purpose: the task runs its steps one after another (FR-7). On the mounted robot the onboard computer drove both robots one at a time: 5/5 trials on 26 Nov, and 55 tasks on 3 Dec without a node crash. test\_parallel also checks this rule: an arm move that stays in transport runs together with a base goal, and an arm move to home makes the base refuse with the SR-6 reason.
+
+\textbf{Observation.} The terminal outputs of the five Test \#6 trials were not saved; the result rests on the report of the test owner.
+
+\textbf{FR-2 --- same software on both targets (met)}
+
+The simulation run (2 Dec) and the robot run (3 Dec) used the same code version; the preflight stage checked that the repository, the robot and the laptop had it. centaurus.launch.py target:=sim\textbar real selects the target; all robot names come from sim.yaml or real.yaml.
+
+\textbf{FR-3 --- target split, unreachable targets refused (met)}
+
+10/10 unreachable targets were refused with a reason and without motion, in the simulation and on the robot. Reachable targets were split into a base goal and an arm goal in every task of FR-7.
+
+\textbf{FR-4 --- base to goal with the measured stop pose (met)}
+
+base\_interface drives the base to a MoveBase goal and returns the pose where it actually stopped, read from the filtered odometry; task\_server converts it to the task frame (ADR-007).
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Simulation:} test\_base\_goals 10/10, three goals per trial, every stop pose reported and checked against the Gazebo pose (results/2026-11-19/test\_base\_goals/).\\
+\item
+  \textbf{Robot:} T4 on 1 Dec reported 0.2008 m forward and 0.2011 m back, inside the controller\textquotesingle s internal 10 cm stop criterion; on 26 Nov 5/5 base goals of ±0.30 m succeeded; on 3 Dec every base step of the 55 tasks returned its stop pose, from which the arm goal was recomputed.
+\end{itemize}
+
+FR-4 has no tolerance of its own: acceptance is judged on the end effector (VR-2).
+
+\textbf{FR-5 --- arm completion confirmed (met)}
+
+arm\_interface reports success only after the controller result and an arrival check of the joints (added in PR \#76, after the false successes F1 of 26 Nov, 1 Dec and the morning of 2 Dec, when the arm stopped 0.38 m short with a Kinova fault and the task still reported success). 10/10 tasks passed with this check in the simulation and on the robot, and 45/45 in the soak.
+
+\textbf{FR-6 (Should) --- collision-free arm planning (partly met)}
+
+In the simulation, arm goals come from MoveIt IK (MoveIt gate 40/40 within 1 mm and 0.1°), and arm\_interface checks every arm path with MoveIt check\_state\_validity against the platform and plate (test\_arm\_poses 10/10). On R100-0135 this path check is off: in the power-off park pose the wrist rests on the plate, so the model reports a collision and the arm could neither reach nor leave park (results/2026-11-30/park\_steps\_digital\_twin.md).
+
+Instead, the session script checks every arm command before it reaches the robot (scripts/session/arm\_pose.py): only named poses and the validated park steps are allowed, free joint goals are refused, and a move from any other pose must pass an envelope check of its joint path. That check samples the path 201 times and keeps elbow, wrist and flange at least 0.15 m above the plate, at most 0.30 m behind the arm base and at most 1.0 m high. No arm motion hit the platform or the plate in any session.
+
+\textbf{Next step:} allow the wrist--plate contact of park in the collision model, so that the path check can stay on for both targets.
+
+\textbf{FR-7 --- step by step (met)}
+
+10/10 tasks ran arm to transport, base to goal, arm to goal, each step after the previous one, in the simulation and on the robot, and 45/45 in the 30-min soak. The arm goal was recomputed from the measured stop pose of the base.
+
+\textbf{FR-8 --- status and cancel (met)}
+
+On the robot the task status came at 2.00 Hz (longest gap 0.91 s). 10/10 cancels during motion reached STOP 0.06--0.22 s after the cancel; a new goal was refused until the operator reset.
+
+\section{M.4 Safety requirements}
+
+Five of the six safety requirements are met. SR-5 is partly met: everything it asks worked in all 40 trials, but three of ten stops after a lost workstation link came 25--91 ms after the 1 s limit.
+
+\textbf{SR-1 --- sessions follow the guidelines (met)}
+
+From 26 Nov on, every robot session had an operator, a safety person at the e-stop and a checker. On 1 Dec, in the requirements closure session of 2 Dec and on 3 Dec these were Melanie Hof, Manuel Rico and Jean Gielen; on 26 Nov, on 30 Nov and in the 2 Dec morning part Manuel Rico was the operator, Jean Gielen the safety person and Melanie Hof the checker. The e-stop was checked at the start (start robot) and at the end (stage estop\_end), and each session has a record in docs/ or docs/tests/.
+
+\textbf{SR-2 --- extended guidelines approved (met)}
+
+docs/SAFETY.md extends the guidelines to the combined system: operating modes, safety zones with the arm\textquotesingle s reach, the stop concept, the speed limits and separate procedures for the robots side by side and mounted. Both technical supervisors, Thierry Louge and Mourad Benoussaad, approved them orally at the team meeting of Wednesday 25 Nov 2026, now recorded in section 0 of docs/SAFETY.md. The side-by-side trials of Test \#6 (23 Nov) ran on an approval reported by Rico that day. Mourad Benoussaad was present at the floor run of 3 Dec. SR-2 asks for approval, not a signature.
+
+\textbf{SR-3 --- speed limits (met)}
+
+10/10 commands above the limits were refused with a reason (0.1 m/s, 0.089 rad/s, at least 8 s per arm move). The commanded base speed never exceeded 0.100 m/s. The wheel odometry showed short peaks of up to 0.110 m/s (0.1095 m/s in the soak). The rosbags of all 190 drives on 3 Dec show where they come from: right after each start the wheels overshoot for about 0.1--0.2 s, then settle at 0.100 ± 0.003 m/s, which is encoder noise. Measured from the distance driven, the speed over any second never exceeded 0.1003 m/s, so the base did not drive faster than the limit (docs/tests/2026-12-03\_requirements\_verification\_robot/speed\_peaks.md). In the Kortex Web App the Cartesian linear speed was set to 0.1 m/s on 3 Dec; Cartesian angular 20°/s and joint speed 50°/s were left as they were.
+
+\textbf{SR-4 --- stop and restart by the operator (met)}
+
+10/10 cancels during motion led to STOP, discarded the task and refused new goals until the operator\textquotesingle s reset. The e-stop at the end of the session latched and released only with the robot\textquotesingle s reset button. On 30 Nov, on the mounted robot without motion, the e-stop set the base\textquotesingle s e-stop and watchdog flags, and only the release, the robot\textquotesingle s reset button and the operator reset brought it back to IDLE.
+
+\textbf{SR-5 --- stop within 1 s after a lost link or software failure (partly met)}
+
+The team decided on 3 Dec to report SR-5 as partly met and not to change the code before the final report: every part of SR-5 works, but the 1 s limit was missed in 3 of the 10 R7a trials.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Series (10 trials each, base driving at 0.1 m/s)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Passed
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Time to standstill
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+R7a workstation link cut & 7/10 & 0.94--1.09 s \\
+R7b Kinova link lost (driver stopped) & 9/10 & 0.80--1.00 s \\
+R7c task\_server killed & 8/10 & 0.83--1.04 s \\
+R7d base\_interface killed & 10/10 & 0.39--0.50 s \\
+\end{longtable}
+
+\textbf{The failed R7a stops were only slightly late:} 1.025, 1.031 and 1.091 s, so 25, 31 and 91 ms (at most 9 \%) over the limit. The stop time is the sum of two parts:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Detection, 0.50--0.54 s.} The onboard computer only declares the workstation lost after 0.5 s without an operator heartbeat (task.operator\_heartbeat\_timeout\_s), then sends zero velocity at once.\\
+\item
+  \textbf{Run-out, 0.41--0.59 s.} From the first zero command until the odometry shows standstill. The wheel controller may brake at 1.0 m/s², which alone would take 0.1 s from 0.1 m/s; the rest lies in the drive chain and the odometry and was not analysed further.
+\end{itemize}
+
+Together: 0.94--1.09 s. The worst trial was 0.50 s detection plus 0.59 s run-out. With a 0.5 s timeout there is no margin for the run-out, so the limit is crossed when the run-out is slow.
+
+\textbf{What worked in all 40 trials:}
+
+\begin{itemize}
+\tightlist
+\item
+  the lost link or failed node was detected every time;\\
+\item
+  the task was aborted with a stated reason;\\
+\item
+  the stop latched and the robot waited for the operator to restart;\\
+\item
+  no new arm movement was sent (largest arm change 0.01°);\\
+\item
+  pending commands were discarded;\\
+\item
+  the commanded speed never exceeded 0.100 m/s.
+\end{itemize}
+
+R7b, R7c and R7d pass the VR-2 rule. As SR-5 asks, the first test was with the platform lifted (2 Dec, on blocks); the run of 3 Dec repeated it on the floor.
+
+\textbf{Software failure at rest (30 Nov, Rico).} task\_server was killed on the mounted robot with the base standing still. The base watchdog tripped within 2.04 s of the kill (the exact time was not logged, finding F1; the R7 series now measure it from the rosbags), the stop held when task\_server was started again, and only the operator reset released it.
+
+\textbf{How to meet it later:} a shorter heartbeat timeout (for example 0.35--0.4 s) would give the run-out its margin. It needs a steadier Wi-Fi link first: the soak saw heartbeat gaps up to 0.375 s, and T4.2.e saw one 0.75 s stall, which would cause false stops. Any change needs a new simulation run and new SR-5 series (VR-1).
+
+\textbf{SR-6 --- drive only in transport (met)}
+
+On the robot, MoveBase with the arm out of transport was refused with the SR-6 reason and the base moved 0.0 cm (3 Dec, T2 on 1 Dec, and on 30 Nov without motion). In the simulation, test\_parallel refused the base 5/5 while the arm moved to home. No arm motion hit the platform, the plate or added equipment in any session (FR-6 guard).
+
+\section{M.5 Mechanical requirements}
+
+MR-1 to MR-6 (owner Jean Gielen) are closed by short documents, not by new robot tests: two inspections with photos, two hand calculations, a torque record and a cable and power record. Jean Gielen\textquotesingle s technical report of 25 Nov (team Drive, 03\_CAD) describes the plate of his drawing of 19 Nov: a round disc of aluminium 2017 (2017A T451 assumed: Rp0.2 ≥ 250 MPa, Rm ≥ 390 MPa), Ø185 × 25 mm, 1.81 kg (about 2.0 kg with screws, about 10.2 kg with the arm), fixed with two 5/8"-11 UNC socket head cap screws into the Ridgeback payload holes and four M6 countersunk screws (ISO 10642) into the Kinova base. The drawing and STEP model in docs/hardware/ and in 03\_CAD are the earlier version of 5 Nov (M16 and M5 holes, as in the assembly Assem39); the 19 Nov drawing is in neither place, and Gielen still has to confirm which version was made and fitted. The load cases and calculations are in a separate note (mounting-plate-verification-notes.md) that has not been shared. The photos and videos of the fitted robot of 8 Dec (team Drive, Final Report \textgreater{} pictures) close MR-1 and MR-5 and show the cable routing of MR-6.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Req
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Method
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What closes it
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Already available
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+MR-1 & I & Inspection note with photos: the plate uses only existing holes of the Ridgeback top and of the Kinova base; nothing drilled or changed on either robot & technical report (25 Nov): the two existing 5/8"-11 UNC payload holes of the Ridgeback and the 4 × M6 pattern of the Kinova base, nothing drilled; drawing and STEP model (5 Nov version); photos of the fitted plate and of the Kinova base with its four screws (8 Dec): met \\
+MR-2 & A & Hand calculation, safety factor at least 2 for the plate, the two 5/8"-11 UNC screws and the four M6 screws of the technical report (to be checked against the fitted plate), for the typical load cases: arm weight, arm fully extended with payload (tilting moment at the base), braking of the platform & plate geometry, material values (2017A T451) and masses from the technical report; arm mass and payload from the Kinova data sheet \\
+MR-3 & A & (a) Why the arm sits 0.215 m forward of the centre (which mounting points allow it). (b) Tipping check: centre of mass of robot plus fully extended arm against the wheel footprint, with the braking deceleration (controller limit 1.0 m/s², robot\_config/platform\_control.yaml) & arm position 0.215 m in the configuration, 211.25 mm in the CAD assembly (difference not explained); controller limits read on 3 Dec \\
+MR-4 & I & Torque record: each bolt, size, torque in Nm, how it is secured (thread locker or lock washer), date and name; plus the bolt check ticked in each session checklist & proposed screws and medium-strength threadlocker in the technical report; torque not specified on the drawing; bolt check line in docs/SAFETY.md checklists \\
+MR-5 (Should) & A & Short observation or estimate: no visible vibration of arm or plate while driving at 0.1 m/s and during arm moves (55 tasks on 3 Dec) & videos of 8 Dec (Final Report \textgreater{} pictures): the base drives with the arm mounted and the arm moves, without visible vibration of arm or plate (observation by the team; three of the driving videos are larger than 10 MB and were checked by Hof): met \\
+MR-6 & I, T & Photos of the cable routing (clear of the arm, off the floor), the battery measurement before the first connection, the fixing of the switch and other added devices, and the decision that the router stays in the lab & battery 24.3--24.5 V under load (2 Dec); no cable passage in the plate: the Kinova cables leave at the side and run through the opening in the Ridgeback top into the chassis, with strain relief (photos and videos, 8 Dec); still missing: a record of the battery measurement before the first connection \\
+\end{longtable}
+
+MR-3 matters for the floor run: while the base drove, the arm was always folded in transport (SR-6 interlock), so the tipping case of MR-3 (arm extended while braking) never occurred. The analysis must still cover that case.
+
+\section{M.6 Non-functional, verification and documentation requirements}
+
+NFR-2, NFR-3, VR-1 and DR-2 are met. VR-2 and DR-1 are partly met; NFR-1 and DR-3 still need work by the team.
+
+\textbf{NFR-1 --- setup by a non-author (open, not tested)}
+
+NFR-1 asks for "the setup guide", not for a particular script. The route the team used and documented is the CENTAURUS Robot User Guide: import the ready-made VirtualBox image (.ova with Ubuntu 24.04, ROS 2 Jazzy and the CENTAURUS software, exported from the team\textquotesingle s laptop virtual machine and handed over with the guide), then scripts/session/centaurus.sh setup sim builds the CENTAURUS packages from the repository. The section "Rebuilding the environment" of the repository README with setup.sh (written by Joshua Lartey) is a second route without the image; the README says it has not been run end to end, and the team did not use it. No team member who did not write the User Guide (Hof) has followed it on two computers, and this will not be done before the handover, so NFR-1 is not met.
+
+Next step for the next team: a newcomer follows only the User Guide, without the author\textquotesingle s help, on two different laptops, up to a passing scripts/session/centaurus.sh run sim test task 10, and records on one page per laptop the date, laptop and operating system, code version, time taken, where they got stuck and how the guide was fixed. The same run serves as the non-author check of the User Guide for DR-1. Run setup.sh once as well, so that the environment can still be rebuilt if the image is lost.
+
+\textbf{NFR-2 --- 30 minutes without a crash (met)}
+
+On the robot, 45/45 tasks ran in 30.3 min with the same process IDs and flat memory (arm node 105.0 to 105.4 MB), and neither link dropped. In the simulation, 38/38 tasks ran in 30.2 min (2 Dec).
+
+\textbf{NFR-3 --- one router network (met)}
+
+The laptop VM and the robot share the router network CENTAURUS-LAB (robot 192.168.4.2); the Kinova is reached through the onboard computer\textquotesingle s switch (192.168.131.40). During the soak 0 of 9,110 pings to the robot and 0 of 9,018 pings to the Kinova were lost; the longest gap of the operator heartbeat was 0.375 s. The 30-min link test T4.2.e (19 Nov, PR \#47) is supporting evidence.
+
+\textbf{VR-1 --- simulation first (met, with two explained exceptions)}
+
+The robot run of 3 Dec used the code version that had passed every stage in the simulation the evening before; the 2 Dec session used a version whose packages were identical to the simulation run of 1 Dec. Both exceptions concern the park pose, where the wrist rests on the plate:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{The FR-6 path check differs.} It is on in the simulation and off on R100-0135, because the model treats park as a collision and the arm could neither reach nor leave it. The team chose option A (30 Nov): the software ends at pre-park, 95 \% of the fold and collision-free in the model. The steps t1, t2 and pre-park ran first in the simulation (30 Nov) and then on the robot (1 Dec, 6/6 arrived). Named poses and tasks run with the same settings on both; on the robot the session guard takes the place of the path check.\\
+\item
+  \textbf{The last centimetres into park and the one-time exit from the technician park were done by hand,} with the arm unpowered. No command was sent, so VR-1 does not apply, but they were not rehearsed in the simulation either. The hand move left J4 beyond its limit once (F13, 1 Dec); it was corrected by hand before the driver started.
+\end{enumerate}
+
+\textbf{VR-2 --- procedures, 10 trials, end effector within 10 cm and 5° (partly met)}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Written procedures:} met. Every software requirement has a stage of the verification script with its pass rule, and the lab procedures of 1 Dec and of Tests \#4 and \#6 are in the repository.\\
+\item
+  \textbf{10 trials, at least 80 \%:} met for every series except SR-5 R7a (7/10).\\
+\item
+  \textbf{Coordinated task:} met in the simulation: 10/10 within 1.5 cm and 0.49°, measured against the Gazebo pose (19 Nov). On the robot, 10/10 tasks and 45/45 soak tasks completed on the floor, and the robot\textquotesingle s own estimate (odometry and arm kinematics) put the end effector within 0.2 mm. The end effector was not measured externally with floor marks, as section 6 of the specification requires, so this part is not verified on the physical robot.
+\end{itemize}
+
+To close it (next team): 10 tasks on the floor with tape marks, the end-effector point measured with a ruler and plumb line and the base heading with a phone compass, about one hour in the lab.
+
+\textbf{DR-1 --- setup and operator guides (partly met)}
+
+The guides exist. The setup guide is the CENTAURUS Robot User Guide (laptop set-up from the VirtualBox image); the README section with setup.sh is a second route. The operator guide is docs/ROBOT\_LAB\_GUIDE.md, which covers switch-on and checks, start of the software, moving, shutdown and troubleshooting; the short "Quick start and shutdown" v3 is in the team Drive. Known errors of the old guides were corrected: the README replaces the manual keyring method of the June 2026 handover guide and adds the CLEARPATH\_CONFIG setting that the handover never mentioned.
+
+Still missing is the check by a team member who did not write them. Proposal: Jean Gielen reviews ROBOT\_LAB\_GUIDE.md (written by Hof and Lartey), and the NFR-1 run, left to the next team, covers the setup guide. The record: reviewer, date, guide and version, findings, and the change that fixed them.
+
+\textbf{DR-2 --- one repository (met)}
+
+All code and configuration are in jsh2003/centaurus-env, with a README in each of the six packages and English comments checked by the linters in CI. The handover to the LGP is planned for 17 Dec.
+
+\textbf{DR-3 --- handover package (open)}
+
+The package is assembled with the final report (owner Manuel Rico) and contains:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Test results:} docs/tests/ (summaries and PDFs), results/, and the raw robot data and rosbags in the team Drive.\\
+\item
+  \textbf{Open issues with next steps:} the last section of this report.\\
+\item
+  \textbf{CAD model and calculations of the mounting:} docs/hardware/ (STEP and drawing, 5 Nov version), the technical report of the plate (25 Nov, 03\_CAD), and the MR-2 and MR-3 calculations, which have not been shared yet.\\
+\item
+  \textbf{Electrical and computing concept:} the onboard computer controls both robots (ADR-008); router network and the Kinova on the robot\textquotesingle s switch; the Kinova fed from the Ridgeback VBAT port; cable routing from MR-6.
+\end{itemize}
+
+\section{M.7 Deviations}
+
+The main deviation is the floor run of 3 Dec: the technical supervisors agreed to it, but not all gates that the safety guidelines set before a floor run were closed. No incident occurred.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Date
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Deviation
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Effect
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Decided by
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+3 Dec & Robot run on the floor (mode M4b), not on blocks, before all M4b gates of docs/SAFETY.md 1.0 (section 10.2) were closed: G4 (Ridgeback stop during an arm motion) and G7--G9 (tipping analysis, bolt torque, cable strain relief) open; G1, G3, G5, G6 and G10 partly closed (status in docs/2026-12-03\_lab\_procedure\_vr2\_floor.md); G2 confirmed by the controller configuration read on 3 Dec (0.089 rad/s). Also, the script\textquotesingle s motion prompts still asked for blocks and were answered yes (the prompt text was not changed, to keep the verified code version) & All robot values of 3 Dec are floor values. SR-5 had first been tested on blocks on 2 Dec, as SR-5 asks. The arm stayed folded in transport during every base move (SR-6), so the tipping case of MR-3 never occurred. No Ridgeback stop was pressed during an arm motion (the G4 case) & Technical supervisors, orally; Mourad Benoussaad present \\
+30 Nov & FR-6 path check off on R100-0135, on in the simulation & Park steps run with different settings (VR-1 exception); the session guard checks arm paths instead & Team, option A \\
+23 Nov & Test \#6: terminal outputs of the five simultaneous trials not saved & FR-1 result rests on the test owner\textquotesingle s report & --- \\
+23 Nov & Test \#6: simulation step not repeated (the lab VM rebooted when Gazebo started) & VR-1 evidence from PR \#48 (test\_parallel 5/5) & Manuel Rico \\
+\end{longtable}
+
+\section{M.8 Open issues and next steps}
+
+These go into the handover package (DR-3). No lab session was held after 3 Dec, so every step that needs the robot is left to the next team; before the handover the team only finishes desk work: the DR-1 review, the DR-3 package and the MR calculations if Gielen shares them.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Issue
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Next step
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+MR-2, MR-3, MR-4 and MR-6 documents & Calculations for MR-2 and MR-3 from Gielen\textquotesingle s verification note, if shared before the handover; the torque record and the battery measurement record need the robot & Gielen (calculations); next team (robot) \\
+NFR-1 setup by a non-author & Follow the User Guide on two laptops and record it & next team \\
+DR-1 non-author review & Review ROBOT\_LAB\_GUIDE.md and record findings and fixes & Gielen \\
+VR-2 on the physical robot & 10 floor tasks with tape marks, end effector measured externally & next team \\
+DR-3 handover package & Assemble with the final report & Rico \\
+SR-5 R7a just over 1 s & Analyse the 0.41--0.59 s run-out in the rosbags; shorten the heartbeat timeout once the Wi-Fi gaps stay below it; new simulation run and SR-5 series & next team \\
+FR-6 path check off on the robot & Allow the wrist--plate contact of park in the collision model, then switch the check on & next team \\
+Kinova faults near home (F11, three times up to 2 Dec), stuck driver after power-on (F8) & Cause of F11; fixed driver restart after boot & next team \\
+Out of scope & Nav2 backend behind the MotionBackend seam; LiDAR proximity guard (ADR-010 branch) as a safety extension & next team \\
+\end{longtable}

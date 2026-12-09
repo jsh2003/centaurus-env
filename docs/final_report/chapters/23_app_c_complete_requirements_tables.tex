@@ -1,0 +1,157 @@
+\chapter{C Complete Requirements Tables}
+
+This appendix gives the complete requirements of Specification V1.4 (16 November 2026, Section 5), word for word: eight functional, six mechanical and six safety requirements, three non-functional, two verification and three documentation requirements. Priority: Must or Should. Verification methods: T test, D demonstration, A analysis, I inspection. The result of each requirement on 7 December 2026 is given in the verification matrix of Section 6.1.
+
+In this section, "the system" means the Kinova Gen3 and the Ridgeback operated together, with both robots controlled by the Ridgeback onboard computer, either in the Digital Twin or as physical robots.
+
+\emph{Table C.1. Functional requirements}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Prio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Verify
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+FR-1 & The Ridgeback onboard computer shall control both robots. An external workstation sends the target and shows the live state of both robots in one RViz session. Met when both robots carry out different commands at the same time, five times in a row, without any node crashing. & Must & Hof & T & O-2 \\
+FR-2 & The same coordination software shall run on the Digital Twin and on the physical robots without code changes. One launch parameter selects the deployment target. & Must & Hof & I, D & O-3, O-4 \\
+FR-3 & The system shall accept a target pose for the end effector (position and tool-axis orientation in the task frame) and split it into a goal for the base and a goal for the arm. Unreachable targets are rejected with a reason. & Must & Lartey & T & O-3 \\
+FR-4 & The system shall drive the base to its goal and report arrival together with the pose where it actually stopped. The base has no separate tolerance: acceptance is judged only on the end effector of the combined system (VR-2). & Must & Lartey & T & O-3 \\
+FR-5 & The system shall move the arm to its goal and report completion only after the arm controller confirms it. & Must & Lartey & T & O-3 \\
+FR-6 & The system shall plan arm movements that avoid collisions with the platform, the mounting plate and known obstacles, for example using MoveIt. & Should & Lartey & T & O-3 \\
+FR-7 & The system shall execute a task step by step: arm to transport position, base to goal, arm to goal. Each step starts only after the previous one is complete, and the arm goal is recalculated from where the base actually stopped. & Must & Hof & T & O-3 \\
+FR-8 & The system shall report the task status at least once per second, and the operator shall be able to cancel a task at any time. Cancelling stops both robots within 1 s. & Must & Hof & T & O-3 \\
+\end{longtable}
+
+The goal is a mounting that is stable, works reliably and can be made in the ENIT workshop, not a fully optimised industrial design. The mounting concept of the Spring 2026 team is used as a starting point and will be checked against these requirements.
+
+\emph{Table C.2. Mechanical requirements}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Prio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Verify
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+MR-1 & The mounting plate shall use only the existing mounting points of both robots. No drilling or permanent changes without written approval of the technical supervisors. & Must & Gielen & I & O-5 \\
+MR-2 & The mounting shall be at least twice as strong as needed in all typical load cases, for every part and every bolt. & Must & Gielen & A & O-5 \\
+MR-3 & The arm shall be placed as close to the centre of the platform as possible. The robot shall be stable against tipping over as needed, even with the arm fully stretched out while the platform brakes. & Must & Gielen & A & O-5 \\
+MR-4 & All bolts shall be secured against coming loose, tightened to a recorded torque and checked after every test session. & Must & Gielen & I & O-5 \\
+MR-5 & The mounting shall be stiff enough that driving and arm movements do not cause strong vibrations. & Should & Gielen & A & O-5 \\
+MR-6 & Cables between arm and platform shall be routed and secured neatly. They shall not block the arm and shall not touch the floor. The power supply from the platform battery shall be checked by measurement before the arm is connected for the first time. Any computer or network device added to the robot shall be firmly fixed. Whether the router is mounted on the robot or stays in the laboratory is not decided yet. & Must & Gielen & I, T & O-5 \\
+\end{longtable}
+
+The Operation \& Safety Guidelines remain binding for every physical session and are not repeated here. The requirements below apply them to the combined system and never relax them.
+
+\emph{Table C.3. Safety requirements}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Prio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Verify
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SR-1 & Every session with a physical robot shall follow the Operation \& Safety Guidelines: marked safety zone, speed limits, one person only at the emergency stop, two people present when commands are entered, and all stop functions checked before and after the session. Each session is recorded with a short checklist. & Must & Rico & I & O-1, O-5 \\
+SR-2 & Before both robots move together for the first time, the safety guidelines shall be extended to the combined system and approved by the technical supervisors. The extension covers at least the safety zone including the arm\textquotesingle s reach, the stop concept (SR-4), the speed limits (SR-3), and separate procedures for operating the robots side by side and mounted together. & Must & Rico & I & O-5 \\
+SR-3 & The software shall refuse any command above the safety limits*: platform translation at most 0.1 m/s (resultant of x and y); during rotation, the outermost point of the fully extended arm at most 0.1 m/s; arm at least 8 s per movement. The arm speed shall also be limited in the Kortex Web App. & Must & Hof & T, I & O-3 \\
+SR-4 & Each moving robot shall be stoppable at any time by a team member whose only task is the emergency stop. After a stop, all pending commands are discarded, and no robot moves again until an operator restarts the task. & Must & Rico & T & O-5 \\
+SR-5 & If the connection between the onboard computer and the Kinova or the external workstation is lost, or the software fails, the task is aborted: the platform stops within 1 s, no new arm movements are sent, pending commands are discarded, and an operator must restart the task. This is first tested with the platform lifted off the ground. & Must & Hof & T & O-3 \\
+SR-6 & The platform shall only drive when the arm is in a safe, folded transport position. No arm movement may hit the platform, the mounting plate or added equipment. & Must & Lartey & T & O-3 \\
+\end{longtable}
+
+* The speed limits may be adjusted by the extended safety guidelines (SR-2).
+
+These requirements cover reliability, the network, verification and documentation.
+
+\emph{Table C.4. Non-functional, verification and documentation requirements}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Prio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Verify
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+NFR-1 & A team member who did not write the setup guide shall be able to set up the development environment from the repository and the guide on at least two different computers. & Must & Lartey & T & O-6 \\
+NFR-2 & The software shall run repeated tasks for 30 minutes without crashing. On the physical robots, the connection to both robots shall not drop during this run. & Must & Hof & T & O-4, O-5 \\
+NFR-3 & All computers and both robots shall communicate through one router-based local network that replaces the ESP32 access point. Met when the connection to both robots does not drop during the 30-minute run of NFR-2. & Must & Hof & T & O-2 \\
+VR-1 & Every command shall first run successfully in the Digital Twin with the same settings before it is used on a physical robot. & Must & Rico & I & O-4 \\
+VR-2 & Each requirement shall be verified with a written test procedure. Repeatable functions are tested at least 10 times, with a pass rate of at least 80 \%. The coordinated task passes when, in at least 8 of 10 trials, the end-effector reference point lies inside a sphere of 10 cm radius around the target point, and the tool axis deviates by at most 5° from the target tool axis both in its angle to the XY plane and in its angle to the YZ plane of the task frame. & Must & Rico & I & O-4, O-5 \\
+DR-1 & An updated setup guide and operator guide shall be delivered, covering start-up, shutdown and recovery after a failure. Known errors in the old guides are corrected, and both guides are checked by a team member who did not write them. & Must & Rico & I & O-6 \\
+DR-2 & All code and configuration shall be kept in one repository with a README per package and English comments. The repository is handed over to the LGP. & Must & Lartey & I & O-6 \\
+DR-3 & A handover package shall be delivered with the final report: test results, open issues with next steps, the CAD model and calculations of the mounting, and the electrical and computing concept (onboard computer controlling both robots, cabling, power supply). & Must & Rico & I & O-6 \\
+\end{longtable}

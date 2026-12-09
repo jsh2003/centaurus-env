@@ -1,0 +1,106 @@
+\chapter{D Work Breakdown Structure}
+
+The Work Breakdown Structure is product-oriented: level 1 holds the eight deliverables D1 to D8, level 2 the 32 sub-deliverables (SD) and level 3 the 100 tasks (T), each with one responsible member and planned hours. It follows the 100 \% rule: the planned hours of all tasks add up to the budget of 924 h set in the specification (four students, about 21 h per week). The figures show version v7 of the WBS tracker, re-baselined on 2 December 2026 (Section 7.2). Task IDs were kept from the first version, so gaps in the numbering, such as SD3.3 or T4.2.a, are tasks that were merged or removed in the re-baseline (Section 7.4).
+
+Each deliverable keeps its colour in all WBS and Gantt figures; sub-deliverables and tasks use lighter tints of the deliverable colour. Owner initials: JL Joshua Lartey, MH Melanie Hof, JG Jean Gielen, MR Manuel Rico. Plans A, B and C as in Section 2.7: A optimistic, B realistic, C minimum viable.
+
+\emph{Table D.1. Deliverables of the WBS v7 with objective, plan, size and milestone}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Deliverable
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Plan
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SD
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tasks
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Planned (h)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Milestone
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+D1 Project Management Documents & PM & A / B / C & 3 & 17 & 169.5 & M1, M2 \\
+D2 EPS Documents & EPS & A / B / C & 4 & 14 & 219.5 & M2, M9 \\
+D3 Verified Inherited System & O-1 & A / B / C & 3 & 8 & 81.5 & M3 \\
+D4 Common ROS 2 environment & O-2 & A / B & 4 & 15 & 93.5 & M4 \\
+D5 Coordination Software & O-3 & A / B & 6 & 15 & 122 & M6 \\
+D6 Digital Twin & O-4 & A / B & 3 & 7 & 55 & M7 \\
+D7 Physically Integrated System & O-5 (P) & A only & 5 & 13 & 125 & M5, M8 \\
+D8 Documentation \& Handover Package & O-6 & A / B / C & 4 & 11 & 58 & M9 \\
+Total & & & 32 & 100 & 924 & \\
+\end{longtable}
+
+\begin{center}
+\includegraphics[width=0.89\linewidth]{figures/image35}
+\end{center}
+
+\emph{Figure D.1. WBS v7, levels 1 and 2: deliverables and sub-deliverables with planned hours.}
+
+\begin{center}
+\includegraphics[width=0.73\linewidth]{figures/image36}
+\end{center}
+
+\emph{Figure D.2. D1 Project Management Documents: sub-deliverables and tasks with owner and planned hours.}
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image37}
+\end{center}
+
+\emph{Figure D.3. D2 EPS Documents: sub-deliverables and tasks with owner and planned hours.}
+
+\begin{center}
+\includegraphics[width=0.73\linewidth]{figures/image38}
+\end{center}
+
+\emph{Figure D.4. D3 Verified Inherited System: sub-deliverables and tasks with owner and planned hours.}
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image39}
+\end{center}
+
+\emph{Figure D.5. D4 Common ROS 2 environment: sub-deliverables and tasks with owner and planned hours.}
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image40}
+\end{center}
+
+\emph{Figure D.6. D5 Coordination Software: sub-deliverables and tasks with owner and planned hours.}
+
+\begin{center}
+\includegraphics[width=0.73\linewidth]{figures/image41}
+\end{center}
+
+\emph{Figure D.7. D6 Digital Twin: sub-deliverables and tasks with owner and planned hours.}
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image42}
+\end{center}
+
+\emph{Figure D.8. D7 Physically Integrated System: sub-deliverables and tasks with owner and planned hours.}
+
+\begin{center}
+\includegraphics[width=1.00\linewidth]{figures/image43}
+\end{center}
+
+\emph{Figure D.9. D8 Documentation \& Handover Package: sub-deliverables and tasks with owner and planned hours.}
+
+\section{D.1 How the WBS was used during the project}
+
+D1 and D2 contain the project-management and EPS documents. D3 to D8 are the technical deliverables; each of them closes exactly one objective (O-1 to O-6), which is why Chapter 5 follows the same structure. The largest technical deliverable is the coordination software (D5, 122 h in WBS v7; 197 h in the first plan). It is broken down into SD5.1 architecture and interface specification, SD5.2 arm motion layer, SD5.3 base motion layer with the odometry assessment and its decision record, SD5.4 target decomposition module, SD5.5 sequencer and status reporting (including cancel, the connection-loss stop and the lifted-platform test) and SD5.6 code repository with READMEs, build instructions and continuous integration.
+
+The WBS was used to steer the project, not only to plan it. The tracker booked every working block to a WBS task, so planned and actual hours could be compared per task every week. At the re-baseline of 2 December the team aligned the plan with the work actually done: tasks with an overrun received part of it as new plan, the monitoring work (SD1.3) received planned hours for the first time, the workload of each member was balanced again at 231 h, and a planning gap, no hours for the strength and tipping calculation of the plate (T7.1.d), was left visible on purpose. Other steering decisions were the completion plans A, B and C with a decision point at the weekly meeting (Section 2.7), the risk review of 16 November, which lowered the total risk score from 548 to 484, the migration of the Ridgeback before its re-test, the cloud VM for the simulation, and Specification V1.4 as the replanning after M1 (Section 7.4).

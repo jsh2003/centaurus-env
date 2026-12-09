@@ -1,4 +1,4 @@
-\chapter{\texorpdfstring{\textbf{4. State of the Art and Technical Background}}{4. State of the Art and Technical Background}}
+\chapter{4. State of the Art and Technical Background}
 
 This chapter introduces the concepts the project builds on, at the level needed to follow Chapter 5: the development environment, ROS 2, the two robots, how a platform and an arm are coordinated, simulation, software verification and safety. Formulas, full tables and implementation details are in Appendix Q. The CENTAURUS Robot User Guide and the CENTAURUS Developer Guide describe the system as it was built.
 
@@ -30,13 +30,11 @@ ROS (Robot Operating System) is not an operating system but middleware: a set of
   an \textbf{action} is a longer job with progress reports and a final result, which can be cancelled at any time, such as "move the arm" or the whole task.
 \end{itemize}
 
-\begin{figure}
-\centering
-\includegraphics{figures/image14.png}
-\caption{Figure 3.1. Robot programs (nodes) and the three kinds of message.}
-\end{figure}
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image14}
+\end{center}
 
-\emph{Figure 4.1. Robot programs (nodes) and the three kinds of message.}
+\captionof{figure}[Figure 4.1. Robot programs (nodes) and the three kinds of message]{Figure 4.1. Robot programs (nodes) and the three kinds of message.}
 
 ROS 2 has no central server: nodes find each other automatically on the local network. A domain number keeps separate systems on the same network apart. Settings such as robot names, speed limits and controller gains are read at start-up from configuration files. This is what lets the same code run on the Digital Twin and on the real robot with only one setting changed (FR-2).
 
@@ -44,13 +42,11 @@ ROS 1 and ROS 2 cannot communicate directly. At the start of the project the Rid
 
 \section{4.3 Kinova Gen3 Robotic Arm}
 
-\begin{figure}
-\centering
-\includegraphics{figures/image15.png}
-\caption{The Kinova Gen3 with its joints J1 to J7 and the Clearpath Ridgeback}
-\end{figure}
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image15}
+\end{center}
 
-\emph{Figure 4.2. The two robots: the Kinova Gen3 with its joints J1 to J7 (left; image: Kinova) and the Clearpath Ridgeback (right; image: Clearpath Robotics). The gripper in the picture is not used in this project.}
+\captionof{figure}[Figure 4.2. The two robots: the Kinova Gen3 with its joints J1 to J7 (left; image: Kinova) and the Clearpath Ridgeback...]{Figure 4.2. The two robots: the Kinova Gen3 with its joints J1 to J7 (left; image: Kinova) and the Clearpath Ridgeback (right; image: Clearpath Robotics). The gripper in the picture is not used in this project.}
 
 The Kinova Gen3 has seven rotating joints (J1 to J7, Figure 4.2), a reach of 902 mm and a mass of 8.2 kg without gripper, with a torque sensor in every joint. Two calculations link the joint angles to the position of the tool:
 
@@ -70,13 +66,11 @@ The arm is driven over Ethernet by a controller that updates the joints 1,000 ti
 
 The Ridgeback is an omnidirectional indoor platform. Its four mecanum wheels carry small rollers at 45°, which allow three independent movements: forward, sideways and rotation on the spot, also combined (Figure 4.3). A speed command therefore has three parts.
 
-\begin{figure}
-\centering
-\includegraphics{figures/image16.png}
-\caption{Figure 3.2. The three movements of the Ridgeback.}
-\end{figure}
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image16}
+\end{center}
 
-\emph{Figure 4.3. The three movements of the Ridgeback.}
+\captionof{figure}[Figure 4.3. The three movements of the Ridgeback]{Figure 4.3. The three movements of the Ridgeback.}
 
 Several sources can steer the platform: a joystick, a remote control and the project\textquotesingle s software. A multiplexer passes on the command of the source with the highest priority and blocks all of them while an emergency stop is pressed. Behind it, the wheel controller stops the wheels when no new command arrives within 0.1 s, so the software sends commands at least 20 times per second.
 
@@ -88,13 +82,11 @@ Once the arm is mounted, turning needs a limit as well. When the platform turns,
 
 A mobile manipulator can be coordinated in two ways. In \textbf{whole-body control} one controller moves all joints and wheels together. This is faster and smoother, but it needs a combined mathmatical model of both robots, tight timing and a much harder safety case. In \textbf{sequential control} one part moves while the other stands still. The team chose sequential control (FR-7), because the system consists of two robots from different makers, the arm has no brakes and the speed limits are low. A task runs in three steps (Figure 4.4).
 
-\begin{figure}
-\centering
-\includegraphics{figures/image17.png}
-\caption{Figure 3.3. The three steps of a task, and why the arm is aimed last.}
-\end{figure}
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image17}
+\end{center}
 
-\emph{Figure 4.4. The three steps of a task, and why the arm is aimed last.}
+\captionof{figure}[Figure 4.4. The three steps of a task, and why the arm is aimed last]{Figure 4.4. The three steps of a task, and why the arm is aimed last.}
 
 The platform\textquotesingle s goal is a point at a fixed distance in front of the target (0.5 m to start with), with the platform facing the target along the approach direction from its start position. A simple proportional controller drives it there within the speed limits and stops it within 10 cm and 5° of that goal.
 
@@ -114,23 +106,19 @@ Three tools are used to work with the robot on a computer:
   \textbf{MoveIt} is a motion-planning framework. The project uses it for inverse and forward kinematics and to check whether an arm position collides with the platform or the plate. Such a check is only as good as the model it uses.
 \end{itemize}
 
-\begin{figure}
-\centering
-\includegraphics{figures/image18.png}
-\caption{Gazebo warehouse world with the Kinova on the Ridgeback, and RViz showing the real mounted robot}
-\end{figure}
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image18}
+\end{center}
 
-\emph{Figure 4.5. Left: the Gazebo warehouse world of the Digital Twin with the Kinova on the Ridgeback (screenshot of 12 June 2026, made in the same world by the spring 2026 team). Right: the digital shadow, in which RViz on the laptop shows the real mounted robot live (26 November 2026).}
+\captionof{figure}[Figure 4.5. Left: the Gazebo warehouse world of the Digital Twin with the Kinova on the Ridgeback (screenshot of 12...]{Figure 4.5. Left: the Gazebo warehouse world of the Digital Twin with the Kinova on the Ridgeback (screenshot of 12 June 2026, made in the same world by the spring 2026 team). Right: the digital shadow, in which RViz on the laptop shows the real mounted robot live (26 November 2026).}
 
 Kritzinger et al. (2018) distinguish three levels of a digital copy of a physical system (Figure 4.6). In this report the \textbf{Digital Twin} means the Gazebo and RViz simulation of the Kinova mounted on the Ridgeback, in which the team\textquotesingle s coordination software runs with the same parameters as on the physical robot, as defined in Specification V1.4. In the classification of Kritzinger et al. it is a digital model, because it does not exchange data with the real robot. Separately, the team built a \textbf{digital shadow}: RViz shows the real robot live (Figure 4.5, right), with data flowing in one direction only, from the robot to the screen.
 
-\begin{figure}
-\centering
-\includegraphics{figures/image19.png}
-\caption{Figure 3.4. Digital model, digital shadow and digital twin, and what this project has of each.}
-\end{figure}
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image19}
+\end{center}
 
-\emph{Figure 4.6. Digital model, digital shadow and digital twin, and what this project has of each.}
+\captionof{figure}[Figure 4.6. Digital model, digital shadow and digital twin, and what this project has of each]{Figure 4.6. Digital model, digital shadow and digital twin, and what this project has of each.}
 
 A simulation is always simpler than reality. In Gazebo the wheels do not slip, there are no Wi-Fi delays, and the computer is never overloaded. A result in the Digital Twin therefore shows that the software\textquotesingle s logic is correct, but not yet that the real robot reaches the required accuracy.
 
@@ -140,13 +128,11 @@ A simulation is always simpler than reality. In Gazebo the wheels do not slip, t
 
 Errors are cheapest to find in small, fast tests, but some only appear when everything runs together. The tests are therefore organised in four levels (Figure 4.7). The real robot is only ever started by a person in the lab, never automatically.
 
-\begin{figure}
-\centering
-\includegraphics{figures/image20.png}
-\caption{Figure 3.5. The four levels of software checks.}
-\end{figure}
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image20}
+\end{center}
 
-\emph{Figure 4.7. The four levels of software checks.}
+\captionof{figure}[Figure 4.7. The four levels of software checks]{Figure 4.7. The four levels of software checks.}
 
 To test one node without the others, its partners are replaced by \textbf{test doubles}: simple stand-ins that, for example, report a position or record which commands they received. This works because the software was designed with replaceable parts, such as the source of the platform position and the inverse-kinematics solver. The team also used \textbf{test-driven development}: the test for a requirement is written first and fails, then the code is written until the test passes, and then the code is cleaned up while the tests stay green. As a result every requirement had an automatic check from the start.
 
@@ -154,23 +140,18 @@ To test one node without the others, its partners are replaced by \textbf{test d
 
 Industry 5.0 places people at the centre of production: robots should assist workers rather than replace them. The standards ISO 10218 and ISO/TS 15066 describe how industrial robots may work near people, for example by stopping when a person enters the shared space or by limiting contact forces. This project does not aim at certification (Specification V1.4). It works in a laboratory, keeps people out of the reach of the moving robot (Figure 4.9) and builds safety in layers, so that the failure of one layer does not lead to harm (Figure 4.8).
 
-\begin{figure}
-\centering
-\includegraphics{figures/image21.png}
-\caption{Figure 3.6. The four safety layers.}
-\end{figure}
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image21}
+\end{center}
 
-\emph{Figure 4.8. The four safety layers.}
+\captionof{figure}[Figure 4.8. The four safety layers]{Figure 4.8. The four safety layers.}
 
-\begin{figure}
-\centering
-\includegraphics{figures/image22.png}
-\caption{The taped safety zone, an emergency stop of the Ridgeback and the Kinova emergency stop}
-\end{figure}
+\begin{center}
+\includegraphics[width=0.96\linewidth]{figures/image22}
+\end{center}
 
-\emph{Figure 4.9. The taped safety zone in the lab (left), an emergency stop of the Ridgeback (middle) and the Kinova emergency stop on the plate (right).}
+\captionof{figure}[Figure 4.9. The taped safety zone in the lab (left), an emergency stop of the Ridgeback (middle) and the Kinova...]{Figure 4.9. The taped safety zone in the lab (left), an emergency stop of the Ridgeback (middle) and the Kinova emergency stop on the plate (right).}
 
 Two principles guide the software layer. \textbf{Fail-safe}: a missing signal, such as a lost heartbeat from the operator laptop or an old position message, is treated as a reason to stop, never as "no news is good news". \textbf{Defence in depth}: each important stop condition is checked in more than one program, so that one software error does not remove the protection.
 
 Mounting the arm on the platform creates hazards that neither robot has on its own: the arm can hit its own platform, the robot can tip over when it brakes with the arm stretched out, and the arm sinks onto the platform when its power is cut. For this reason extended safety guidelines had to be approved before the first combined movement (SR-2, Appendix R9.4).
-
