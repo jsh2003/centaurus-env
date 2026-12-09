@@ -1,0 +1,179 @@
+\chapter{\texorpdfstring{\textbf{5. Objectives}}{5. Objectives}}
+
+\section{5.1 D3 -- Verified Inherited System (O-1)}
+
+Before building anything new, the team checked whether the system handed over in June 2026 worked as documented (O-1).
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Handover review.} The documents were compared with the delivered virtual machine. Four differences mattered for safety, such as a "simulation" launch file that actually started the real arm; these parts were removed. Thirteen errors in the guides were listed.\\
+\item
+  \textbf{Re-tests.} The tests of the previous team were repeated from the inherited virtual machine on 20 and 21 October (Kinova 10/10, Ridgeback 10/10) and in a simulation rebuilt on a cloud computer (20/20 runs). Later the Kinova also moved from a container on an Apple Silicon laptop, and the Ridgeback was tested again after its migration to ROS 2 (Test \#4).\\
+\item
+  \textbf{Register of open items.} All 22 open points were collected with their status.
+\end{itemize}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+O-1 measure
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Kinova test at least 8/10 & 10/10 from the VM on 20 October (Spring 2026: 9/10) & Met \\
+Ridgeback test at least 8/10 & 10/10 on cable, 10/10 over Wi-Fi & Met \\
+Simulation test with real-time factor & 20/20 runs on the cloud computer; 45.9--61.9 \% per run with both robots moving, 86--89 \% idle & Met \\
+Guide errors and open items listed & 13 errors, 22 items & Met \\
+\end{longtable}
+
+Milestone M3 (23 October) was met: the three re-tests ran on 20 and 21 October, and their logs, with the time and real-time factor of each run, were filed in the Fall 2026 Test \& Verification Report V0.1 on 2 November. The supervisors still have to approve the pass criteria the team proposed for the simulation test. Details: Appendix R5.
+
+\section{5.2 D4 -- Common ROS 2 Environment (O-2)}
+
+The two robots ran different versions of ROS and could only talk through a bridge program over a weak Wi-Fi access point. O-2 asked for one ROS 2 environment and for both robots to carry out different commands at the same time, five times in a row.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Migration instead of the bridge.} Chosen on 3 November for its stability and support until 2029, and approved in writing by Mourad Benoussaad. After three backups, the Ridgeback was reinstalled with ROS 2 Jazzy in one lab day (9 November).\\
+\item
+  \textbf{Router network.} A MikroTik router replaced the ESP32 on 17 November (Figure 5.1).\\
+\item
+  \textbf{Development environment.} One Git repository with a setup script and automatic tests; the Digital Twin runs on a cloud computer.
+\end{itemize}
+
+\begin{figure}
+\centering
+\includegraphics{figures/image23.png}
+\caption{Network as built: laptop, lab router, robot computer, switch and Kinova}
+\end{figure}
+
+\emph{Figure 5.1. The network as built. Every arm command goes through the robot computer.}
+
+\textbf{Result.} All criteria were met, about two and a half weeks after milestone M4 (6 November). In Test \#6 (23 November) the robot computer commanded both robots at the same time in 5 of 5 trials, and the 30-minute run of 3 December lost no ping. Details: Appendix R6.
+
+\section{5.3 D5 -- Coordination Software (O-3)}
+
+The coordination software turns one target point into a coordinated movement. O-3 asked that each function passes in at least 8 of 10 trials in the Digital Twin, that commands above the limits are refused and that a cancel stops both robots within 1 s.
+
+Three nodes run on the robot computer (Figure 5.2): task\_server splits the target and runs the steps, while arm\_interface and base\_interface are the only programs that move the arm and the platform. The same code runs on the Digital Twin and on the robot, selected by one launch setting (FR-2). A task folds the arm, drives the platform to a point in front of the target and then aims the arm from where the platform really stopped. Watchdogs stop the platform when a signal is lost, and the platform drives only with the arm folded.
+
+\begin{figure}
+\centering
+\includegraphics{figures/image24.png}
+\caption{The three nodes and what each one moves}
+\end{figure}
+
+\emph{Figure 5.2. The three nodes of the coordination software.}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+O-3 measure
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Digital Twin
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Real robot (3 December)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Each function at least 8/10 & All passed & 10/10 tasks, 45/45 in 30 minutes \\
+Commands above the limits refused & 10/10 & 10/10 \\
+Cancel stops both robots within 1 s & 10/10 & 10/10 \\
+Stop within 1 s after a lost link (SR-5) & Passed & 3 of 10 took 1.03--1.09 s: partly met \\
+\end{longtable}
+
+The software was complete in the Digital Twin one day before milestone M6 (20 November). On the robot an arrival check was added, because the arm controller reported success while the Kinova was in fault. Details: Appendix R7 and Appendix N.
+
+\section{5.4 D6 -- Simulation Validation of the Combined System (O-4)}
+
+O-4 asked that the coordinated task meets VR-2 in at least 8 of 10 trials in the Digital Twin and that 30 minutes of tasks run without a crash. Scenario scripts sent ten targets with different tool directions, as an operator would, and the accuracy was measured against the exact pose that Gazebo knows.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+O-4 measure
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result (19 November)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+VR-2 in at least 8/10 & 10/10; largest error 1.5 cm and 0.49° (limits 10 cm and 5°) & Met \\
+30 minutes without a crash & 39 tasks in 30.3 minutes & Met \\
+\end{longtable}
+
+Milestone M7 was met eight days early, and the tests passed again with the robot\textquotesingle s final code on 1 and 2 December. One simplification remains: in the model the arm stands on the platform centre instead of 0.215 m forward. Details: Appendix R8.
+
+\section{5.5 D7 -- Physically Integrated System (O-5)}
+
+O-5 asked for a mounting plate twice as strong as needed, approved safety guidelines before the first combined movement, the coordinated task meeting VR-2 on the real robot, and no connection loss in 30 minutes.
+
+\begin{itemize}
+\item
+  \textbf{Mounting plate.} Designed by Jean Gielen and machined by the ENIT workshop: an aluminium disc (Ø185 × 25 mm) that uses only existing holes of both robots, with the arm 0.215 m in front of the platform centre (Figure 5.3).
+\item
+  \textbf{Power and control.} The Kinova is powered from the Ridgeback battery and cabled to the robot\textquotesingle s switch; all software runs on the robot computer.
+\item
+  \textbf{Safety guidelines.} SAFETY.md, approved orally by the technical supervisors on 25 November, adds operating modes, zones, roles, a stop concept and gates before a floor run.
+\end{itemize}
+
+\begin{figure}
+\centering
+\includegraphics{figures/image25.png}
+\caption{The mounted robot and the plate}
+\end{figure}
+
+\emph{Figure 5.3. The Kinova mounted on the Ridgeback (left) and the mounting plate with the arm base (right).}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+O-5 measure
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Plate twice as strong as needed & Plate fitted; calculations not delivered & Open \\
+Guidelines approved before the first combined movement & 25 November & Met \\
+VR-2 on the real robot & 10/10 tasks on the floor; end effector not measured externally & Partly met \\
+No connection loss in 30 minutes & 45 tasks, no lost ping & Met \\
+\end{longtable}
+
+Milestone M8 was reached on 3 December with these limitations. The floor run took place before all safety gates were closed, with the supervisors\textquotesingle{} oral approval; no incident occurred. Details: Appendix R9.
+
+\section{5.6 D8 -- Documentation and Handover Package (O-6)}
+
+O-6 asks that the next team can continue without starting over. The team hands over the CENTAURUS Robot User Guide for operators, the CENTAURUS Developer Guide and the Software Interface Specification for developers, the repository with six packages and 628 automatic tests, the verification report with a record for every requirement (18 met, 5 partly met, 5 open) and a list of 14 recommendations.
+
+Two checks are still missing: a set-up by someone who did not write the User Guide (NFR-1) and a review of the guides by a non-author (DR-1); both go to the next team. The virtual machine image and the signed handover package follow on 17 December (milestone M9). Details: Appendix R10.
+

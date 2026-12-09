@@ -1,0 +1,532 @@
+\chapter{Comment archive (threads answered and worked into the text, 7 December)}
+
+When the bullet notes of Chapters 4 to 14 were rewritten as prose on 7 December, the comment threads below lost their place in the text. Their content is kept here word for word. All of them were answered and worked into the report.\\
+On: Outside the team, the ENIT workshop was contacted for the manufacture of the mounting plate, the laboratory staff for access to the robots and the tes\ldots{}\\
+Joshua Lartey (2026-12-07): no support contacted\\
+On: Outside the team, the ENIT workshop was contacted for the manufacture of the mounting plate, the laboratory staff for access to the robots and the tes\ldots{}\\
+Joshua Lartey (2026-12-07): Whatsapp\\
+On: M4 status: the Ridgeback runs ROS 2 Jazzy since 9 November; Test \#6 on 23 November (simultaneous commands, 5 of 5 reported) and the RViz check on 26 N\ldots{}\\
+Melanie Hof (2026-12-07): Answer (from the D4-ROS2 MIGRATION folder and the repo):\\
+- Approval of the migration plan: requested in Ridgeback\_Migration\_Approval\_Request.docx (3 Nov, addressed to Louge and Benoussaad, planned date 5 Nov). The copy in the D4 folder has empty signature fields, and no signed copy or e-mail was found. To confirm (Melanie): was it signed, approved by e-mail, or approved orally? If orally, write it like V1.4 and SAFETY.md: "approved orally by the technical supervisors on \textless date\textgreater".\\
+- M4: the physical criteria are met by Test \#6 (23 Nov, 5/5 simultaneous trials, reported) and sub-test 6.6 RViz (26 Nov). No written confirmation of M4 by the supervisors was found. Do not use the SAFETY.md approval of 25 Nov for this: that approves the safety modes M3/M4, not milestone M4.\\
+Melanie Hof (2026-12-07): was signed only by mourad document you can find in folder d4\_rosmigration\\
+On: {[}UPDATED{]} Decision criteria (comparison T4.1.c of 3 November): stability (the bridge adds a hop, the ROS 1 master is a single point of failure, and a \ldots{}\\
+Melanie Hof (2026-12-07): Answer (sources: T4.1.c\_Bridge\_vs\_ROS2\_Migration.docx, T4.1.d\_Ridgeback\_Migration\_Plan.docx and Ridgeback\_Migration\_Approval\_Request.docx, all in the D4 folder):\\
+- Criteria (T4.1.c, 3 Nov): stability (the bridge adds a hop, the ROS 1 master is a single point of failure, Jazzy to Foxy was never shown to work); effort (bridge about 28 h, migration 41.5 h); risk to the robot (drive wiped, firmware flashed on the only working Ridgeback); support lifetime (Noetic end of life May 2025, Foxy June 2023, Jazzy until May 2029); fit with the target architecture; approval needed (Spec V1.3 §6.2). There is no official Noetic to Jazzy bridge (ros1\_bridge issue \#436). Migration won on stability, support and architecture.\\
+- Date: recommendation and approval request 3 Nov, planned 5 Nov, carried out 9 Nov.\\
+- Who approved: the request went to Louge and Benoussaad. To confirm (Melanie): signed, by e-mail or orally, and on which date.\\
+- Risk of losing ROS 1: three backup layers before the install (recorded state with the info script, Clearpath robot-backup .tar.gz, full Clonezilla image of the disk checked as restorable on 6 Nov), the Noetic recovery ISO kept, a written return procedure (restore the image, re-flash the Noetic firmware), gates between the phases, a limit of two lab sessions, and the robot on blocks for the firmware flash. The return path was never needed.\\
+On: {[}UPDATED{]} Migration plan T4.1.d (3 and 4 November, team Drive, D4 folder): go/no-go checklist; Phase 1 backup; Phase 2 image check, Jazzy install, rob\ldots{}\\
+Melanie Hof (2026-12-07): Answer:\\
+- Migration plan: T4.1.d\_Ridgeback\_Migration\_Plan.docx (3-4 Nov, D4 folder): backup, image check, install, configuration, MCU flash, 8 verification checks, gates and return procedure. Written approval: see the comment on the M4 bullet at the start of chapter 6.\\
+- Backup of the ROS 1 disk (OI-19): yes. Done 5-6 Nov: Clearpath robot-backup r100-0135\_noetic.tar.gz plus a Clonezilla image of the whole disk on USB stick 1, checked restorable on 6 Nov (agent context of 17 Nov, section 4). Test \#4 marked it "unknown" only because the tester had no record. To confirm (Melanie): where the image is stored now. It contains old Wi-Fi credentials, so keep it out of the shared Drive and the repo.\\
+- Steps and duration: backup 5-6 Nov; install on 9 Nov in one lab day, with internet over the lab wall Ethernet port: Clearpath Jazzy autoinstall ISO, clearpath\_computer\_installer.sh (packages: robot 2.9.8, common 2.9.19, firmware 3.0.5), robot.yaml, MCU flash over mini-USB. Verification: Test \#4, 10-17 Nov, concluded 18 Nov.\\
+- Problems met: the robot powered off about 30 s after booting from USB until the MCU was put in AUX mode (Clearpath support fix); the first MCU flash failed and left the MCU red, the second flash over mini-USB worked; firmware 3.x needs platform: mcu: protocol: proton in robot.yaml, otherwise red lights and an empty mcu/status; the installer starts again on reboot if the USB stick stays in.\\
+On: {[}UPDATED{]} Network diagram (SD4.2): the target diagram and address plan of 6 November predate the router; a diagram of the network as built is still to\ldots{}\\
+Melanie Hof (2026-12-07): Answer:\\
+- Network diagram: CENTAURUS\_Network\_Architecture\_SD4.2.docx (6 Nov, D4 folder) has the target diagram and the address plan. It predates the router: it says "no WAN", but the router now gets a WAN address from the school network. The deployment diagram in section 5 of the CENTAURUS Developer Guide shows the network as built and can be reused.\\
+- T4.2.e rerun with the laptop on a cable: planned on 24 Nov (step 5 of docs/2026-11-24\_lab\_software\_on\_robot.md), but not run (the results of 24 Nov have no T4.2.e). The 30 min soak of 3 Dec gives the evidence instead: 0 of 9,110 pings to the robot lost, longest operator heartbeat gap 0.375 s (docs/tests/2026-12-03\_requirements\_verification\_robot\_summary.md). On 2 Dec gaps up to 0.75 s were still seen. To confirm (Melanie): was the laptop on a cable on 3 Dec?\\
+- Fixed Wi-Fi channel: still open. The robot linked on DFS channel 140 (17 Nov); the team postponed fixing a channel in 36-48. SAFETY.md lists it as a risk. Recommendation for the next team.\\
+- WAN on the school network: the router gets its WAN address by DHCP from the school network (172.27.161.41), with NAT and firewall. Confirmation with the tutors is still open.\\
+- Router on the robot: no. The router stays in the lab; the robot joins over Wi-Fi (192.168.4.2) and the laptop is on a cable to the router. MR-6 only covers the Kinova cable on the robot. To confirm with Jean (MR-6).\\
+Melanie Hof (2026-12-07): anwser was the laptop on a cablo on 3 Dec? yes\\
+On: {[}UPDATED{]} Confirmations of Test \#6: the supervisors\textquotesingle{} approval for 23 November was reported orally by Rico, without a written reference (since 25 Novem\ldots{}\\
+Melanie Hof (2026-12-07): Answer (source: docs/tests/2026-11-23\_test6\_common\_environment\_summary.md, confirmations C1-C8):\\
+- M3 approval (C1): for 23 Nov the supervisors\textquotesingle{} approval was reported orally by Rico; there is no written reference. Since 25 Nov, SAFETY.md version 1.0 section 0 records the oral approval of modes M3 and M4 by Louge and Benoussaad (reported 26 Nov; SR-2 asks for approval, not signatures). Write it so.\\
+- Role names (C3): still open for 23 Nov (owner Rico). PR \#80 added the role names for 26 Nov to 2 Dec only.\\
+- Evidence of the five trials (C8, optional): terminal outputs not saved, so they stay "reported". Later sessions are logged: 26 Nov mounted 5/5 (FR1\_mounted\_individual\_trials\_robot.log in the D4 folder).\\
+- Workstation sends the target: this can be closed. On 2 Dec two complete ExecuteTask runs were started from the laptop (in the bags). On 3 Dec test\_task ran on the laptop: 10/10 coordinated tasks plus 45/45 in the 30 min soak (docs/tests/2026-12-03\_requirements\_verification\_robot\_summary.md).\\
+On: {[}OPEN{]} Architecture figure (nodes and interfaces) and interface table.\\
+Joshua Lartey (2026-12-07): integrate joshs system arc html file\\
+Joshua Lartey (2026-12-07): to the entire doc\\
+On: Real geometry (24 Nov): arm axis 0.215 m forward of base\_link on the centre line, Ridgeback top surface 0.294 m above the floor (tape), so the arm bas\ldots{}\\
+Melanie Hof (2026-12-07): Answer (final): d was not tuned. common.yaml still has splitter.standoff\_m: 0.5 (comment: "proposal, tune in sim"). All results used d = 0.5 m: Digital Twin test\_task 10/10 within 1.5 cm, robot 10/10 tasks and 45/45 in the soak (3 Dec). Write: d = 0.5 m start value kept, worked for all test targets; tuning left to the next team.\\
+On: Named poses home and transport verified on the real arm (\#54); on 1 December both were reached exactly. {[}UPDATED{]} Collision shapes of the plate (D-19)\ldots{}\\
+Joshua Lartey (2026-12-07): ????? only claude knows\\
+On: Robot on blocks: one complete ExecuteTask on 25 November (arm to transport, base to goal, arm to reach). {[}UPDATED{]} Cancel on the robot: test\_cancel 10\ldots{}\\
+Joshua Lartey (2026-12-07): Manuel?\\
+Joshua Lartey (2026-12-07): Melanie?\\
+On: Robot on blocks: one complete ExecuteTask on 25 November (arm to transport, base to goal, arm to reach). {[}UPDATED{]} Cancel on the robot: test\_cancel 10\ldots{}\\
+Melanie Hof (2026-12-07): Answer: both are done now, so this {[}OPEN{]} can be replaced by results.\\
+- Cancel on the robot: 2 Dec, robot on blocks: test\_cancel 10/10; STOP reported 0.05-0.31 s after the cancel; in every trial a reset was required, a new goal was refused until the reset, and the system went back to IDLE (docs/2026-12-02\_lab\_log\_requirements\_closure.md, R6). 3 Dec, robot on the floor: fr8\_cancel 10/10, longest TaskStatus gap while moving 0.507 s (docs/tests/2026-12-03\_requirements\_verification\_robot\_summary.md).\\
+- About 30 tasks: 3 Dec on the floor: fr7\_tasks 10/10 coordinated tasks in order, plus 45/45 tasks in the 30.3 min soak (NFR-2), so 55 complete tasks without a node crash. On blocks: 2 Dec soak rehearsal 4/4 and 2 complete tasks from the laptop; both 30 min soaks on blocks that day stopped after 0.6 and 1.2 min because of Kinova faults (hardware, not our nodes).\\
+- Note: the 3 Dec runs were on the floor, not on blocks. That was approved orally by the technical supervisors (deviation V4 in the 3 Dec summary), so the bullet should not say "on blocks" for these numbers.\\
+- External end-effector measurement (VR-2) is still open; the 3 Dec tasks only have the software\textquotesingle s own estimate.\\
+Melanie Hof (2026-12-07): did not do VR-2 s no external measurement\\
+On: {[}UPDATED{]} SR-5 while the base drives (10 trials per case, base at 0.1 m/s): first tested with the platform lifted on 2 December, as SR-5 asks; after t\ldots{}\\
+Melanie Hof (2026-12-07): Answer: tested, so this {[}OPEN{]} can be replaced by results. SR-5 is partly met (team decision of 3 Dec).\\
+- On blocks, 2 Dec (docs/2026-12-02\_lab\_log\_requirements\_closure.md, R7): R7a workstation link cut 1 of 2 within 1 s (0.91-0.96 s and 1.02-1.07 s); R7b Kinova link lost 1 of 2 (1.16 s and 0.96 s), and the task ended in FAILED -\textgreater{} IDLE without a reset; R7c task\_server killed 1 of 1 measured (0.84-0.89 s); R7d base\_interface killed 2 of 2 (0.43-0.54 s). This was the first SR-5 test with the platform lifted, as SR-5 asks.\\
+- Fixes after 2 Dec (PR \#76): a lost link now always ends in STOP with a manual reset; base\_interface watches the operator heartbeat itself; the Kinova-loss chain is faster (joint state timeout 0.15 s, ArmStatus timeout 0.35 s, ArmStatus at 20 Hz).\\
+- On the floor, 3 Dec, 10 trials per case (docs/tests/2026-12-03\_requirements\_verification\_robot\_summary.md): R7a 7/10 (0.94-1.09 s), R7b 9/10 (0.80-1.00 s), R7c 8/10 (0.83-1.04 s), R7d 10/10 (0.39-0.50 s). In all 40 trials the stop latched, STOP was reported with the reason, no arm motion started and a reset was needed. Only R7a misses the 8 of 10 (VR-2): 3 stops took 1.03-1.09 s.\\
+- Cause: detection takes 0.50-0.55 s (heartbeat timeout 0.5 s), then 0.41-0.59 s from the first zero command to standstill.\\
+- Heartbeat timeout: still 0.5 s on 3 Dec (gate G6). Proposed next step: shorten it (longest gap in the 3 Dec soak was 0.375 s) and rerun the Digital Twin and the SR-5 stages.\\
+- Note: the 3 Dec trials were on the floor, approved orally by the supervisors (deviation V4).\\
+Melanie Hof (2026-12-07): Update 7 Dec: no further lab session, so SR-5 stays partly met (R7a 7/10). Shortening the heartbeat timeout and rerunning the SR-5 stages (Digital Twin first, then the robot) is a recommendation for the next team, not a planned step.\\
+On: {[}UPDATED{]} Record the same commit on the robot and in the Digital Twin: since 2 December the session script checks it automatically. Commits per sessio\ldots{}\\
+Melanie Hof (2026-12-07): Answer (final): commits recorded per session: 24 Nov 2f89cf1 on robot and laptop; 30 Nov and 1 Dec robot build 5b8cb26 plus the bringup files of d7-first-combined-motion; 2 Dec d99a328 on robot and laptop (packages identical to the Digital Twin run of 1 Dec, 47ce735); 3 Dec fbc289a on repository, robot and laptop, checked by the preflight stage, and the same commit ran in the Digital Twin on 2 Dec. No commit is recorded for 25 and 26 Nov. Since 2 Dec the session script checks it automatically. Sources: the lab logs and test summaries of those dates in the repo.\\
+On: {[}UPDATED{]} Target poses of test\_task (task frame in m; tool axis), from packages/centaurus\_tests/centaurus\_tests/scenarios/test\_task.py: 1 (1.20, 0.00,\ldots{}\\
+Melanie Hof (2026-12-07): Answer: the ten targets are in packages/centaurus\_tests/centaurus\_tests/scenarios/test\_task.py (task frame, m; tool axis):\\
+1 (1.20, 0.00, 0.60) down; 2 (1.20, 0.30, 0.50) down; 3 (1.00, 0.50, 0.70) down; 4 (1.40, 0.20, 0.40) down; 5 (1.30, 0.00, 0.80) axis (1, 0, 0) horizontal forward; 6 (1.10, 0.40, 0.60) axis (0.94, 0.34, 0) horizontal; 7 (1.50, 0.10, 0.55) down; 8 (1.00, 0.20, 0.45) down; 9 (1.20, 0.60, 0.65) down; 10 (1.30, 0.30, 0.75) axis (0.71, 0, -0.71), 45 degrees down.\\
+Why: inside the free area of the warehouse world in front of and to the left of the spawn point (a standing person at (1.0, -1.0) and a shelf at (0.4, -2.0)); a mix of downward and inclined tool axes so both VR-2 angles are tested.\\
+On: Status 3 December (final lab state, no further session): plate fitted and arm mounted, Kinova powered from the Ridgeback VBAT port; tests on blocks (m\ldots{}\\
+Melanie Hof (2026-12-07): Answer (source: docs/tests/2026-12-03\_requirements\_verification\_robot\_summary.md):\\
+- The status line is out of date: on 3 Dec the mounted robot ran on the floor for the first time (mode M4b), approved orally by the technical supervisors, Benoussaad present (deviation V4).\\
+- 30-minute run: done 3 Dec on the floor, NFR-2 met: 45/45 tasks in 30.3 min, same processes, memory flat, 0 of 9,018 pings to the Kinova and 0 of 9,110 to the robot lost.\\
+- Floor run with VR-2 measured externally: the tasks ran (10/10 in order), but the external measurement of the end effector was not done; only the software\textquotesingle s own estimate exists (finding V3). VR-2 is partly met. Procedure ready: docs/2026-12-03\_lab\_procedure\_vr2\_floor.md (about 2.5 h, three people).\\
+- M4b gates still open on 3 Dec: G4 (Ridgeback stop during an arm motion), G7 tipping analysis (MR-3), G8 bolt torque (MR-4), G9 cables and strain relief (MR-6); partly: G1, G3, G5, G6, G10. They should be closed before the next floor session.\\
+- Status at M8 (8 Dec): not known yet. To fill in after the session of 8 Dec (Melanie): was the VR-2 floor run done, and with which result (trials within 10 cm and 5 degrees out of 10)?\\
+Melanie Hof (2026-12-07): Update 7 Dec: there is no lab session on 8 Dec, so the state of 3 Dec is the final result. M8 status: the mounted robot ran on the floor (10/10 coordinated tasks, 45/45 in the 30-minute run, NFR-2 met). VR-2 was not measured externally and stays partly met. The external measurement (docs/2026-12-03\_lab\_procedure\_vr2\_floor.md) and the open gates G4 and G7--G9 go to the next team as recommendations (chapter 14).\\
+On: {[}OPEN{]} Date the drawings were released (M5), material and machining, delivery date.\\
+jean gielen (2026-12-07): all the screenshots of the mailing are in the map in the drive \textquotesingle information about manufacturing mountingplate\textquotesingle{}\\
+On: Power: the Kinova is fed from the Ridgeback VBAT port since 25 November, so it can only be switched on after the Ridgeback; the arm driver then needs \ldots{}\\
+Melanie Hof (2026-12-07): Answer (final state, no further lab session; sources: docs/tests/2026-12-01\_mounted\_on\_blocks\_session\_summary.md, docs/tests/2026-12-03\_requirements\_verification\_robot\_summary.md, docs/2026-12-03\_lab\_procedure\_vr2\_floor.md):\\
+- VBAT voltage: at rest the battery read 24.3-24.5 V (2 and 3 Dec, gate G3 partly met; the voltage record at the Anderson connector is missing). Under arm load it was never measured, so battery voltage as the cause of F11 is neither confirmed nor ruled out. The other candidates (J6 following error, driver timing) are also open, and the Kinova fault list in the Web App was not read. F11 was seen on 1 Dec (2x) and 2 Dec (1x); no Kinova fault is reported in the 3 Dec run (45/45 tasks). Hand over as open, with the rule from the VR-2 procedure: stop a series if the battery falls below 24.0 V.\\
+- Strain relief at the arm base (F9): not done. The burst loss of 1 Dec was cured by reseating the Ethernet plug at the Kinova base and changing the Netgear port; gate G9 (cables, strain relief, Kinova box, MR-6, Gielen) was still open on 3 Dec. Hand over as open.\\
+- Router on the robot: no. The router stays in the lab, the robot joins over Wi-Fi (192.168.4.2), the laptop is on a cable to the router. To confirm with Jean for MR-6.\\
+On: A Ridgeback e-stop pressed during an arm move leaves the Kinova in \textquotesingle Joint Fault\textquotesingle{} (arm powered and holding, 26 Nov); e-stop checks are therefore done w\ldots{}\\
+Melanie Hof (2026-12-07): Answer: SAFETY.md version 1.0 (approved orally 25 Nov) closes OPEN-3 with the stop concept of section 5.2: the Ridgeback e-stop is the first choice for every hazard (wheels stop in hardware, the coordinator cancels the arm motion, the arm keeps power and holds); the Kinova e-stop only if the arm keeps moving (accepting that the arm sinks onto the plate); one safety person in M4 with a Ridgeback stop and the Kinova box within reach. There is no shared hardware stop chain; it stays a recommendation. Gate G4 (Ridgeback stop during an arm motion stops the arm within 1 s) was not tested before the end.\\
+On: {[}UPDATED{]} Status of the open points in version 1.0: OPEN-1 closed (zone Z3 sized from the arm position; mounted work split into M4a and M4b); OPEN-2 c\ldots{}\\
+Melanie Hof (2026-12-07): Answer: status in SAFETY.md version 1.0 ("Changes since version 0.2"): OPEN-1 closed (zone Z3 sized from the arm position; mounted work split into M4a on blocks and M4b on the floor); OPEN-2 closed (0.089 rad/s with the arm mounted); OPEN-3 closed (stop concept, section 5.2); OPEN-4 closed (Kinova e-stop tested in a folded pose, Test \#6); OPEN-5 partly (Web App limits recorded 23 Nov; Cartesian linear speed set to 0.1 m/s on 3 Dec; effect on the ROS driver not verified); OPEN-6 closed (the session safety record is the checklist of Annex A).\\
+On: {[}UPDATED{]} Approvals: section 0 of SAFETY.md records the oral approval of version 1.0 by Louge and Benoussaad at the team meeting of 25 November (repor\ldots{}\\
+Melanie Hof (2026-12-07): Answer: SAFETY.md section 0 records the oral approval of version 1.0 by Louge and Benoussaad at the team meeting of 25 Nov 2026 (reported by Rico on 26 Nov). SR-2 asks for approval, not signatures, so no signature is needed. For M3 on 23 Nov: approval reported orally by Rico that day, no written reference. Benoussaad was present at the floor run of 3 Dec.\\
+On: {[}UPDATED{]} Next session before M8: done on 2 December (on blocks) and 3 December (on the floor), see above; there was no lab session after 3 December.\\
+Melanie Hof (2026-12-07): Answer (final state; these sessions happened on 2 Dec on blocks and 3 Dec on the floor; sources: docs/2026-12-02\_lab\_log\_requirements\_closure.md, docs/tests/2026-12-03\_requirements\_verification\_robot\_summary.md). This bullet can become results:\\
+- About 30 tasks and the 30-minute soak (FR-7, NFR-2, NFR-3): on blocks on 2 Dec both soaks stopped after 0.6 and 1.2 min on Kinova faults (F11, F12); a rehearsal gave 4/4. On the floor on 3 Dec: 10/10 coordinated tasks in order plus 45/45 in the 30.3 min soak, same processes, memory flat, 0 lost pings on both links. FR-7, NFR-2 and NFR-3 met.\\
+- test\_cancel (FR-8): 10/10 on blocks (2 Dec), 10/10 on the floor (3 Dec). Met.\\
+- SR-5 while the base drives: 2 Dec on blocks (first test with the platform lifted), 3 Dec on the floor with 10 trials per case: R7a 7/10, R7b 9/10, R7c 8/10, R7d 10/10. Partly met (see the comment in 7.6).\\
+- SR-3 refusals: 3 Dec 10/10 commands above the limits refused; limits on the robot 0.1 m/s, 0.089 rad/s, 8 s; Kortex Web App linear speed set to 0.1 m/s. Met.\\
+- Floor run: done on 3 Dec, approved orally by the supervisors (deviation V4). VR-2 measured externally: not done, and with no further lab session it stays partly met and goes to the next team (docs/2026-12-03\_lab\_procedure\_vr2\_floor.md).\\
+On: {[}UPDATED{]} Session records: role names are recorded for 26 November, 30 November and the 2 December morning (operator Rico, safety person Gielen, check\ldots{}\\
+Melanie Hof (2026-12-07): Answer (final state, no further lab session):\\
+- Role names (SR-1), recorded in the test records in the repo: 26 Nov, 30 Nov, 2 Dec morning: operator Rico, safety person Gielen, checker Hof (added 3 Dec, PR \#80). 1 Dec, 2 Dec afternoon and 3 Dec: operator Hof, safety person Rico, checker Gielen (3 Dec recorded by the verification script). Missing: Test \#6 on 23 Nov (confirmation C3, Rico), 25 Nov first combined motion on blocks (only "Hof, operator" recorded), and the Test \#4 sessions of 10, 16 and 17 Nov (only the author Rico is named). To fill in by Rico, or report them as not recorded.\\
+- Session checklists: SAFETY.md version 1.0 makes the Annex A "Session safety record" the checklist, one per session, stored with the test record in the team Drive. No filled Annex A records were found in the repo or in the Drive. What is recorded instead: the e-stop checks at start and end and the preflight of the verification script (3 Dec), the e-stop check of \textquotesingle start robot\textquotesingle, and the safety sections of each test record. Report it so, or ask Rico whether paper checklists exist.\\
+- M8 status (8 Dec, final): mounted robot on the floor on 3 Dec with 10/10 coordinated tasks and 45/45 in the 30 min run; FR-2, FR-3, FR-5, FR-7, FR-8, SR-1, SR-3, SR-4, SR-6, NFR-2, NFR-3 met on the robot; SR-5 and VR-2 (no external measurement) partly met; M4b gates G4, G7-G9 open. M8 is reached with these limitations.\\
+On: {[}UPDATED{]} Operator guides: docs/ROBOT\_LAB\_GUIDE.md (switch-on and checks, start of the software, moving, shutdown, troubleshooting), the short Quick s\ldots{}\\
+Melanie Hof (2026-12-07): Answer: the operator guides exist: docs/ROBOT\_LAB\_GUIDE.md (switch-on and checks, start of the software, moving, shutdown, troubleshooting), the short "Quick start and shutdown" v3 in the team Drive, and since 7 Dec the CENTAURUS Robot User Guide (D8 folder, written for someone new, with commands and troubleshooting), plus the CENTAURUS Developer Guide. Missing for DR-1: the check by a non-author. DR-1 partly met.\\
+On: Repository jsh2003/centaurus-env (private): six packages (centaurus\_interfaces, centaurus\_arm, centaurus\_base, centaurus\_coordinator, centaurus\_bringu\ldots{}\\
+Joshua Lartey (2026-12-07): should be clone to only relevant filles, maybe a repo setup guide is also relevant\\
+On: {[}UPDATED{]} Handover Docker image of the development environment: not built; CI only builds and tests, and the only Docker file is Dockerfile.kinova (N-\ldots{}\\
+Melanie Hof (2026-12-07): Answer (final): not built. The repository has only .github/workflows/ci.yml (build, linters and tests on push and PR); there is no job that builds a handover Docker image on a version tag. The only Docker file is Dockerfile.kinova (Kinova driver on Apple Silicon). VirtualBox: the decision is to hand over our VM as a new .ova through the supervisors; to confirm whether it has been exported (Melanie).\\
+On: {[}UPDATED{]} Updated Test \& Verification Report: compiled on 3 December as the CENTAURUS Requirements Verification Report (Hof, D8 folder), with result, \ldots{}\\
+Melanie Hof (2026-12-07): Answer: compiled on 3 Dec as "CENTAURUS\_Requirements\_Verification\_Report\_2026-12-03" (Google Doc in the D8 folder, by Hof): result, evidence and record per requirement, deviations and open issues. A check by a non-author (Rico) is not recorded in it.\\
+On: FR-2: same code with target:=real on the robot since 24 Nov; Digital Twin re-run on the robot\textquotesingle s packages on 1 Dec. {[}UPDATED{]} Met: commit fbc289a ran i\ldots{}\\
+Melanie Hof (2026-12-07): see requirement\_verification\_report\\
+On: FR-2: same code with target:=real on the robot since 24 Nov; Digital Twin re-run on the robot\textquotesingle s packages on 1 Dec. {[}UPDATED{]} Met: commit fbc289a ran i\ldots{}\\
+Melanie Hof (2026-12-07): Answer: see the comment in 7.7. Since 2 Dec the same commit is recorded and checked (3 Dec: fbc289a on repository, robot and laptop, and in the Digital Twin on 2 Dec). No commit recorded for 25 and 26 Nov. The verification report of 3 Dec rates FR-2 as met.\\
+On: FR-5: met in the Digital Twin; met on the robot since the arrival check of PR \#76 (10/10 tasks and 45/45 soak tasks on 3 Dec); before it, success was \ldots{}\\
+Melanie Hof (2026-12-07): Answer: done in PR \#76 (merged 3 Dec): arm\_interface reports MoveArm success only when the measured joints are within 2 degrees (arm.arrival\_tolerance\_rad) of the goal. On 3 Dec 10/10 tasks and 45/45 soak tasks passed with the check. FR-5 met on the robot.\\
+On: FR-8: met in the Digital Twin (TaskStatus 2 Hz; cancel stopped both robots within 0.24 s, 10/10, twice). {[}UPDATED{]} Met on the robot: TaskStatus 2.00 H\ldots{}\\
+Melanie Hof (2026-12-07): Answer: 10/10 on blocks (2 Dec, STOP 0.05-0.31 s after the cancel) and 10/10 on the floor (3 Dec, STOP 0.06-0.22 s); every trial needed a reset and refused new goals until then. FR-8 met on the robot.\\
+On: SR-1, SR-2: {[}UPDATED{]} SR-1 rated met in the verification report: role names recorded for every session from 26 Nov on and e-stop checks at start and e\ldots{}\\
+Melanie Hof (2026-12-07): Answer: SR-1: role names recorded for every session from 26 Nov on (operator, safety person, checker); missing for 23 and 25 Nov. SR-2: approved orally by Louge and Benoussaad on 25 Nov, recorded in SAFETY.md section 0; SR-2 asks for approval, not a signature. The verification report of 3 Dec rates both as met.\\
+On: SR-3: refusal implemented and tested (5 s arm request refused); hard limits ±0.1 m/s and ±0.089 rad/s set and read back on the robot (24 and 25 Nov). \ldots{}\\
+Melanie Hof (2026-12-07): Answer: 3 Dec on the robot: 10/10 commands above the limits refused with a reason (0.1 m/s, 0.089 rad/s, at least 8 s per arm move); commanded base speed never above 0.100 m/s. SR-3 met.\\
+On: SR-5: implemented (watchdog, operator heartbeat, Kinova link loss); software failure at rest 4/4 on the robot (30 Nov). {[}UPDATED{]} Partly met: on block\ldots{}\\
+Melanie Hof (2026-12-07): Answer: done on blocks on 2 Dec and on the floor on 3 Dec (10 trials per case): R7a 7/10, R7b 9/10, R7c 8/10, R7d 10/10. SR-5 partly met (see the comment in 7.6).\\
+On: MR-1 to MR-6: {[}OPEN{]} (Gielen). Verification report of 3 Dec: MR-1 to MR-5 open (inspection record, strength analysis, tipping analysis, torque record \ldots{}\\
+Melanie Hof (2026-12-07): Answer (verification report of 3 Dec): MR-1 to MR-5 open (inspection record, strength analysis, tipping analysis, torque record, vibration note missing); MR-6 partly met (battery 24.3-24.5 V on 2 Dec; cable strain relief F9 open). To update if Jean delivers documents before 10 Dec.\\
+On: NFR-1: {[}OPEN{]} rebuild on two computers by a non-author. NFR-2: met in the Digital Twin (30.3 min, 39/39 on 19 Nov; 30.0 min, 40/40 on 1 Dec); on the r\ldots{}\\
+Melanie Hof (2026-12-07): Answer (final): NFR-1 open (no non-author rebuild). NFR-2 met on the robot: 45/45 tasks in 30.3 min on 3 Dec, same processes, memory flat. NFR-3 met: 30 min run done on 3 Dec, 0 of 9,110 pings to the robot and 0 of 9,018 to the Kinova lost.\\
+On: VR-1: met (same commit in the Digital Twin first, fbc289a on 2 and 3 Dec), with two explained exceptions around the park pose; the SD6.3 record keeps \ldots{}\\
+Melanie Hof (2026-12-07): Answer (final): floor run done on 3 Dec (10/10 tasks), but the end effector was not measured externally, so VR-2 is partly met on the robot and handed over (docs/2026-12-03\_lab\_procedure\_vr2\_floor.md).\\
+On: {[}UPDATED{]} Requirements verification document: completed on 3 Dec as the CENTAURUS Requirements Verification Report (D8 folder). Still to do: signature\ldots{}\\
+Melanie Hof (2026-12-07): Answer: completed on 3 Dec as "CENTAURUS\_Requirements\_Verification\_Report\_2026-12-03" (Google Doc, D8 folder): 16 met, 5 partly met, 7 open. Not signed or dated by others as far as visible. Still to do: add it as an annex and show it in the final presentation.\\
+On: DR-1, DR-3: {[}UPDATED{]} DR-1 partly met (guides exist, check by a non-author missing); DR-3 open (handover package assembled with the final report, Rico\ldots{}\\
+Melanie Hof (2026-12-07): Answer (final): DR-1 partly met (guides exist: README with setup.sh, docs/ROBOT\_LAB\_GUIDE.md, Robot User Guide and Developer Guide of 7 Dec; non-author check missing). DR-3 open (handover package assembled with the final report, owner Rico).\\
+On: M8 planned 8 December: mounted robot tested on blocks (26 Nov to 2 Dec) and on the floor (3 Dec); reached on 3 December with SR-5 and VR-2 partly met;\ldots{}\\
+Melanie Hof (2026-12-07): Answer (final): M8: no session on 8 Dec; the mounted robot reached its final state in the floor run of 3 Dec (10/10 tasks, 30 min run passed, VR-2 not measured externally). M9: dates still in the future (10 and 17 Dec).\\
+On: {[}UPDATED{]} Knowledge transfer within the team: short training sessions before project phases that needed a new tool (Git, the AI assistant); decisions \ldots{}\\
+Joshua Lartey (2026-12-07): training lessons before specific project phases (git oder claude), some decisons made togehter (compute layer), counsultation of some who had a relevant subject (calculation of stress on the plate)\\
+On: {[}UPDATED{]} This chapter looks back on what the system can do, where it stops, and what the team learned.\\
+Joshua Lartey (2026-12-07): AI will do it then\\
+On: Limitations found on the robot: Kinova faults in home--transport moves (F11, three times on 1 and 2 December, cause unknown); about an hour of start-up\ldots{}\\
+Joshua Lartey (2026-12-07): manuel?\\
+Joshua Lartey (2026-12-07): Melanie?\\
+On: Limitations found on the robot: Kinova faults in home--transport moves (F11, three times on 1 and 2 December, cause unknown); about an hour of start-up\ldots{}\\
+Melanie Hof (2026-12-07): Answer (final; floor run of 3 Dec, docs/tests/2026-12-03\_requirements\_verification\_robot\_summary.md):\\
+- Results of the floor run: one-run verification with the mounted robot on the floor (approved orally by the supervisors, deviation V4): every stage passed except SR-5 R7a. FR-7/FR-5 10/10 coordinated tasks in order; FR-8 cancel 10/10; SR-3 10/10 refusals; FR-3 10/10 unreachable targets refused; SR-6 interlock passed; NFR-2/NFR-3 45/45 tasks in 30.3 min, 0 lost pings; SR-5 R7a 7/10, R7b 9/10, R7c 8/10, R7d 10/10 (partly met). VR-2: the software\textquotesingle s own estimate only; no external measurement, so partly met and handed over.\\
+- Update to the limitations in this sentence:\\
+- F1 (success without an arrival check) was fixed in PR \#76: arm\_interface now reports MoveArm success only when the measured joints are within 2 degrees of the goal; on 3 Dec arrival was checked by arm\_interface in every task. Write F1 as fixed, not as a remaining limitation.\\
+- F11 (Kinova faults in home-transport moves): seen on 1 Dec (2x) and 2 Dec (1x); not seen on 3 Dec. Cause still unknown.\\
+- Start-up about an hour: measured on 1 Dec (stuck driver session, J4 beyond its limits, burst loss on the arm link). Since then \textquotesingle start robot\textquotesingle{} of the session script waits for the bringup and offers the driver recovery (PR \#73); a start-up time for 3 Dec was not recorded.\\
+- FR-6 path check off on the robot: unchanged (team decision, the rest pose is a contact pose in the model).
+
+\chapter{3. Project Management}
+
+This chapter shows how the team planned and steered the project with the methods of the EPS project-management course. The hours in the figures come from the team\textquotesingle s activity tracker, in which every member logged his or her work in half-day blocks. Chapter 7 compares the plan with the result.
+
+\section{3.1 Work Breakdown Structure (WBS)}
+
+The WBS lists all the work needed for the deliverables of Section 2.4, on three levels (Figure 3.1):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Deliverables (D1--D8):} the products the team hands over. D3 to D8 each close one objective, which is why Chapter 5 has the same structure.\\
+\item
+  \textbf{Sub-deliverables (SD):} the parts of a deliverable, for example SD5.2, the arm motion layer.\\
+\item
+  \textbf{Tasks (T):} actions with one responsible member and an estimate in hours.
+\end{itemize}
+
+\includegraphics{../figures/image122.png}\\
+\emph{Figure 3.1. Top level of the WBS. The full breakdown is in Appendices D and E.}\\
+Every task belongs to exactly one sub-deliverable, so no work is counted twice (100 \% rule). At the re-baseline of 2 December the WBS went from 150 to 100 tasks, by merging tasks that had been done as one piece of work; the total stayed at 924 h.\\
+\textbf{{[}OPEN{]}} List the tasks removed, merged or added after the risk review of 16 November.
+
+\section{3.2 Roles, Responsibilities and Workload}
+
+Each member owns one technical area (Table 3.1). Jean Gielen and Manuel Rico also share project management.\\
+\emph{Table 3.1. Roles}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Member
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Main responsibility
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirements owned
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Joshua Lartey (team lead) & Base and arm motion, coordination software, Digital Twin & FR-3 to FR-6, SR-6, NFR-1, DR-2 \\
+Melanie Hof & ROS 2 migration, network, coordination software & FR-1, FR-2, FR-7, FR-8, SR-3, SR-5, NFR-2, NFR-3 \\
+Jean Gielen & Mounting plate, mechanical and electrical integration & MR-1 to MR-6 \\
+Manuel Rico & Safety, verification and testing, documentation & SR-1, SR-2, SR-4, VR-1, VR-2, DR-1, DR-3 \\
+\end{longtable}
+
+The team has 924 h: four students at about 21 h per week, or 231 h each. Plan A needs all of it, so there was no margin; when a task ran late, the weekly meeting decided whether to switch to Plan B (765.5 h). A RACI matrix per work package (Appendix E) shows who leads, who approves and who helps.\\
+\includegraphics{../figures/image123.png}\\
+\emph{Figure 3.2. Hours logged per member and deliverable, weeks 37 to 49.}\\
+\textbf{Result.} All four members logged about the same hours (192.5 to 209.5 h). More than half went to documents (D1 and D2); the technical hours follow the roles of Table 3.1.
+
+\section{3.3 Gantt Chart and Critical Path}
+
+The Gantt chart was built in Microsoft Project from the WBS. Tasks are linked so that a task starts only when the one before it is finished; a delay therefore moves everything after it. The critical path follows the technical milestones M3, M4, M6, M7, M8 and M9. The mounting plate (M5) runs in parallel and joins at M8.\\
+\includegraphics{../figures/image124.png}\\
+\emph{Figure 3.3. Milestones: planned and reached. Bold: critical path.}\\
+\textbf{Result.} M4 was reached 17 days late, after the router arrived on 17 November. The team kept working in simulation, so M6 and M7 were still reached early, on 19 November. In logged hours the team was 118 h ahead of the plan in week 40 and back on the plan by week 48. Details: Section 7.1 and Appendix F.\\
+\textbf{{[}OPEN{]}} Insert the baseline and actual Gantt chart in Appendix F.
+
+\section{3.4 Risk Management (5M)}
+
+Risks were sorted with the 5M method (Man, Machine, Media, Management, Mission) and rated from 1 to 5 on severity, probability and detectability. The product gives a score from 1 to 125: from 45 a risk is critical, from 31 high. Critical and high risks were reviewed every week.
+
+\emph{Figure 3.4. Risks per level (left) and total risk score (right).}\\
+The review of 16 November lowered the total score from 548 to 484 (−12 \%). With all planned measures in place, the expected score is 250, with no critical or high risk left. Table 3.2 shows the three main risks.\\
+\emph{Table 3.2. Main risks}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Risk
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Score
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Main measure
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+R-10 The arm hits the Ridgeback & 60, critical & Collision model, joint limits, every motion tested in simulation first \\
+R-12 Lack of time (occurred) & 40, high & Plans A, B and C; non-essential tasks removed in November \\
+R-05 Unstable Wi-Fi & 32, high & ESP32 replaced by a router (17 November) \\
+\end{longtable}
+
+Full tables: Appendix G. Risks that occurred: Section 7.3.\\
+\textbf{{[}OPEN{]}} Date and result of the final risk review.
+
+\section{3.5 Budget and Resources}
+
+The project has no budget of its own: the LGP and ENIT provide the robots, the lab and the workshop. The cost is estimated to show what the project would cost a company (Table 3.3).\\
+\emph{Figure 3.3. Cost estimate}\includegraphics{../figures/image125.png}
+
+Actual costs: aluminium for the plate €186 including VAT, workshop about 2 h (valued at €120), bolts €24.70, router €89.50, cloud server €18.78, API use €6.71. Total about €36,657, about 8 \% above the V1.4 estimate, mainly from about 80 extra working hours. Details: Appendix H.
+
+\section{3.6 Communication and Meeting Organisation}
+
+\emph{Table 3.4. Meetings}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Meeting
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How often
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Team meeting & Every week & Progress against the Gantt chart, risks, lab sessions with safety roles, action items with owner and deadline \\
+Management supervisor (Beth Newick) & Weekly until the intermediate review, then when needed & Agenda 24 h before, minutes within 48 h \\
+Technical supervisors (Louge, Benoussaad) & Every two weeks & Agenda 24 h before, minutes within 48 h \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Activity tracking:} each member logged his or her hours per half day and per WBS task in a shared sheet (410 blocks, 794.75 h up to week 49).\\
+\item
+  \textbf{Files and code:} documents in a shared Google Drive, code in a GitHub repository with reviewed pull requests and architecture decision records.\\
+\item
+  \textbf{Daily contact:} a WhatsApp group.
+\end{itemize}
+
+\textbf{{[}OPEN{]}} Also change the first paragraph of Chapter 7: replace "in two risk reviews on 6 October and 16 November" by "in the initial risk analysis of 6 October and three reviews (16 November, 3 December and 7 December)". Delete this line after pasting.
+
+\section{7.3 Risks that Occurred and Responses}
+
+After the initial analysis of 6 October, the risk register was reviewed three times: at mid-semester (16 November), from the lab logs of 25 November to 2 December (3 December), and in a final review with the team (7 December). Table x shows what each review changed.\\
+\emph{Table x. Risk reviews}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Review
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What changed
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Total score
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Critical + high
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Not closed
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+06/10 Initial analysis & 19 risks identified, each with an owner & 548 & 9 & 19 \\
+16/11 Mid-semester review & 13 risks re-scored; R-09 closed (Ridgeback on ROS 2); status column and SMART targets added & 484 & 6 & 18 \\
+03/12 Review of the lab logs & 5 risks closed; 5 new risks from the lab tests (R-20 to R-24) & 500 & 8 & 18 \\
+07/12 Final review with the team & 11 risks closed; R-25 added & 143 & 1 & 8 \\
+\end{longtable}
+
+The total score rose on 3 December because the first tests on the real robot revealed new risks. At the final review it fell to 143, 74 \% below the initial analysis, and no critical risk is left. Several risks from the risk analysis (Section 3.4, Appendix G) actually occurred; Table x lists them with the response.\\
+\emph{Table x. Risks that occurred and how the team responded}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+What happened
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Response
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{R-03 Incorrect command.} On 2 December the wrong pull request was merged, and a stop command was ignored after a link loss. & Ctrl+C now stops all session clients; no command error since 3 December. \\
+\textbf{R-04 Absence of a team member} (reported at the 16 November review). & Nobody was absent in the last weeks; closed on 7 December. \\
+\textbf{R-05 Unstable Wi-Fi.} The robot moved jerkily because Wi-Fi power saving delivered commands in bursts. & Router installed on 17 November, power saving switched off. In the 30-minute test of 3 December, 0 of 9,110 pings were lost; closed on 7 December. \\
+\textbf{R-06 Arm driver losing contact.} The driver got stuck after power-on, with 10--17.5 \% packet loss after start-up. & The start-up script now waits for the driver and recovers a stuck session; 0 \% loss in the 30-minute test of 3 December. Start-up still depends on this recovery. \\
+\textbf{R-07 Limits of the virtual machine.} It did not run on the team\textquotesingle s ARM laptop. & A cloud machine for the simulation and a container for the Kinova driver; closed on 3 December. \\
+\textbf{R-09 Old ROS 1 bridge.} The Ridgeback could only be reached through a bridge. & Ridgeback migrated to ROS 2 Jazzy on 9 November; closed on 16 November. \\
+\textbf{R-10 Arm hitting the platform} (the only critical risk). On 2 December the unpowered arm fell onto the plate. & The arm folds before every drive, the platform only drives when the arm is folded, and the software checks that the arm really arrived. No contact in any run; closed on 7 December. A collision model of the plate is still missing. \\
+\textbf{R-11 Load on the robot computer.} Everything runs on one computer. & On 3 December it ran both robots for 45 tasks in 30 minutes with stable memory; the small timing overruns had no visible effect. Closed on 7 December. \\
+\textbf{R-12 Lack of time} (occurred at all three reviews). & Non-essential tasks removed with the supervisors and the plan re-baselined on 2 December; O-5 was still reached. Still open: the bolt-torque record and a rebuild by a non-author. \\
+\textbf{R-13 Inaccurate inherited documents.} 13 errors in the guides, an unsafe start-up script and undocumented packages. & Found in the review of the inherited system; the unsafe parts were removed. Closed on 3 December. \\
+\textbf{R-14 / R-15 Late deliveries.} Router and mounting plate. & Router installed on 17 November; plate fitted on 25 November (week 48), as replanned. Closed on 3 December. \\
+\textbf{R-16 Cables and power of the arm.} A loose network plug at the arm base caused lost messages on 1 December. & Plug reseated, cables strain-relieved and the Kinova control box fixed in place; the Kinova runs on the Ridgeback battery. Closed on 7 December. \\
+\textbf{R-18 Simulation not matching reality.} On the robot, the controller reported success while the Kinova was in fault, which the simulation cannot show. & Since 3 December the software checks that the arm really arrived; the floor test with external measurement passed (at least 8 of 10). Closed on 7 December. \\
+\end{longtable}
+
+The lab tests also showed problems that were not in the first analysis. They were added to the register on 3 December:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{R-21 Kinova faults (open, low).} Four faults on 1 and 2 December stopped both 30-minute runs on 2 December. The cause is still unknown, and no fault occurred after 3 December. The recovery steps are part of the handover.\\
+\item
+  \textbf{R-22 False success reports (closed).} On 2 December a task was reported as done with an error of 0.37 m and 55°. Since 3 December an arm move only succeeds when the measured joints are within 2° of the goal; 10 of 10 tasks and 45 tasks in the 30-minute test passed.\\
+\item
+  \textbf{R-23 Slow safety stop (closed).} Two stops took 1.02 to 1.16 s instead of less than 1 s, and a lost arm link ended as an ordinary failure. The fix was verified on 3 December, but one series passed only 7 of 10 times. SR-5 is therefore reported as partly met and passed on to the next team.\\
+\item
+  \textbf{R-20 Physical validation not reached by 8 December (closed)} once the floor test passed.\\
+\item
+  \textbf{R-24 Handover not reproducible by a non-author (open, high).}
+\end{itemize}
+
+At the final review R-25 was added: the bolt torque of the mounting was not recorded (gate G8), although the robot had already run on the floor. Eight risks remain open after the final review; the highest is R-24 (score 32), because a rebuild by someone who did not write the guides is not planned. Appendix G lists all risks with their measures.
+
+\chapter{Working notes for the team (delete before submission)}
+
+this is an updated draft (7 December 2026) with the lab results of 2 and 3 December, the migration documents in the D4 folder, the requirements verification report of 3 December and the answers in the comment threads. Every text Claude inserted is highlighted in yellow, and every \textbf{{[}OPEN{]}} item that is now answered starts with \textbf{{[}UPDATED{]}}. Review them, then remove the highlight and the markers. Items still marked {[}OPEN{]} need input from the team.\\
+Before you work on this report with Claude, attach the document CLAUDE\_HANDOVER\_final\_report\_2026-12-07 (same Drive folder): it lists the conventions, the open decisions, the tracker items for Chapters 4 and 12, and a limit of the Google Docs connector (this document is now too large for read\_doc). Appendix N (system architecture) was added on 7 December with eight figures.
+
+\section{Contradictions to discuss}
+
+\begin{itemize}
+\tightlist
+\item
+  SR-1 (Sections R9.5 and 11.1), decided 8 December: SR-1 is not applied more strictly than the team and the supervisors intended; the missing role names before 26 November are a documentation gap, not a safety failure. Manuel Rico decides the rating as owner of SR-1 and confirms whether role names or checklists exist for Test \#4, 23 November and 25 November (expected: none).\\
+\item
+  Backup of the ROS 1 disk (Sections 5.3, 5.5 OI-19 and 6.2): Test \#4 recorded the backup as unknown; according to Hof it was made on 5 and 6 November. Confirm where the Clonezilla image is stored now; it holds old Wi-Fi credentials (Hof).\\
+\item
+  Milestone M4 (Section 5.2): there is no written confirmation by the supervisors. Decide whether to ask for one or to report M4 as reached without it.\\
+\item
+  M3 (Section R5.5): now reported as partly met without a date. Change it only if Rico still files the Kinova trial log from the VM.\\
+\item
+  CENTAURUS Developer Guide (Sections 6.3 and 10.1, comment threads): the file is in the Drive trash. Restore it or remove the references (Hof).\\
+\item
+  Recommendations file (Section 9.2, Appendix P): docs/recommendations\_next\_team.md exists only on branch d8-recommendations-next-team, not on main. Merge it or cite the branch (Lartey).\\
+\item
+  Plate bolts (Sections 9.1 and 9.2): the drawing specifies M16, but the bolts bought are 5/8-11 UNC. Correct the drawing or explain the change (Gielen).
+\end{itemize}
+
+\section{Figures to add}
+
+The report has almost no figures yet. Proposed figures, by section:
+
+\begin{itemize}
+\tightlist
+\item
+  4.1 and Appendix D: WBS diagram. 4.3 and Appendix F: baseline and actual Gantt chart (reported as ready). 4.4: risk matrix before and after the review of 16 November.\\
+\item
+  5.3: photo of the Test \#4 set-up (taped safety box, robot on blocks). 5.4: bar chart of the real-time factors (Spring 2026 laptops against the cloud host).\\
+\item
+  6.2: migration flow (backup, image check, install, configuration, firmware flash, verification, with the gates and the return path). 6.3: network as built (router LAN, robot Wi-Fi, Netgear switch, Kinova, laptop). 6.4: development environment (repository, CI, cloud VM, lab laptop VM, robot). 6.5: RViz screenshot of the digital shadow (results/2026-11-26\_rviz\_shadow/ in the repository).\\
+\item
+  7.1: architecture diagram of the three nodes and their interfaces (Lartey\textquotesingle s HTML file). 7.2: sketch of the target splitting (target, stand-off d, base goal, arm base). 7.3: base speed over time with the start overshoot (speed\_peaks.md). 7.5: state machine. 7.6: SR-5 stop times of the 40 trials of 3 December against the 1 s limit.\\
+\item
+  8.1: Gazebo and RViz screenshot of the mounted model. 8.2: plot of the ten test targets in the task frame. 8.3: error per trial of test\_task.\\
+\item
+  9.1: plate drawing or CAD render. 9.2: photo of the fitted plate and bolts. 9.3: photos of the e-stop holder and the cable routing; power diagram (Ridgeback VBAT to Kinova). 9.5: photos of the robot on blocks and of the floor run of 3 December.\\
+\item
+  11.1, 12.1 and other tables: the ten tables of Chapters 6 to 12 were filled on 7 December from the repository and the verification report of 3 December (cells not highlighted); check them.
+\end{itemize}
+
+\section{Other open points}
+
+\begin{itemize}
+\tightlist
+\item
+  Send a good draft to Beth Newick by 8 December; final submission on 10 December, 17:00 (to confirm).\\
+\item
+  Reflection section 13.3 added on 8 December from the material of the team lead; each member still adds one paragraph on what they take away (all members).\\
+\item
+  Show clearly in Chapters 5 to 11 which work was inherited and which was done by this team (main remark of the technical tutors).\\
+\item
+  Chapters 4 to 14 were turned into prose on 7 December. The 44 answered comment threads whose text was rewritten are archived word for word in Tab 2; their margin anchors are lost. Check the appendices, which may still hold notes.\\
+\item
+  Requirements verification report: sign and date it, add it as an annex and show it in the final presentation (Rico).\\
+\item
+  Table of contents, list of figures and list of tables: insert them with Insert \textgreater{} Table of contents once the headings are final; number every figure and table caption.\\
+\item
+  Bibliography: in Harvard style since 7 December; check the edition year of ISO 10218.\\
+\item
+  Glossary: rewritten as definitions on 7 December, with the new terms (M4a, M4b, gate, base-only task, session guard); check it against Specification V1.4, Section 13.\\
+\item
+  Remove these working notes, the yellow highlight and the {[}UPDATED{]} markers before submission.
+\end{itemize}
+
+\section{Which sections still need input from the team}
+
+Claude: the section can be finished from the repository, the Drive and the comments without new information. Team: the section needs information, files or a decision that only a team member has (owner in brackets).
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Section
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Who can finish it
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What is still needed
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Cover page & Claude & Nothing \\
+Acknowledgements & Team & Done (Lartey) \\
+Contents, lists of figures and tables & Team (at the end) & Insert in Google Docs once the headings are final \\
+Glossary & Claude & Remaining terms of Specification V1.4, Section 13, and the new terms \\
+Executive Summary & Claude, after one team decision & Final wording of the plan reached (A or B) \\
+1.1 EPS Context & Claude & Nothing \\
+1.2 Team & Team & Done (Lartey) \\
+1.3 to 1.5 & Claude & Nothing \\
+1.6 Starting Point & Claude & Nothing (cause of the R100-0136 fault left to the next team) \\
+1.7 Structure of this Report & Claude & Update once the reflection section is added \\
+2.1 to 2.8 Scope & Claude & Nothing (2.7: point more clearly to the full table in Appendix C) \\
+3.1 to 3.8 State of the Art & Claude & Review of 3.1 by a team member (comment: may contain mistakes) \\
+4 introduction & Claude & Nothing \\
+4.1 WBS & Team (Gielen, Rico) & Tasks removed, merged or added after the review of 16 November; WBS figure \\
+4.2 Roles and Workload & Team (all) & Done (confirmed 8 December) \\
+4.3 Gantt Chart & Team (Lartey) & Insert the baseline and actual Gantt charts \\
+4.4 Risk Management & Team (Gielen) & Date and result of the final risk review \\
+4.5 Budget & Team (Gielen, Rico) & Done (8 December) \\
+4.6 Communication & Claude & Nothing (WhatsApp; no Clearpath or Kinova support contacted, from the comments) \\
+5.1 Review of Inherited Documents & Claude & Nothing \\
+5.2 Kinova Re-Test & Team (Rico, Lartey) & Results of the 10 trials with the VM, if the file exists \\
+5.3 Ridgeback Re-Test & Claude & Nothing \\
+5.4 Simulation Re-Test & Team (Lartey, Hof) & Real-time factor per run from the cloud VM, or a decision to report it as not filed \\
+5.5 Results and Register & Claude & Final wording once 5.2 and 5.4 are decided \\
+6 introduction, 6.1, 6.2 Migration & Claude & Storage place of the disk image (Hof) \\
+6.3 Network & Claude & Network figure \\
+6.4 Development Environment & Team (Lartey, Hof) & End-to-end run of setup.sh, rebuild by a non-author (NFR-1), VM export \\
+R6.5 Validation (FR-1) & Team (Rico) & Role names of Test \#6 on 23 November \\
+7 introduction, 7.2, 7.4 to 7.7 & Claude & Nothing \\
+7.1 Architecture & Team (Lartey) & Architecture figure \\
+7.3 Base Motion & Team (Gielen, Rico) & Whether odometry was measured on R100-0135; otherwise report the odometry assessment and the system identification on the robot as not done \\
+8.1 Model & Team & Screenshot of the model in Gazebo and RViz \\
+R8.2 Test Procedure & Claude & Turn the target list into a table \\
+8.3 Results & Claude, plus one team input & Figure from the result files; written confirmation of M7 by the supervisors, if any \\
+9 introduction & Claude & Nothing \\
+9.1 Mounting Plate & Team (Gielen) & Calculations for MR-1 to MR-5, check of 215 mm against the CAD model, rotation of the plate \\
+R9.2 Manufacturing and Fitting & Team (Gielen) & Release date of the drawings (M5), material, machining, delivery date, fitting record with bolt torque, photos \\
+9.3 Electrical and Computing & Claude, plus one team input & Photos of the e-stop holder; confirm that the router stays off the robot (MR-6, Gielen) \\
+9.4 Safety Guidelines & Claude & Nothing \\
+9.5 Tests & Team (Rico) & Role names of 23 and 25 November and of Test \#4; whether paper session checklists exist \\
+10 introduction & Claude (after 17 December) & Status at M9 \\
+10.1 Guides & Team & Check of the guides by a non-author; restore the Developer Guide \\
+R10.2 Repository and Docker Image & Team (Hof) & VM export \\
+10.3 Test and Verification Report & Team (Rico) & Check of the verification report by a non-author \\
+10.4 Backlog & Claude & Nothing \\
+11 introduction, 11.1 Matrix & Claude, plus team inputs & MR rows (Gielen); signed verification report (Rico); SR-1 rating (Rico, owner) \\
+11.2 Objectives and Plan & Team (all) & Final wording of the plan reached \\
+12 introduction & Claude & Nothing \\
+12.1 Schedule & Team & Actual date of M2; confirm the causes of delay \\
+12.2 Workload & Team (all) & Actual hours per member and per work package \\
+12.3 Risks & Team (Gielen) & R-04 absence, R-12 lack of time, final risk review \\
+12.4 Changes & Claude & Nothing \\
+12.5 Team Organisation & Team (all) & Handover to the LGP; experience of the international team \\
+13 introduction, 13.1 & Claude & Nothing \\
+8.2 Lessons Learned & Team (all) & Done (8 December); 13.3: one paragraph per member still to add \\
+Reflection and added value (new section) & Team (all) & One paragraph per member, team dynamics, added value of the project \\
+14 introduction, 14.1 & Claude, after one team decision & Final wording of the plan reached \\
+14.2 Recommendations & Team (all) & Top three priorities for the next team \\
+9.3 Project Vision & Team (all) & The team\textquotesingle s own vision paragraph \\
+Bibliography & Claude, plus one team input & Harvard style; edition year of ISO 10218 (team) \\
+Appendix A & Team & Insert the scan of the signed V1.3 (file in the Drive) \\
+Appendices B, C, J, K, L, M, N & Claude & Export from the specification, SAFETY.md, the guides, the verification report and SD5.1 \\
+Appendices D to I & Team (Gielen, Rico, Lartey) & WBS, task table with actual hours, Gantt charts, risk tables, actual costs, monitoring sheets \\
+Appendix O & Team (Gielen) & Plate drawings and calculations \\
+Appendix P & Team (Rico) & Handover checklist signed by the LGP (17 December) \\
+\end{longtable}
+

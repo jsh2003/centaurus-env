@@ -1,0 +1,1204 @@
+\chapter{\texorpdfstring{\textbf{Appendices}}{Appendices}}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Appendix
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Title
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{A} & \protect\hyperlink{a-signed-specification-document-v1.3-ux28front-page-and-signaturesux29}{Signed Specification Document V1.3 (front page and signatures)} \\
+\textbf{B} & \protect\hyperlink{b-detailed-smart-objectives}{Detailed SMART Objectives} \\
+\textbf{C} & \protect\hyperlink{c-complete-requirements-tables}{Complete Requirements Tables} \\
+\textbf{D} & \protect\hyperlink{d-work-breakdown-structure}{Work Breakdown Structure} \\
+\textbf{E} & \protect\hyperlink{e-tasksux2c-resources-and-workload-table}{Tasks, Resources and Workload Table} \\
+\textbf{F} & \protect\hyperlink{f-gantt-chart-ux28baseline-and-actualux29}{Gantt Chart (baseline and actual)} \\
+\textbf{G} & \protect\hyperlink{g-risk-analysis-tables}{Risk Analysis Tables} \\
+\textbf{H} & \protect\hyperlink{h-budget-estimate}{Budget Estimate} \\
+\textbf{I} & \protect\hyperlink{i-weekly-monitoring-sheets-ux28ragux29}{Weekly Monitoring Sheets (RAG)} \\
+\textbf{J} & \protect\hyperlink{j-operation-ux5cux26-safety-guidelines-ux28extendedux29}{Operation \& Safety Guidelines (extended)} \\
+\textbf{K} & \protect\hyperlink{k-user-guide}{User Guide} \\
+\textbf{L} & \protect\hyperlink{l-developer-guide}{Developer Guide} \\
+\textbf{M} & \protect\hyperlink{m-test-ux5cux26-verification-report}{Test \& Verification Report} \\
+\textbf{N} & \protect\hyperlink{n-system-architecture-and-interface-specification}{System Architecture and Interface Specification} \\
+\textbf{O} & \protect\hyperlink{heading=h.bjhoy56lqag7}{Mounting Plate Drawing and Technical Report} \\
+\textbf{P} & \protect\hyperlink{p-handover-package-and-backlog}{Handover Package and Backlog} \\
+\textbf{Q} & \protect\hyperlink{q.1-development-environments:-virtual-machinesux2c-containers-and-version-control}{Technical Background (details of Chapter 4)} \\
+\textbf{R} & \protect\hyperlink{r1-d3-ux2013-verified-inherited-system-ux28o-1ux29}{Detailed Work per Deliverable (details of Chapter 5)} \\
+\end{longtable}
+
+\section{A Signed Specification Document V1.3 (front page and signatures)}
+
+The Specification Document version 1.3 was signed on 23 September 2026 by the team, the technical supervisors Thierry Louge and Mourad Benoussaad, and the management supervisor Beth Newick (milestone M1). Figure A.1 shows its front page and Figure A.2 the signature page. Version 1.4 of 16 November 2026 details version 1.3 after the scope decision at M1 and the rework of the milestones; the supervisors accepted it orally on 18 November without a new signature (Section 7.4). The full signed document is in the team Drive (Specification\_Document\_V1.3 Signed.pdf).
+
+\includegraphics{figures/image33.png}
+
+\emph{Figure A.1. Front page of the signed Specification Document V1.3.}
+
+\includegraphics{figures/image34.png}
+
+\emph{Figure A.2. Signature page of the Specification Document V1.3 (23 September 2026).}
+
+\section{B Detailed SMART Objectives}
+
+This appendix gives the SMART analysis of the main objective (Table B.1) and of the six project objectives O-1 to O-6 (Table B.2). The text follows the intermediate report (Section 2.1, Tables 4 and 5); where Specification V1.4 of 16 November 2026 changed a measure or a date, the V1.4 value is given, because V1.4 is the binding baseline. The last row of each objective gives its status on 7 December 2026 (Section 6.2).
+
+\textbf{Main objective:} by the final report and presentation on 17 December 2026, the Kinova Gen3 and the Ridgeback operate as one coordinated mobile manipulator. A target pose is given once, and the platform and the arm move one after the other until the end effector has reached it. The system is validated first in the Digital Twin and then on the physical robot, with the arm mounted on the platform.
+
+\emph{Table B.1. SMART analysis of the main objective}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Criterion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How the main objective meets it
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{S}pecific & One coordination software controls both robots from one ROS 2 environment, running on the Ridgeback onboard computer. It splits a target into a goal for the base and a goal for the arm, executes them in a fixed order (arm to transport posture, base to goal, arm to goal) and reports the status of the task. The same software runs on the Digital Twin and on the physical robots, so every movement is checked in simulation before it is used on the real system. \\
+\textbf{M}easurable & Written test procedures per requirement. The coordinated task passes when, in at least 8 of 10 trials, the end-effector point lies within a 10 cm sphere of the target and the tool axis within 5° of the target axis (VR-2). The task status is reported at least once per second, a cancelled task stops both robots within 1 s, and repeated tasks run for 30 minutes without a software crash. Digital Twin and physical results are compared. \\
+\textbf{A}chievable & Builds on robots that the previous team validated separately (Kinova 9/10, Ridgeback 8/10), a virtual machine that already simulated both robots, and a working ROS 1--ROS 2 bridge as fallback. The objectives are sequential, so each step is confirmed before the next starts. Four students at about 21 hours per week give about 924 hours, the effort estimated in the WBS. Plans A, B and C keep a reduced result complete and usable. \\
+\textbf{R}elevant & Contributes to Industry 5.0 and human--robot collaboration within the ECOSYSPRO project of the LGP. A mobile manipulator commanded as one system is the core of the project outline and the next step recommended by the Spring 2026 team; the result stays in use at the LGP and is the starting point for future teams. \\
+\textbf{T}ime-bound & EPS calendar: final report due on 10 December 2026, final validation presented on 17 December 2026. \\
+\end{longtable}
+
+\emph{Table B.2. Project objectives O-1 to O-6 (SMART, Specification V1.4) and their status on 7 December 2026}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Criterion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Description
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+O-1 Verify the inherited system & Specific & Repeat the validation tests of the Spring 2026 team on the handed-over virtual machine, the ROS 1--ROS 2 bridge, the Kinova Gen3 and the Ridgeback R100-0135, and document the real state of every component. \\
+& Measurable & Kinova test (Test \#1) and Ridgeback test (Test \#2) each pass in at least 8 of 10 trials; the simulation test (Test \#3) is repeated three times with the real-time factor recorded; every error in the inherited guides is listed as an open item. \\
+& Achievable & Test procedures, hardware and virtual machine of the previous team are available; all physical tests follow the Operation \& Safety Guidelines. \\
+& Relevant & A verified starting point separates inherited problems from new ones, so later failures can be traced to their cause. \\
+& Time-bound & Week 43, 23 October 2026 (milestone M3). \\
+& Status 7 Dec & Met: Kinova 10/10, Ridgeback 10/10 and simulation 20/20 with the real-time factor of each run, logged in the Fall 2026 Test \& Verification Report V0.1 (2 November); open-item register filed (Appendix R5.5). \\
+O-2 Establish a common ROS 2 environment & Specific & Migrate the Ridgeback onboard computer from ROS 1 Noetic to ROS 2 Jazzy so that the bridge is no longer needed, and command both robots from one ROS 2 environment, with both shown live in one RViz session. \\
+& Measurable & Migration plan with a full backup approved in writing before the migration; the Ridgeback runs ROS 2 Jazzy without the bridge; both robots carry out different commands at the same time, 5 times in a row, without crash or connection loss, first in the Digital Twin, then on the physical robots standing apart. \\
+& Achievable & The previous team had investigated the update; the ROS 1 system is backed up, so the team can always return to a working Ridgeback. \\
+& Relevant & Removes the bridge as an extra failure layer; both robots use the same ROS version, which simplifies the architecture for this and future teams. Completes Objective \#4 of the Spring 2026 team. \\
+& Time-bound & Week 45, 6 November 2026 (milestone M4). \\
+& Status 7 Dec & Met with observations, about 2.5 weeks late: Jazzy since 9 Nov, router 17 Nov, Test \#6 5/5 on 23 Nov, one RViz for both robots 26 Nov; plan approved in writing by Benoussaad; no written M4 confirmation. \\
+O-3 Enable coordinated operation & Specific & Develop the coordination software as ROS 2 packages: split a target into a base goal and an arm goal, move base and arm, run the steps in order, report the task status, let the operator cancel, and refuse commands above the safety limits. \\
+& Measurable & Each function passes its test procedure in at least 8 of 10 trials in the Digital Twin; commands above the safety limits (base faster than 0.1 m/s, arm move shorter than 8 s) are refused in 10 of 10 trials; a cancelled task stops both robots within 1 s. \\
+& Achievable & Largest work package, shared by two members; collision-free planning with MoveIt is a Should requirement (FR-6) and not needed to reach the objective. \\
+& Relevant & Main item of the backlog handed over by the Spring 2026 team and the core of the mobile manipulator. \\
+& Time-bound & Week 47, 20 November 2026 (milestone M6). \\
+& Status 7 Dec & Met on 19 November in the Digital Twin (PR \#48, 412 tests); repeated with the robot\textquotesingle s commit on 2 December; on the robot since 24 November. \\
+O-4 Validate the combined system in the Digital Twin & Specific & Run the complete coordinated task in the Gazebo and RViz simulation of the Kinova mounted on the Ridgeback, with the same software and settings as on the physical robot. \\
+& Measurable & The coordinated task meets the VR-2 tolerance in at least 8 of 10 trials, measured against the pose given by Gazebo; 30 minutes of repeated tasks without a crash. \\
+& Achievable & Builds directly on O-3; because the simulation runs slowly, test runs are planned in advance (headless simulation on a cloud host). \\
+& Relevant & Every command must work in the Digital Twin before it is used on a physical robot (VR-1), so the Digital Twin is a safety step as well as a result. \\
+& Time-bound & Week 48, 27 November 2026 (milestone M7). \\
+& Status 7 Dec & Met on 19 November: test\_task 10/10 within 1.5 cm and 0.49°, 30.3-minute soak 39/39; repeated on 1 December (10/10, 40/40). \\
+O-5 Validate the combined system physically & Specific & Design, manufacture and fit a mounting plate for the Kinova on the Ridgeback and run the same coordinated task on the physical mobile manipulator, first with the robots standing apart, then mounted. \\
+& Measurable & Mounting plate at least twice as strong as needed; extended safety guidelines approved by the technical supervisors before the first combined movement; the coordinated task meets VR-2 in at least 8 of 10 trials within the safety limits; no connection loss in a 30-minute run. \\
+& Achievable & Physical work and manufacture were confirmed at the kick-off and the previous team\textquotesingle s mounting concept is the starting point; depends on the workshop lead time, the budget and the only working Ridgeback. \\
+& Relevant & The final goal of CENTAURUS and Objective \#5 of the Spring 2026 team: two robots become one mobile manipulator for an Industry 5.0 environment. \\
+& Time-bound & Plate fitted in week 48; physical validation by week 50, 8 December 2026 (milestones M5, M8). \\
+& Status 7 Dec & Largely met: plate fitted, guidelines approved orally on 25 Nov; 10/10 tasks and 45/45 in 30.3 min on the floor on 3 Dec without connection loss; VR-2 not measured externally; strength of the mounting (MR-2) not documented. \\
+O-6 Document and prepare the system for future development & Specific & Deliver the code repository, an updated setup guide, an operator guide, an updated Test \& Verification Report and a handover package to the LGP. \\
+& Measurable & A member who did not write the setup guide rebuilds the environment from the repository and the guide on two computers; each guide is checked by a member who did not write it; every Must requirement has a test record. \\
+& Achievable & The documentation is written during the project, not only at the end. \\
+& Relevant & Errors in the inherited guides cost this team time at the start; the next team must be able to continue without that loss. \\
+& Time-bound & Week 50, 10 December 2026; handover on 17 December 2026 (milestone M9). \\
+& Status 7 Dec & In progress: guides and repository exist; rebuild and checks by a non-author still to do (NFR-1, DR-1); handover package with the final report (DR-3). \\
+\end{longtable}
+
+Changes between the intermediate report and Specification V1.4: O-2 and O-3 now require the Ridgeback onboard computer, not a separate workstation, to command both robots (FR-1); O-4 no longer records the real-time factor of every run; O-5 moved the plate fitting to week 48 and the physical validation to week 50 (8 December); and the VR-2 tolerance used by O-4 and O-5 adds the tool-axis angle of 5° to the 10 cm sphere.
+
+\section{C Complete Requirements Tables}
+
+This appendix gives the complete requirements of Specification V1.4 (16 November 2026, Section 5), word for word: eight functional, six mechanical and six safety requirements, three non-functional, two verification and three documentation requirements. Priority: Must or Should. Verification methods: T test, D demonstration, A analysis, I inspection. The result of each requirement on 7 December 2026 is given in the verification matrix of Section 6.1.
+
+In this section, "the system" means the Kinova Gen3 and the Ridgeback operated together, with both robots controlled by the Ridgeback onboard computer, either in the Digital Twin or as physical robots.
+
+\emph{Table C.1. Functional requirements}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Prio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Verify
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+FR-1 & The Ridgeback onboard computer shall control both robots. An external workstation sends the target and shows the live state of both robots in one RViz session. Met when both robots carry out different commands at the same time, five times in a row, without any node crashing. & Must & Hof & T & O-2 \\
+FR-2 & The same coordination software shall run on the Digital Twin and on the physical robots without code changes. One launch parameter selects the deployment target. & Must & Hof & I, D & O-3, O-4 \\
+FR-3 & The system shall accept a target pose for the end effector (position and tool-axis orientation in the task frame) and split it into a goal for the base and a goal for the arm. Unreachable targets are rejected with a reason. & Must & Lartey & T & O-3 \\
+FR-4 & The system shall drive the base to its goal and report arrival together with the pose where it actually stopped. The base has no separate tolerance: acceptance is judged only on the end effector of the combined system (VR-2). & Must & Lartey & T & O-3 \\
+FR-5 & The system shall move the arm to its goal and report completion only after the arm controller confirms it. & Must & Lartey & T & O-3 \\
+FR-6 & The system shall plan arm movements that avoid collisions with the platform, the mounting plate and known obstacles, for example using MoveIt. & Should & Lartey & T & O-3 \\
+FR-7 & The system shall execute a task step by step: arm to transport position, base to goal, arm to goal. Each step starts only after the previous one is complete, and the arm goal is recalculated from where the base actually stopped. & Must & Hof & T & O-3 \\
+FR-8 & The system shall report the task status at least once per second, and the operator shall be able to cancel a task at any time. Cancelling stops both robots within 1 s. & Must & Hof & T & O-3 \\
+\end{longtable}
+
+The goal is a mounting that is stable, works reliably and can be made in the ENIT workshop, not a fully optimised industrial design. The mounting concept of the Spring 2026 team is used as a starting point and will be checked against these requirements.
+
+\emph{Table C.2. Mechanical requirements}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Prio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Verify
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+MR-1 & The mounting plate shall use only the existing mounting points of both robots. No drilling or permanent changes without written approval of the technical supervisors. & Must & Gielen & I & O-5 \\
+MR-2 & The mounting shall be at least twice as strong as needed in all typical load cases, for every part and every bolt. & Must & Gielen & A & O-5 \\
+MR-3 & The arm shall be placed as close to the centre of the platform as possible. The robot shall be stable against tipping over as needed, even with the arm fully stretched out while the platform brakes. & Must & Gielen & A & O-5 \\
+MR-4 & All bolts shall be secured against coming loose, tightened to a recorded torque and checked after every test session. & Must & Gielen & I & O-5 \\
+MR-5 & The mounting shall be stiff enough that driving and arm movements do not cause strong vibrations. & Should & Gielen & A & O-5 \\
+MR-6 & Cables between arm and platform shall be routed and secured neatly. They shall not block the arm and shall not touch the floor. The power supply from the platform battery shall be checked by measurement before the arm is connected for the first time. Any computer or network device added to the robot shall be firmly fixed. Whether the router is mounted on the robot or stays in the laboratory is not decided yet. & Must & Gielen & I, T & O-5 \\
+\end{longtable}
+
+The Operation \& Safety Guidelines remain binding for every physical session and are not repeated here. The requirements below apply them to the combined system and never relax them.
+
+\emph{Table C.3. Safety requirements}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Prio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Verify
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SR-1 & Every session with a physical robot shall follow the Operation \& Safety Guidelines: marked safety zone, speed limits, one person only at the emergency stop, two people present when commands are entered, and all stop functions checked before and after the session. Each session is recorded with a short checklist. & Must & Rico & I & O-1, O-5 \\
+SR-2 & Before both robots move together for the first time, the safety guidelines shall be extended to the combined system and approved by the technical supervisors. The extension covers at least the safety zone including the arm\textquotesingle s reach, the stop concept (SR-4), the speed limits (SR-3), and separate procedures for operating the robots side by side and mounted together. & Must & Rico & I & O-5 \\
+SR-3 & The software shall refuse any command above the safety limits*: platform translation at most 0.1 m/s (resultant of x and y); during rotation, the outermost point of the fully extended arm at most 0.1 m/s; arm at least 8 s per movement. The arm speed shall also be limited in the Kortex Web App. & Must & Hof & T, I & O-3 \\
+SR-4 & Each moving robot shall be stoppable at any time by a team member whose only task is the emergency stop. After a stop, all pending commands are discarded, and no robot moves again until an operator restarts the task. & Must & Rico & T & O-5 \\
+SR-5 & If the connection between the onboard computer and the Kinova or the external workstation is lost, or the software fails, the task is aborted: the platform stops within 1 s, no new arm movements are sent, pending commands are discarded, and an operator must restart the task. This is first tested with the platform lifted off the ground. & Must & Hof & T & O-3 \\
+SR-6 & The platform shall only drive when the arm is in a safe, folded transport position. No arm movement may hit the platform, the mounting plate or added equipment. & Must & Lartey & T & O-3 \\
+\end{longtable}
+
+* The speed limits may be adjusted by the extended safety guidelines (SR-2).
+
+These requirements cover reliability, the network, verification and documentation.
+
+\emph{Table C.4. Non-functional, verification and documentation requirements}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Prio
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Verify
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+NFR-1 & A team member who did not write the setup guide shall be able to set up the development environment from the repository and the guide on at least two different computers. & Must & Lartey & T & O-6 \\
+NFR-2 & The software shall run repeated tasks for 30 minutes without crashing. On the physical robots, the connection to both robots shall not drop during this run. & Must & Hof & T & O-4, O-5 \\
+NFR-3 & All computers and both robots shall communicate through one router-based local network that replaces the ESP32 access point. Met when the connection to both robots does not drop during the 30-minute run of NFR-2. & Must & Hof & T & O-2 \\
+VR-1 & Every command shall first run successfully in the Digital Twin with the same settings before it is used on a physical robot. & Must & Rico & I & O-4 \\
+VR-2 & Each requirement shall be verified with a written test procedure. Repeatable functions are tested at least 10 times, with a pass rate of at least 80 \%. The coordinated task passes when, in at least 8 of 10 trials, the end-effector reference point lies inside a sphere of 10 cm radius around the target point, and the tool axis deviates by at most 5° from the target tool axis both in its angle to the XY plane and in its angle to the YZ plane of the task frame. & Must & Rico & I & O-4, O-5 \\
+DR-1 & An updated setup guide and operator guide shall be delivered, covering start-up, shutdown and recovery after a failure. Known errors in the old guides are corrected, and both guides are checked by a team member who did not write them. & Must & Rico & I & O-6 \\
+DR-2 & All code and configuration shall be kept in one repository with a README per package and English comments. The repository is handed over to the LGP. & Must & Lartey & I & O-6 \\
+DR-3 & A handover package shall be delivered with the final report: test results, open issues with next steps, the CAD model and calculations of the mounting, and the electrical and computing concept (onboard computer controlling both robots, cabling, power supply). & Must & Rico & I & O-6 \\
+\end{longtable}
+
+\section{D Work Breakdown Structure}
+
+The Work Breakdown Structure is product-oriented: level 1 holds the eight deliverables D1 to D8, level 2 the 32 sub-deliverables (SD) and level 3 the 100 tasks (T), each with one responsible member and planned hours. It follows the 100 \% rule: the planned hours of all tasks add up to the budget of 924 h set in the specification (four students, about 21 h per week). The figures show version v7 of the WBS tracker, re-baselined on 2 December 2026 (Section 7.2). Task IDs were kept from the first version, so gaps in the numbering, such as SD3.3 or T4.2.a, are tasks that were merged or removed in the re-baseline (Section 7.4).
+
+Each deliverable keeps its colour in all WBS and Gantt figures; sub-deliverables and tasks use lighter tints of the deliverable colour. Owner initials: JL Joshua Lartey, MH Melanie Hof, JG Jean Gielen, MR Manuel Rico. Plans A, B and C as in Section 2.7: A optimistic, B realistic, C minimum viable.
+
+\emph{Table D.1. Deliverables of the WBS v7 with objective, plan, size and milestone}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Deliverable
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Plan
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SD
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tasks
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Planned (h)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Milestone
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+D1 Project Management Documents & PM & A / B / C & 3 & 17 & 169.5 & M1, M2 \\
+D2 EPS Documents & EPS & A / B / C & 4 & 14 & 219.5 & M2, M9 \\
+D3 Verified Inherited System & O-1 & A / B / C & 3 & 8 & 81.5 & M3 \\
+D4 Common ROS 2 environment & O-2 & A / B & 4 & 15 & 93.5 & M4 \\
+D5 Coordination Software & O-3 & A / B & 6 & 15 & 122 & M6 \\
+D6 Digital Twin & O-4 & A / B & 3 & 7 & 55 & M7 \\
+D7 Physically Integrated System & O-5 (P) & A only & 5 & 13 & 125 & M5, M8 \\
+D8 Documentation \& Handover Package & O-6 & A / B / C & 4 & 11 & 58 & M9 \\
+Total & & & 32 & 100 & 924 & \\
+\end{longtable}
+
+\includegraphics{figures/image35.png}
+
+\emph{Figure D.1. WBS v7, levels 1 and 2: deliverables and sub-deliverables with planned hours.}
+
+\includegraphics{figures/image36.png}
+
+\emph{Figure D.2. D1 Project Management Documents: sub-deliverables and tasks with owner and planned hours.}
+
+\includegraphics{figures/image37.png}
+
+\emph{Figure D.3. D2 EPS Documents: sub-deliverables and tasks with owner and planned hours.}
+
+\includegraphics{figures/image38.png}
+
+\emph{Figure D.4. D3 Verified Inherited System: sub-deliverables and tasks with owner and planned hours.}
+
+\includegraphics{figures/image39.png}
+
+\emph{Figure D.5. D4 Common ROS 2 environment: sub-deliverables and tasks with owner and planned hours.}
+
+\includegraphics{figures/image40.png}
+
+\emph{Figure D.6. D5 Coordination Software: sub-deliverables and tasks with owner and planned hours.}
+
+\includegraphics{figures/image41.png}
+
+\emph{Figure D.7. D6 Digital Twin: sub-deliverables and tasks with owner and planned hours.}
+
+\includegraphics{figures/image42.png}
+
+\emph{Figure D.8. D7 Physically Integrated System: sub-deliverables and tasks with owner and planned hours.}
+
+\includegraphics{figures/image43.png}
+
+\emph{Figure D.9. D8 Documentation \& Handover Package: sub-deliverables and tasks with owner and planned hours.}
+
+\subsection{D.1 How the WBS was used during the project}
+
+D1 and D2 contain the project-management and EPS documents. D3 to D8 are the technical deliverables; each of them closes exactly one objective (O-1 to O-6), which is why Chapter 5 follows the same structure. The largest technical deliverable is the coordination software (D5, 122 h in WBS v7; 197 h in the first plan). It is broken down into SD5.1 architecture and interface specification, SD5.2 arm motion layer, SD5.3 base motion layer with the odometry assessment and its decision record, SD5.4 target decomposition module, SD5.5 sequencer and status reporting (including cancel, the connection-loss stop and the lifted-platform test) and SD5.6 code repository with READMEs, build instructions and continuous integration.
+
+The WBS was used to steer the project, not only to plan it. The tracker booked every working block to a WBS task, so planned and actual hours could be compared per task every week. At the re-baseline of 2 December the team aligned the plan with the work actually done: tasks with an overrun received part of it as new plan, the monitoring work (SD1.3) received planned hours for the first time, the workload of each member was balanced again at 231 h, and a planning gap, no hours for the strength and tipping calculation of the plate (T7.1.d), was left visible on purpose. Other steering decisions were the completion plans A, B and C with a decision point at the weekly meeting (Section 2.7), the risk review of 16 November, which lowered the total risk score from 548 to 484, the migration of the Ridgeback before its re-test, the cloud VM for the simulation, and Specification V1.4 as the replanning after M1 (Section 7.4).
+
+\section{E Tasks, Resources and Workload Table}
+
+\emph{Table E.1. RACI matrix per work package (R responsible, A accountable, C consulted, I informed), derived from the task-level workload estimate of the intermediate report and the ownership areas of Specification V1.4}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Work package (sub-deliverable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Lartey
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hof
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Gielen
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Rico
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SD1.1 & Specification document & C & C & A/R & C \\
+SD1.2 & Project planning (WBS, risks, workload, Gantt, budget) & C & C & A/R & R \\
+SD1.3 & Monitoring documents & I & C & A/R & R \\
+SD2.1 & Intermediate report & C & C & R & A/R \\
+SD2.2 & Intermediate presentation & C & C & R & A \\
+SD2.3 & Final report & C & C & R & A/R \\
+SD2.4 & Final presentation & C & C & R & A \\
+SD3.1 & Reproduced baseline environment & R & C & C & A \\
+SD3.2 & Kinova re-verification & C & C & I & A/R \\
+SD3.3 & Ridgeback re-verification & I & C & C & A/R \\
+SD3.4 & Inherited-state assessment report & C & C & R & A/R \\
+SD4.1 & Environment architecture and decision record & C & A/R & I & C \\
+SD4.2 & Network architecture & C & A/R & C & C \\
+SD4.3 & Ridgeback ROS 2 interface & C & A/R & C & R \\
+SD4.4 & Common-environment check record & C & A & C & R \\
+SD5.1 & Software architecture and interface specification & A & R & C & C \\
+SD5.2 & Arm motion layer & A/R & C & C & C \\
+SD5.3 & Base motion layer & A/R & R & C & C \\
+SD5.4 & Target decomposition module & A/R & C & C & C \\
+SD5.5 & Sequencer and status reporting & A & R & C & C \\
+SD5.6 & Coordination software repository & A & R & I & I \\
+SD6.1 & Combined simulation model & A/R & I & C & C \\
+SD6.2 & Sim/real parity configuration & A & R & I & C \\
+SD6.3 & Simulation validation record & A/R & I & I & R \\
+SD7.1 & Mounting plate design package & C & I & A/R & I \\
+SD7.2 & Manufacturing order package & I & I & A/R & I \\
+SD7.3 & Electrical and computing integration concept & R & C & A & I \\
+SD7.4 & Extended Operation \& Safety Guidelines & C & I & C & A/R \\
+SD7.5 & Unattached coordinated test record & C & C & C & A/R \\
+SD7.6 & Mounted system & C & I & A/R & C \\
+SD7.7 & Mounted system validation record & C & C & C & A/R \\
+SD8.1 & Updated setup guide & R & C & C & A \\
+SD8.2 & Operator guide & C & C & I & A/R \\
+SD8.3 & Updated Test \& Verification Report & I & I & C & A/R \\
+SD8.4 & Technical handover package & R & C & C & A \\
+\end{longtable}
+
+Table E.1 in Appendix E condenses the task-level estimate into a RACI matrix per work package (sub-deliverable). R (responsible) marks the member who leads the work, normally the person responsible for most of its tasks. A (accountable) marks the owner who answers for the result and approves it; every work package has exactly one A. C (consulted) marks members who contribute hours or expertise, and I (informed) marks members who are kept up to date at the weekly meeting. The matrix shows the ownership described above and where the work is shared: in D5, for example, Melanie Hof leads the architecture specification, the sequencer and the repository, while Joshua Lartey leads the arm, base and target-decomposition layers and is accountable for the whole deliverable; the verification records (SD4.4, SD7.5, SD7.7, SD8.3) are led by Manuel Rico, with the owners of the tested parts consulted.
+
+\section{F Gantt Chart (baseline and actual)}
+
+\includegraphics{figures/image44.png}
+
+\includegraphics{figures/image45.png}
+
+\includegraphics{figures/image46.png}
+
+\includegraphics{figures/image47.png}
+
+\includegraphics{figures/image48.png}
+
+\includegraphics{figures/image49.png}
+
+\includegraphics{figures/image50.png}
+
+\includegraphics{figures/image51.png}
+
+\includegraphics{figures/image52.png}
+
+\includegraphics{figures/image53.png}
+
+\includegraphics{figures/image54.png}
+
+\includegraphics{figures/image55.png}
+
+\includegraphics{figures/image56.png}
+
+\includegraphics{figures/image57.png}
+
+\section{G Risk Analysis Tables}
+
+This appendix gives the risk register of the project (Final Risk Table). Each risk is rated from 1 to 5 for severity (S), probability (P) and detectability (D); the product of the three gives its score and level (Section 3.4). The register was set up on 6 October and reviewed on 16 November, 3 December and 7 December. The tables show for every risk its measures, early-warning sign, owner and score at each review; Figure 3.2 summarises the four reviews. The text under "Main risks in detail" describes the main risks as they stood at the mid-semester review of 16 November.
+
+\subsection{Main risks in detail}
+
+\includegraphics{figures/image58.png}
+
+The baseline analysis of 6 October contained 19 risks (2 critical, 7 high, 7 medium and 3 low) with a total score of 548. At the mid-semester review of 16 November, 13 risks were re-scored, a status column and measurable targets were added, and the bridge risk (R-09) was closed because the Ridgeback had been migrated to ROS 2 Jazzy. The total score fell by 12 \% to 484, with 1 critical, 5 high, 9 medium and 4 low risks. Five risks had occurred by then: the absence of a member (R-04), lack of time (R-12), errors in the inherited documentation (R-13), slow communication with the laboratory and the workshop (R-14) and the delay of the mounting plate (R-15). The measures of 5 of the 19 risks were fully implemented; once all planned measures are in place, the expected total score is 250, with no critical or high risk left.
+
+The arm colliding with the Ridgeback (R-10, score 60) is the only critical risk. The preventive measures are a collision model of the base and the plate in the robot description and in MoveIt, strict joint limits, and the validation of every trajectory in simulation first; the team also set the rule that no combined arm and base motion takes place on the real hardware before the collision model and the joint limits are active. If the risk occurs, the emergency stop is pressed, the robots are inspected, and the limits and the model are corrected before any further test. In the coordination software these measures are implemented as software joint limits, the transport posture with the interlock of SR-6 and a collision check of every arm path (Section 5.3); the plate itself is not yet part of the collision model, and on the robot the path check is switched off because the rest pose on the plate is a contact pose in the model (Section R7.4).
+
+Lack of time (R-12, score 40) occurred in November. It is prevented by the prioritised Plans A, B and C and by the weekly follow-up of the WBS and the Gantt chart, and its early-warning indicator is a deviation of more than 20 \% between planned and recorded hours. The corrective action decided on 16 November is to remove non-essential WBS tasks together with the supervisors and to re-plan the Gantt chart.
+
+For the onboard computer of the Ridgeback (R-11, score 36), the control architecture had to be decided with the supervisors before the first test with the arm mounted; Specification V1.4 settled it, and the onboard computer now controls both robots, with an external mini-PC or offboard control as the corrective option. The cabling and power of the arm on the base (R-16, score 36) are designed together with the mounting plate, including the power budget of the Ridgeback, and one person guides the cables during the first tests; if a problem appears, the tests are limited to short or static movements. The unstable Wi-Fi link (R-05, score 32) is addressed by replacing the ESP32 with a router, by checking the timeout behaviour of the base before every test and by monitoring the link; until the router was installed on 17 November, validation tests ran over a cable.
+
+\section{H Budget Estimate}
+
+The project has no budget of its own: the robots, the software, the laboratory and the workshop time are provided by the LGP and ENIT. The cost is therefore estimated as the amount the project would cost a company (Section 3.5). It was estimated twice. The intermediate report of October 2026 counted the labour of the team and a Wi-Fi router, €30,654 in total. Specification V1.4 of 16 November 2026, the last change to the estimate, added supervision and assessment time, the AI subscriptions, the mounting plate and the cloud server and reached €33,835 (+€3,181, about 10 \%).
+
+The actual costs are now known: the aluminium for the plate (€155 excluding VAT, €186 including VAT), the two bolts that fix the plate to the Ridgeback (€24.70), an item that neither estimate contained, the router (€89.50), the cloud server (€18.78 from September to December) and €6.71 of Anthropic API cost. The ENIT workshop machined the plate in about 2 hours; no internal rate is charged for it, so the time is valued at €60 per hour, a usual rate for an in-house workshop with machine and machinist. Table H.1 values the hours booked in the activity tracker with the hourly costs of the intermediate report (Tables 15 and 16). Table H.2 compares both estimates with the final cost. All amounts are in euros; the hourly costs are employer costs per productive hour (1,567 productive hours per year).
+
+\emph{Table H.1. Labour cost per member: planned and final (from the logged hours)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1111}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Member
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Role
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+€/h
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Planned (h)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Planned cost (€)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Logged (h), provisional
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Provisional cost (€)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Final hours
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Final cost (€)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Joshua Lartey & Junior Mechatronics Engineer & 33.34 & 231 & 7,702 & 250.25 & 8,343 & 250.25 & 8,343 \\
+Jean Gielen & Junior Product Developer & 31.23 & 231 & 7,214 & 246.5 & 7,698 & 246.5 & 7,698 \\
+Manuel Rico & Junior Industrial Engineer & 32.29 & 231 & 7,459 & 260 & 8,395 & 260 & 8,395 \\
+Melanie Hof & Junior Software Engineer & 35.41 & 231 & 8,180 & 247.5 & 8,764 & 247.5 & 8,764 \\
+Total & & & 924 & 30,554 & 1,004.25 & 33,201 & 1,004.25 & 33,201 \\
+\end{longtable}
+
+The hours are taken from the WBS tracker v7 on 8 December 2026; the team uses these 1,004.25 h as its final hours. The budget of 924 h is counted from week 37, two weeks before the kick-off, like the weekly sheets of the tracker.
+
+\emph{Table H.2. Estimated and final cost of the project}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Item
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estimate Oct 2026 (€)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estimate V1.4, 16 Nov (€)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Actual (€) and basis
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Final actual (€)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Evidence and who confirms
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Team labour & 30,554 & 30,554 & 33,201: 1,004.25 h logged × hourly cost (Table H.1) & 33,201 & Activity tracker, WBS v7 (Gielen, Rico) \\
+Management supervision & -- & 710 & 710: 10 h × €71, unchanged & 710 & Meeting minutes with Beth Newick: number of hours (Rico) \\
+Technical supervision & -- & 568 & 568: 4 h × 2 supervisors × €71, as estimated & 568 & Meeting minutes (Rico) \\
+Intermediate and final review & -- & 1,420 & 1,420: 5 assessors × 2 h × 2 reviews × €71 & 1,420 & EPS calendar (Rico) \\
+AI assistant subscriptions & -- & 343 & 349.71: 4 persons × 4 months of Claude Pro (confirmed by all members) plus €6.71 Anthropic API cost & 349.71 & Confirmed by all members; API invoice (Lartey) \\
+Mounting plate & -- & about 130 & 275: aluminium AU4G 2017A, €155 excl. VAT (€186 incl. VAT, paid from the LGP project HERR-MAN), plus about 2 h of the ENIT workshop × €60 (estimated rate) = €120 & 275.00 & Aluminium invoice; workshop time about 2 h (Gielen) \\
+Bolts plate to Ridgeback & -- & -- & 24.70 as paid (2 bolts 5/8-11 UNC); not in either estimate & 24.70 & Receipt (Gielen) \\
+Wi-Fi router & about 100 & about 90 & 89.50: MikroTik hAP & 89.50 & Invoice (Hof) \\
+Cloud server for the simulation & -- & about 20 & 18.78: Hetzner CX33 (4 vCPU, 8 GB); September €6.62, October €8.99 and €3.17 for the rest of the project & 18.78 & Provider invoices (Lartey) \\
+Total & 30,654 & 33,835 & about 36,657 & 36,656.69 & \\
+\end{longtable}
+
+The project costs about €36,657 in total: €2,822 or about 8 \% more than the estimate of Specification V1.4, and €6,003 or about 20 \% more than the October estimate. Almost all of the difference is team labour: 1,004.25 h instead of the 924 h planned (+€2,647), mostly for the project and EPS documents (D1 and D2, Section 7.2). The material costs stay small: the plate costs €145 more than estimated because of the workshop time, the bolts add €24.70 and the API use €6.71, while the router (€0.50) and the cloud server (€1.22) cost slightly less than estimated. The supervision and review time is taken over from the V1.4 estimate, because it was not counted separately. All amounts in Table H.2 are net amounts, excluding VAT.
+
+\subsection{H.1 Cost calculation}
+
+The intermediate report (October 2026) estimated the labour cost for a fictitious employer in Tarbes, with all four roles as junior engineers with cadre status. The gross salaries are based on the CGE 2026 average starting salary for engineers, adjusted per discipline and reduced by about 5 \% for the region; employer contributions, the local mobility levy and the 2026 reductions are included, and the hourly rates are based on 1,567 productive hours per year. This gives hourly costs between €31.23 and €35.41 and a labour cost of €30,554 for the 924 planned hours. With a Wi-Fi router of about €100 as the only purchase, Plan A was estimated at about €30,654; Plan B would have cost about €25,456 and Plan C about €13,333 in labour.
+
+Specification V1.4 (16 November) kept the labour cost unchanged and added the items that the first estimate did not count: management supervision (€710), technical supervision (€568) and the intermediate and final reviews (€1,420), each at an employer cost of €71 per hour; the AI assistant subscriptions of the team (€343); the mounting plate made in the ENIT workshop (about €130); a cloud server for the simulation (about €20); and the router at about €90. The estimate rose to €33,835, which is €3,181 or about 10 \% more than in October. Most of the difference (€2,698) is supervision and assessment time that is now counted; the remaining €483 comes from the plate, the AI subscriptions and the cloud server, which were not foreseen in October, less €10 on the router.
+
+\section{}
+
+\section{I Weekly Monitoring Sheets (RAG)}
+
+\textbf{\includegraphics{figures/image59.png}}
+
+\includegraphics{figures/image60.png}
+
+\includegraphics{figures/image61.png}
+
+\includegraphics{figures/image62.png}
+
+\includegraphics{figures/image63.png}
+
+\includegraphics{figures/image64.png}
+
+\includegraphics{figures/image65.png}
+
+\includegraphics{figures/image66.png}
+
+\includegraphics{figures/image67.png}
+
+\includegraphics{figures/image68.png}
+
+\includegraphics{figures/image69.png}
+
+\includegraphics{figures/image70.png}
+
+\includegraphics{figures/image71.png}
+
+\includegraphics{figures/image72.png}
+
+\includegraphics{figures/image73.png}
+
+\includegraphics{figures/image74.png}
+
+\includegraphics{figures/image75.png}
+
+\includegraphics{figures/image76.png}
+
+\includegraphics{figures/image77.png}
+
+\includegraphics{figures/image78.png}
+
+\includegraphics{figures/image79.png}
+
+\includegraphics{figures/image80.png}
+
+\includegraphics{figures/image81.png}
+
+\includegraphics{figures/image82.png}
+
+\includegraphics{figures/image83.png}
+
+\includegraphics{figures/image84.png}
+
+\includegraphics{figures/image85.png}
+
+\includegraphics{figures/image86.png}
+
+\includegraphics{figures/image87.png}
+
+\includegraphics{figures/image88.png}
+
+\subsection{I.1 Weekly team meeting}
+
+Every week the team held an internal project meeting with a fixed agenda. First, each member reported what had been done since the last meeting, what was planned next and where he or she was blocked. The team then looked at the state of the whole project against the Gantt chart: whether the project was on schedule or critical, how the critical path had moved, which tasks had taken longer than estimated and why, which tasks had to start in the coming week so that no dependency was missed, and how far away the next milestone and its exit criteria were. The risks with a high or critical score and their early-warning indicators were reviewed, and the laboratory sessions of the coming week were planned together with the safety roles (operator, person at the emergency stop, second person checking every command). The meeting closed with the goals for the next week and with action items, each with one owner and a deadline. The status of each work package was recorded in the weekly monitoring sheet with a red, amber or green rating (Appendix I).
+
+\section{}
+
+\section{}
+
+\section{J Operation \& Safety Guidelines (extended)}
+
+This appendix gives the Operation \& Safety Guidelines for the combined system. Version 1.0 was approved orally by the technical supervisors Thierry Louge and Mourad Benoussaad on 25 November 2026 and is kept in the repository as docs/SAFETY.md. The version below (2.0 draft, 7 December 2026) brings it up to date after the mounted tests; until it is approved, version 1.0 stays in force.
+
+\textbf{CENTAURUS -- Operation \& Safety Guidelines, combined system (SD7.4)}
+
+7 December 2026 · CENTAURUS
+
+These guidelines are the safety rules for every session with the Kinova Gen3 arm, the Ridgeback R100-0135 platform or both, side by side or mounted. They extend the Operation \& Safety Guidelines V0.1 of the previous team to the combined system and never relax them. Until the technical supervisors approve this version, version 1.0 stays in force.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Document
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Operation \& Safety Guidelines, combined system (SD7.4, deliverable D7)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Version} & 2.0 draft, for approval by the technical supervisors \\
+\textbf{Owner} & CENTAURUS team \\
+\textbf{Applies to} & Every session with a physical robot \\
+\end{longtable}
+
+Four facts shape every rule below:
+
+\begin{itemize}
+\tightlist
+\item
+  The robot cannot see. It does not detect people or obstacles, so people stay out of its reach and the floor stays empty.\\
+\item
+  The arm has no brakes. When it loses power it sinks onto whatever is below it, so it is always folded and supported before power goes off, and its own emergency stop is the last resort.\\
+\item
+  The arm reaches about 1.1 m from the platform centre. With the arm mounted, no place next to the platform is out of its reach.\\
+\item
+  Software stops depend on the computer and the network and can fail or come late, so the Ridgeback emergency stop always comes first.
+\end{itemize}
+
+This document sets the rules and the documents below apply them; where one of them differs, this document prevails and that document is corrected.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Document
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it gives
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Robot User Guide & The commands step by step: start, move, stop, shut down \\
+Developer Guide & How the software enforces the limits and the stops \\
+SD7.3 Electrical and computing integration concept & How the arm is powered from the Ridgeback battery and what is checked before its first power-up \\
+SD7.7 Lab procedure, VR-2 floor series & How the coordinated task is run and measured on the floor \\
+\end{longtable}
+
+\section{J.1 Operating modes}
+
+Each mode has its own hazards, so it has its own zone and procedure. Never change the mode within a session without stopping everything and repeating the checks of Section J.6.1.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Mode
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What moves
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Zone
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Allowed
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+M0 & Simulation only (Digital Twin) & none & Yes \\
+M1 & Kinova alone, fixed to the table & Z1 & Yes \\
+M2 & Ridgeback alone, on blocks, then on the floor & Z2 & Yes \\
+M3 & Both robots side by side, commanded from one workstation & Z1 and Z2, separate & After approval of these guidelines \\
+M4a & Arm mounted, platform on blocks with the wheels free & Z2 & After approval of these guidelines \\
+M4b & Arm mounted, platform on the floor & Z2 & After approval of these guidelines and the gates of Section J.10 \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  Every command is first run in the simulation with the same code and the same parameters, so that errors are found where nothing real can be hurt.\\
+\item
+  The arm is now mounted on the platform, so M1 and M3 apply only if it is taken off the plate.\\
+\item
+  The motion prompts of the session script still ask ``robot on blocks?''. The prompt does not change the mode: in M4b the operator answers yes only when the path is clear and inside Z2.
+\end{itemize}
+
+\section{J.2 Hard limits (SR-3)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Limit
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Value
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Purpose
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Platform speed & 0.1 m/s or less (x and y together) & Slow enough for a person to react and step back \\
+Platform rotation & 0.089 rad/s (about 5°/s) or less & The tip of the extended arm, about 1.12 m from the centre, then also moves at 0.1 m/s or less \\
+Platform acceleration & ±1.0 m/s² per axis, ±2.0 rad/s² & Gentle starts and stops \\
+Arm motion duration & 8 s or more per motion (the team uses 10 to 15 s) & Slow enough to watch the arm and stop it \\
+Arm joints & J2 ±120°, J4 ±145°, J6 ±120°; J1, J3, J5, J7 turn freely & A target is refused before the arm reaches its own mechanical limits \\
+Arm speed in the Kortex Web App & 0.1 m/s & A second limit for any motion that does not go through our software \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  Our software refuses a request above a limit and says why; it never reduces it silently.\\
+\item
+  The platform limits are also set in the wheel controller, so they cap every input, including the joystick. They act per axis, so a diagonal joystick command can still reach 0.14 m/s: the joystick stays off. Without this configuration the platform can reach 1.3 m/s and 4.0 rad/s.\\
+\item
+  Older documents contain values that must not be used: 6 to 10 s per arm motion, and base commands of 0.25 m/s (simulation only).
+\end{itemize}
+
+\section{J.3 Safety zones}
+
+The robot cannot see, so people stay outside the reach of the arm plus a margin of 0.5 m.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Zone
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Used for
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Size
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Z1 & The arm on its table (M1, M3) & The delimited table with the arm fixed on it; around the arm base a circle of 1.4 m (reach 0.9 m plus 0.5 m) and free space above the arm \\
+Z2 & The platform alone (M2) and both robots (M3, M4) & The delimited floor area of the platform: a box of 345 × 185 cm for the platform alone. With the arm mounted, every point within 1.65 m of the platform centre along the planned path (reach 1.12 m plus 0.5 m): about 3.3 × 3.3 m when the platform does not drive, (L + 3.3) × 3.3 m for a straight drive of length L, about 4.1 × 3.6 m for the targets of SD7.7 \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  Tape each zone in yellow and black before the robots are switched on, and keep the floor inside empty (no bags, cables or chairs).\\
+\item
+  Mark the start pose, the goal and the path inside Z2.\\
+\item
+  Nobody is inside a zone while anything in it can move, except the safety person in M4 at the place given in Section J.8.2.\\
+\item
+  In M3, Z1 and Z2 do not overlap.
+\end{itemize}
+
+\section{J.4 Roles}
+
+One person cannot type, check and watch at the same time: a wrong command must be caught before Enter, and one person must always be free to press the stop.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Role
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Does
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Never does
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Operator & Types each command and reads it aloud before Enter & Leaves a running command unattended \\
+Checker & Confirms each command before Enter: what moves, direction, distance or speed, duration & Types commands \\
+Safety person & Watches only the robot, hand at the emergency stop, presses it at the first doubt & Anything else: no typing, no phone, no measuring \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  Never work alone. At least three people are present whenever something can move; in M3 four, with one safety person per robot.\\
+\item
+  Names and roles go into the session record (Annex A) before the first motion.
+\end{itemize}
+
+\section{J.5 Stops (SR-4, SR-5)}
+
+The Ridgeback emergency stop works even when the computer or the network fails; software stops are an extra layer, never a replacement. The safety person presses the emergency stop at the first doubt and does not wait for a software stop.
+
+\subsection{J.5.1 What each stop does}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Stop
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What happens
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+When to use it
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Ridgeback emergency stop (red buttons on the chassis) & The wheels stop at once, the task goes to STOP and the arm motion is cancelled; the arm keeps its power and holds its pose & First choice for every hazard, platform or arm \\
+Kinova emergency stop (yellow box in the arm power cable) & Cuts the arm power: the arm sinks onto the platform, the plate or a person & Only if the arm keeps moving after the Ridgeback stop and someone is at risk \\
+Software cancel & Both robots stop within 1 s and pending goals are discarded & To end a task normally; never instead of the emergency stop \\
+Automatic stops & If the laptop signal, the arm link or one of our programs is lost, or the position data is old, the platform stops and the task goes to STOP until a reset & Nothing to do: they are a second layer. After a lost laptop link the stop can take slightly more than 1 s \\
+Ctrl+C on the laptop & Closes the command on the laptop only; the robot carries on & Never a stop: press the Ridgeback emergency stop \\
+\end{longtable}
+
+\subsection{J.5.2 Mounted system}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  A Ridgeback stop pressed during an arm motion puts the arm in a fault (red LED); the arm holds and stays powered. This is expected: recover as in Section J.5.3.\\
+\item
+  Whether the arm keeps its power for every Ridgeback stop button is still to be measured (gate G1). If it does not, a Ridgeback stop would also drop the arm, and this section is revised before the platform drives on the floor.\\
+\item
+  The Kinova box is fixed on the plate on the side of the safety person, so that one person can reach both stops.
+\end{enumerate}
+
+\subsection{J.5.3 After any stop}
+
+An interrupted task never continues by itself, and nothing moves again until the cause is known.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Find the cause and write it into the session record; centaurus.sh run robot status shows why the task stopped.\\
+\item
+  Release the emergency stop, press the reset button at the rear and clear the stop in the software with run robot reset, which must answer success=True. Pending commands are discarded and the task starts again from the beginning.\\
+\item
+  Arm fault (red LED), with or without a stop: Ridgeback stop pressed, run robot driver-restart, release, reset button, run robot reset, then run robot arm transport. The cause of a fault without any stop is still unknown: read the fault list in the Kortex Web App, only with the arm driver stopped.\\
+\item
+  After a Kinova emergency stop, a power cycle of the arm or a driver crash: check arm, plate and cables; support the arm; stop clearpath-robot; switch the Kinova off and on; check the arm link (100 pings, 0 \% loss); start clearpath-robot; wait 5 minutes (both arm controllers active, no BaseCyclic errors); read the joints and check them against the limits. start robot and run robot driver-restart guide these steps. After an abrupt stop the arm link can lose data until the arm is restarted cleanly.\\
+\item
+  The arm ignores goals with a green LED after a restart: arm to rest if possible, pad under the wrist, stop robot, switch everything off, wait a minute and start again from Section J.6.1.
+\end{enumerate}
+
+\section{J.6 Session procedure (SR-1)}
+
+Every session follows the same order, so that nothing is forgotten. The session script scripts/session/centaurus.sh carries out most checks and asks the people for the others; it does not replace them. The Robot User Guide gives the exact commands.
+
+\subsection{J.6.1 Before the session}
+
+\textbf{Room and people}
+
+\begin{itemize}
+\tightlist
+\item
+  Zone taped and empty, roles agreed and written down, joystick off.\\
+\item
+  Laptop and robot run the same code that was tested in the simulation (centaurus.sh setup robot checks it): untested code must not move hardware, and different builds silently ignore each other's messages.\\
+\item
+  No simulation running on the lab network, or only on a separate ROS domain: a simulation on the same network can talk to the real robot, and it overloads the laptop.\\
+\item
+  Laptop on a cable to the lab router, because Wi-Fi gaps interrupt the laptop signal and stop the robot.
+\end{itemize}
+
+\textbf{Robot, before power-up}
+
+\begin{itemize}
+\tightlist
+\item
+  Arm folded at rest on the pad. If it lies in another pose, do not switch on: it may be outside its joint limits.\\
+\item
+  Plate bolts checked; cables fixed, not touching the floor and not in the arm's path; Kinova box fixed and within reach.\\
+\item
+  The arm power supply from the battery has been checked as in SD7.3 (voltage 20 to 30 V, polarity, Kinova emergency stop). The arm is not powered while the platform charges until the voltage during charging is known to stay at 30 V or less, since the arm accepts 20 to 30 V only.
+\end{itemize}
+
+\textbf{Power-up and start}
+
+\begin{itemize}
+\tightlist
+\item
+  Ridgeback on, then the Kinova within about 10 s; wait until the arm LED is steady. The arm takes its power from the Ridgeback, and the arm driver must connect only to an arm that has finished starting, otherwise the arm link loses data.\\
+\item
+  centaurus.sh start robot checks the arm link (100 pings, 0 \% loss), the arm controllers and the arm pose, starts our software and the laptop signal, and runs the emergency stop check with the safety person: the software must see the stop pressed and released.\\
+\item
+  Ridgeback: battery voltage recorded (proposal: no mounted session below 24.0 V); speed limits read back; first motion of the day on blocks, wheels free.\\
+\item
+  Kinova: no active warnings; emergency stop connected and tested in a folded pose (Section J.6.4); joints read, J4 inside ±145°.
+\end{itemize}
+
+\subsection{J.6.2 During the session}
+
+\begin{itemize}
+\tightlist
+\item
+  One command at a time: read aloud, confirmed by the checker, then Enter. The session script shows each motion on a \textgreater\textgreater\textgreater{} line and sends it only after a typed yes.\\
+\item
+  With the arm mounted, every motion goes through the session script and our three programs; nothing is typed by hand, because only this path checks the arm pose, the limits and the transport posture, and confirms that the arm really arrived (all joints within 2°).\\
+\item
+  Never publish on platform/cmd\_vel, and use ros2 topic pub only with a message limit (-t): platform/cmd\_vel bypasses the stop logic, and an open-ended publisher keeps the platform driving.\\
+\item
+  Joystick only with the platform alone (M2), one axis at a time.\\
+\item
+  Never move the arm in the Kortex Web App while the arm driver runs; reading or clearing faults also needs the driver stopped, because the Web App takes the arm away from the driver, which then fails.\\
+\item
+  Never hold the arm to stop it, never put a hand or the head under it, never move the unpowered arm by hand. If it happens, record it and read the joints again before the next move.\\
+\item
+  Save the output of every command that moves a robot.\\
+\item
+  A deviation from these rules is decided by the safety owner before it happens and recorded with its reason; skipping a gate of Section J.10 also needs the approval of a technical supervisor.
+\end{itemize}
+
+\subsection{J.6.3 After the session}
+
+The arm has no brakes, so it is folded and supported before any power goes off. In this order:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Emergency stops checked again while the software still runs: centaurus.sh run robot estop-check.\\
+\item
+  Arm to transport, then run robot rest: the arm folds down until the wrist is 1--2 cm above the plate.\\
+\item
+  Pad under the wrist, without pushing the arm.\\
+\item
+  Safety person presses a Ridgeback emergency stop.\\
+\item
+  centaurus.sh stop robot: stops our software and the laptop signal, checks that nothing of ours still commands the wheels, and stops the robot services (answer y).\\
+\item
+  Kinova off, then Ridgeback off.\\
+\item
+  Plate bolts checked; session record (Annex A) completed and stored with the test results.
+\end{enumerate}
+
+\subsection{J.6.4 Kinova start-up}
+
+\begin{itemize}
+\tightlist
+\item
+  Only one arm driver connected: the one on the robot. Never the removed eps\_kinova.launch.py. The arm address is 192.168.131.40.\\
+\item
+  Test the Kinova emergency stop only in a folded pose, where the arm switches off without visible descent; never in an extended pose without a pad under the arm.\\
+\item
+  If J4 is outside ±145° (it can be after power-off), bring it inside with the Web App with the robot services stopped, then restart. J3 near ±180° is normal. A half-turn move of J1, J3, J5 or J7 is refused: command an intermediate pose.\\
+\item
+  start robot names the arm pose and the next step: transport (nothing to do), home (run robot arm transport), park (run robot wake; take the pad away after the first confirmation), out of limits or unknown (no arm command at all).\\
+\item
+  Wait 5 minutes after the driver start (both controllers active, no BaseCyclic errors). First move: transport, 8 s or more, the checker watching the arm.
+\end{itemize}
+
+\section{J.7 Side by side (M3)}
+
+\begin{itemize}
+\tightlist
+\item
+  Arm on its table in Z1, platform in Z2; one safety person per robot.\\
+\item
+  While the arm's network cable runs to the platform, the platform stays on blocks, because a driving platform would pull the cable and the arm.\\
+\item
+  The platform drives only while the arm is in the transport posture.
+\end{itemize}
+
+\section{J.8 Mounted system (M4)}
+
+\subsection{J.8.1 M4a, platform on blocks}
+
+With the wheels free, the arm, the stops and the reactions to a lost connection can be tested without the platform going anywhere.
+
+\begin{itemize}
+\tightlist
+\item
+  First mounted arm motions, cancel tests and connection-loss tests run here.\\
+\item
+  Gate tests (Section J.10): a Ridgeback stop during an arm motion stops the arm within 1 s; after a lost connection (laptop, arm, one of our programs) or a cancel the wheels are at zero within 1 s, no new arm motion is sent and a reset is needed.
+\end{itemize}
+
+\subsection{J.8.2 M4b, platform on the floor}
+
+\begin{itemize}
+\tightlist
+\item
+  Only after approval of these guidelines and all gates of Section J.10, or with an approved deviation (Section J.6.2).\\
+\item
+  The platform drives only with the arm in transport, and the arm never moves while the platform moves; the software enforces both. No arm extension while the platform moves or brakes until the tipping analysis is approved: an extended arm shifts the centre of mass and could tip the robot.\\
+\item
+  Rotation 0.089 rad/s or less; joystick off.\\
+\item
+  Start pose, goal and path marked inside Z2; nobody inside Z2 except the safety person.\\
+\item
+  Safety person: at a rear corner of the platform on the side of the Kinova box, out of the planned arm path, with a Ridgeback stop button and the Kinova box within reach; walks beside the platform at that corner while it drives. No place next to the platform is out of the arm's reach (about 0.2 m past the rear and 0.5 m past the sides), so the arm motion is checked in the simulation first and the person steps back if the arm comes toward them.\\
+\item
+  After a task the arm stays extended at the target; it is folded to transport before the platform drives again.\\
+\item
+  VR-2 measurements (SD7.7) only with the task finished, the Ridgeback emergency stop pressed and the arm still, from outside the arm's reach; nobody puts a hand or the head under the arm.
+\end{itemize}
+
+\section{J.9 Software and network hazards}
+
+Each of these has caused, or could cause, a motion outside the control of our software.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Hazard
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Rule
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Old programs of the previous team (eps\_kinova.launch.py, scripts/eps\_kinova\_connect.sh, eps\_mirror, eps\_sim.launch.py) started the real arm without checks or bypassed the stop logic & Removed; never restore them \\
+MoveIt runs on the robot and could move the arm without the 8 s and transport checks & MoveIt only for calculations: no MoveIt planning panel or MoveIt client during a robot session \\
+After a driver drop-out, old arm data keeps arriving and looks valid & Check the age of the data, not only the values \\
+Several computers on the same ROS domain see each other & Close simulations or use separate domains \\
+Laptop and robot built from different code ignore each other's messages without warning & Same code on both sides (setup robot checks it) \\
+The Wi-Fi uses a radar channel that can drop the link for a minute or more & The robot stops by itself; set a fixed channel between 36 and 48 \\
+The arm address once changed by itself & Ping the arm before every session \\
+The laptop cannot reach the arm through the lab router & Kortex Web App only with the laptop on the platform service port and the driver stopped \\
+The arm switched off without support falls into a pose outside its limits & Always rest pose and pad before power-off; if it happens, no arm command until an experienced user has recovered the pose \\
+The robot computer can be reached over Wi-Fi with its default password & Change the password; sudo is always typed by a person \\
+Passwords & Never in the repository or in shared documents \\
+\end{longtable}
+
+\section{J.10 Before the next floor session}
+
+Each gate closes a hazard that was seen or cannot be excluded yet. The platform drives on the floor with the arm mounted (M4b) only when all gates are met, or with a deviation approved by a technical supervisor.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Gate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Purpose
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status at handover
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+G1 & Arm power stays on while each Ridgeback stop button is pressed & Otherwise a Ridgeback stop drops the arm & \textbf{Partly}: one button checked \\
+G2 & Rotation limit 0.089 rad/s set in the wheel controller & Limits the speed of the arm tip & \textbf{Met} \\
+G3 & Arm power supply checked as in SD7.3 & Wrong voltage or polarity can damage the arm & \textbf{Partly}: voltage at the connector not recorded \\
+G4 & A Ridgeback stop during an arm motion stops the arm within 1 s, 10 of 10, on blocks & Proves that the first-choice stop also stops the arm & \textbf{Open} \\
+G5 & Connection-loss and cancel tests passed on blocks & Proves the automatic stops & \textbf{Partly}: the stop after a lost laptop link sometimes takes over 1 s \\
+G6 & Laptop-signal timeout set from a long link test & Too short gives needless stops, too long gives late stops & \textbf{Partly} \\
+G7 & Tipping analysis approved, arm extended & The robot must not tip over & \textbf{Open} \\
+G8 & Bolt torque recorded, bolts secured & The arm must not come loose & \textbf{Open} \\
+G9 & Cables fixed with strain relief; Kinova box fixed & A loose cable at the arm base already cut the arm link & \textbf{Open} \\
+G10 & Zone, start pose and targets marked; plate geometry in the configuration & People and software know where the robot will move & \textbf{Partly}: marks are made on the day \\
+\end{longtable}
+
+Open safety points:
+
+\begin{itemize}
+\tightlist
+\item
+  Arm fault without any stop: cause unknown. The VR-2 floor series does not start until it is understood.\\
+\item
+  Whether the Kortex Web App speed limit also acts on motions sent by our software.\\
+\item
+  Wi-Fi channel and robot password (Section J.9).\\
+\item
+  Session script: Ctrl+C should also cancel the goal, and the ``robot on blocks?'' prompts should be updated.\\
+\item
+  After approval, this version replaces docs/SAFETY.md in the repository.
+\end{itemize}
+
+\section{J.11 Annex A: Session safety record}
+
+One record per session, stored with the test results.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Field
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Entry
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Date, start and end time & \\
+Mode (M1, M2, M3, M4a, M4b) & \\
+Code version (same as in the simulation) & \\
+Operator, checker, safety person(s) & \\
+Zone marked and empty & \\
+Emergency stops checked before (Ridgeback, Kinova) & \\
+Battery voltage; arm link ping (loss \%) & \\
+Arm joints at start (J4 inside ±145°); arm pose named by start robot & \\
+Gates of Section J.10 used in this session & \\
+Stops, incidents and deviations (with reason and who decided) & \\
+Emergency stops checked after; bolts checked & \\
+Arm left in rest pose on the pad; robot services stopped before power-off & \\
+Signature of the safety owner & \\
+\end{longtable}
+
+\section{K User Guide}
+
+\textbf{EPS AUTUMN 2026 · ENIT TARBES · LGP}
+

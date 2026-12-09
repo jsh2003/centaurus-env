@@ -1,0 +1,80 @@
+\chapter{\texorpdfstring{\textbf{Glossary}}{Glossary}}
+
+Terms and abbreviations used in this report, in alphabetical order.
+
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\centering\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\centering
+Term
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Meaning
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{5M} & Risk categories used in the risk analysis: Man, Machine, Media, Management and Mission. \\
+\textbf{Action (ROS 2)} & A way for programs to hand over a longer task: a goal is sent, progress comes back during the task and a result at the end; the task can be cancelled. \\
+\textbf{ADR} & Architecture Decision Record: a short, dated document that records one design decision, the alternatives and the reasons. \\
+\textbf{Base-only task} & A task in which only the platform drives, with the arm folded in the transport posture; used to move between stations. \\
+\textbf{Bridge (ROS 1--ROS 2)} & Software that passes messages between ROS 1 and ROS 2; used at the start of the project and no longer needed after the migration. \\
+\textbf{CAD} & Computer-aided design: software for 3D models and drawings of mechanical parts. \\
+\textbf{CI} & Continuous integration: every change to the code is built and tested automatically. \\
+\textbf{Degree of freedom (DoF)} & An independent direction of motion; the Kinova arm has seven joints and therefore seven degrees of freedom. \\
+\textbf{Digital shadow} & A live, one-way view of the real robot on the laptop: data flows from the robot to the screen, not back (Section 4.6). \\
+\textbf{Digital Twin (this report)} & The Gazebo and RViz simulation of the Kinova mounted on the Ridgeback, running the same software and settings as the real robot; it is not synchronised live with the real robot (Section 4.6). \\
+\textbf{Docker} & Software that packages a program with everything it needs, so that it runs the same way on different computers. \\
+\textbf{ECOSYSPRO} & The research project of the LGP of which this work is part. \\
+\textbf{EKF} & Extended Kalman filter: here, the filter that combines wheel odometry and the gyroscope into one position estimate. \\
+\textbf{Emergency stop} & Button that immediately stops the platform; in every lab session one person has no other task than the emergency stop. \\
+\textbf{End effector} & The tool end of the arm; in this project the centre of the tool flange. \\
+\textbf{ESP32} & Small microcontroller board that served as Wi-Fi access point at the start of the project; replaced by a router. \\
+\textbf{FK / IK} & Forward kinematics computes where the tool is from the joint angles; inverse kinematics searches the joint angles that bring the tool to a desired position. \\
+\textbf{Gantt chart} & Planning chart that shows the tasks as bars on a calendar, linked by their dependencies. \\
+\textbf{Gate (G1--G10)} & A condition in the safety guidelines that must be met before the mounted robot may drive on the floor. \\
+\textbf{Gazebo} & Simulation software that computes the physical motion of robot models. \\
+\textbf{Heartbeat} & A small message sent at a fixed rate; when it stops arriving, the receiver treats the connection as lost and stops the robot. \\
+\textbf{IMU} & Inertial measurement unit: a sensor with a gyroscope and an accelerometer that measures rotation and acceleration. \\
+\textbf{Industry 5.0} & The European idea of an industry that is human-centric, sustainable and resilient, with technology that supports workers (Section 2.1). \\
+\textbf{Kortex Web App} & Kinova\textquotesingle s web interface to monitor the arm, limit its speed and run predefined movements. \\
+\textbf{LGP} & Laboratoire Génie de Production, the ENIT research laboratory that is the client of the project. \\
+\textbf{LiDAR} & Laser sensor that measures the distance to surrounding objects; not used in this project. \\
+\textbf{M0 to M4 (safety modes)} & Operating modes of the safety guidelines, from simulation only (M0) to the arm mounted on the platform (M4, split into M4a on blocks and M4b on the floor). \\
+\textbf{M1 to M9 (milestones)} & The nine milestones of the project (Section 2.6). \\
+\textbf{Mecanum wheel} & Wheel with small rollers at 45° that lets the Ridgeback drive forward, sideways and turn on the spot. \\
+\textbf{Mobile manipulator} & A robot arm mounted on a mobile platform, so that the arm can work at different places (Section 2.1). \\
+\textbf{MoveIt} & Motion-planning software for robot arms; used here only for kinematics and collision checks. \\
+\textbf{Namespace} & Prefix in front of all names of one robot, for example /r100\_0135. \\
+\textbf{Nav2} & ROS 2 software for autonomous navigation; outside the scope of this project. \\
+\textbf{Node} & A program in a ROS system that does one job and communicates with other nodes. \\
+\textbf{O-1 to O-6} & The six objectives of the project (Section 2.3). \\
+\textbf{Odometry} & Estimate of the platform\textquotesingle s position from how far its wheels have turned. \\
+\textbf{Onboard computer} & The computer built into the Ridgeback; in this project it controls both robots. \\
+\textbf{Plan A, B, C} & The three completion levels of the project, from optimistic (A) to minimum viable (C) (Section 2.7). \\
+\textbf{Pull request} & A proposed change to the code that is reviewed before it is added to the main version. \\
+\textbf{QoS} & Quality of service of a ROS 2 message stream, for example reliable or best effort. \\
+\textbf{RACI matrix} & Table that shows for every work package who is Responsible, Accountable, Consulted and Informed. \\
+\textbf{Repository} & The shared store of all code, configuration and decision records, with the full history of every change (Git on GitHub). \\
+\textbf{Requirement codes} & FR functional, MR mechanical, SR safety, NFR non-functional, VR verification and DR documentation requirements (Appendix C). \\
+\textbf{ROS, ROS 1, ROS 2} & Robot Operating System, a software framework for robots; ROS 1 (here Noetic) is the older generation, ROS 2 (here Jazzy) the current one. \\
+\textbf{Router} & Network device that connects the computers and both robots in one local network; it replaced the ESP32. \\
+\textbf{RTF} & Real-time factor: how fast the simulation runs compared with real time (1.0 means real time). \\
+\textbf{RViz} & ROS tool that shows robot models, positions and planned motions in 3D, without simulating physics. \\
+\textbf{S, P, D} & Risk ratings: severity, probability and detectability. \\
+\textbf{Session guard} & The check in the session script that only lets approved and checked movements reach the real arm. \\
+\textbf{Session safety record} & The checklist of the safety guidelines (Annex A of SAFETY.md) that is filled in before, during and after every lab session. \\
+\textbf{SLAM} & Simultaneous localisation and mapping: building a map while locating the robot in it; outside the scope of this project. \\
+\textbf{T, D, A, I} & Verification methods: test, demonstration, analysis and inspection. \\
+\textbf{Task frame} & Reference frame for the targets: origin on the floor below the platform\textquotesingle s turning centre at the start of a task, x forward, z up. \\
+\textbf{TDD} & Test-driven development: writing the test before the code. \\
+\textbf{TF} & ROS library that keeps track of coordinate frames and the transforms between them. \\
+\textbf{Transport posture} & Folded, collision-free arm position that is held while the platform drives. \\
+\textbf{twist\_mux} & ROS program that decides which source may drive the platform (joystick, remote control or software) and blocks all of them during a stop. \\
+\textbf{VBAT} & The battery power output of the Ridgeback, which has fed the Kinova since 25 November. \\
+\textbf{Virtual machine (VM)} & A complete computer simulated in software, which can be copied as one file. \\
+\textbf{Watchdog} & A check that stops the robot when an expected signal, such as odometry or a heartbeat, goes missing. \\
+\textbf{WBS} & Work Breakdown Structure: the project split into deliverables, sub-deliverables and tasks (Section 3.1). \\
+\end{longtable}
+

@@ -1,0 +1,29 @@
+% Preamble of the CENTAURUS final report (XeLaTeX). Keep packages here, content in chapters/.
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{fontspec}
+% DejaVu covers arrows and math symbols used in the text; fall back to Latin Modern if missing.
+\IfFontExistsTF{DejaVu Serif}{%
+  \setmainfont{DejaVu Serif}[Scale=0.92]
+  \setsansfont{DejaVu Sans}[Scale=0.92]
+  \setmonofont{DejaVu Sans Mono}[Scale=0.85]}{}
+\usepackage{microtype}
+\usepackage{longtable,booktabs,array,calc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{textcomp}
+\usepackage[normalem]{ulem}
+\usepackage[unicode,hidelinks,pdfusetitle]{hyperref}
+\setkeys{Gin}{width=\linewidth,height=0.8\textheight,keepaspectratio}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{-1}% numbers are part of the heading text
+\setcounter{tocdepth}{2}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlength{\emergencystretch}{3em}
+\sloppy
+\renewcommand{\arraystretch}{1.15}
+\setlength{\LTpost}{0.6em}
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\footnotesize}

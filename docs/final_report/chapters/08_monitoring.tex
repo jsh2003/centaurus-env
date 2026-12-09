@@ -1,0 +1,149 @@
+\chapter{\texorpdfstring{\textbf{7. Project Monitoring and Evaluation}}{7. Project Monitoring and Evaluation}}
+
+Progress was followed every week with a one-page status sheet that gave each work package a colour (red, amber or green), against the milestones and their exit criteria, and in the first risk analysis of 6 October and three reviews on 16 November, 3 December and 7 December (Section 3.4). This chapter compares the plan with what actually happened.
+
+\section{7.1 Planned vs. Actual Schedule}
+
+Figure 7.1 compares the planned and actual date of each milestone.
+
+\includegraphics{figures/image28.png}
+
+\emph{Figure 7.1. Planned and actual milestone dates.}
+
+The software side ran ahead of plan: the coordination software and the Digital Twin were both validated on 19 November, one day before M6 and eight days before M7. The mounted robot was validated on 3 December, five days before M8, although two requirements are only partly met (Section 6.1). The hardware side ran late. The common ROS 2 environment (M4) was reached about two and a half weeks after its target, and the release of the physical integration (M5) followed the plate, which Specification V1.4 had already replanned to week 48.
+
+Four causes explain most of the delay: the holidays in week 44, the late delivery of the router (installed on 17 November), the decision to migrate the Ridgeback to ROS 2 before testing it again, and start-up problems of the arm driver on the robot, which cost about an hour per lab session on 1 December. Because the work in the Digital Twin continued in parallel, these delays did not hold up the software.
+
+\section{7.2 Planned vs. Actual Workload}
+
+The plan assumed four students working about 21 hours per week, 924 hours in total, counted from week 37, when the work on the specification began. The coordination software was planned at 197 hours in the first plan and 122 hours in the final WBS. The hours are those booked in the activity tracker (WBS v7, 8 December): 1,004.25 h in total.
+
+\textbf{\includegraphics{figures/image29.png}}
+
+\textbf{\includegraphics{figures/image30.png}}
+
+\section{7.3 Risks that Occurred and Responses}
+
+Several risks from the risk analysis (Section 3.4, Appendix G) actually occurred. Table x lists them with the response.
+
+\emph{Table x. Risk reviews}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Review
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What changed
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Total score
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Critical + high
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Not closed
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+06/10 Initial analysis & 19 risks identified, each with an owner & 548 & 9 & 19 \\
+16/11 Mid-semester review & 13 risks re-scored; R-09 closed (Ridgeback on ROS 2); status column and SMART targets added & 484 & 6 & 18 \\
+03/12 Review of the lab logs & 5 risks closed; 5 new risks from the lab tests (R-20 to R-24) & 500 & 8 & 18 \\
+07/12 Final review with the team & 11 risks closed; R-25 added & 143 & 1 & 8 \\
+\end{longtable}
+
+The total score rose on 3 December because the first tests on the real robot revealed new risks. At the final review it fell to 143, 74 \% below the initial analysis, and no critical risk is left. Several risks from the risk analysis (Section 3.4, Appendix G) actually occurred; Table x lists them with the response.
+
+\emph{Table x. Risks that occurred and how the team responded}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+What happened
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Response
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{R-03 Incorrect command.} On 2 December the wrong pull request was merged, and a stop command was ignored after a link loss. & Ctrl+C now stops all session clients; no command error since 3 December. \\
+\textbf{R-04 Absence of a team member} (reported at the 16 November review). & Nobody was absent in the last weeks; closed on 7 December. \\
+\textbf{R-05 Unstable Wi-Fi.} The robot moved jerkily because Wi-Fi power saving delivered commands in bursts. & Router installed on 17 November, power saving switched off. In the 30-minute test of 3 December, 0 of 9,110 pings were lost; closed on 7 December. \\
+\textbf{R-06 Arm driver losing contact.} The driver got stuck after power-on, with 10--17.5 \% packet loss after start-up. & The start-up script now waits for the driver and recovers a stuck session; 0 \% loss in the 30-minute test of 3 December. Start-up still depends on this recovery. \\
+\textbf{R-07 Limits of the virtual machine.} It did not run on the team\textquotesingle s ARM laptop. & A cloud machine for the simulation and a container for the Kinova driver; closed on 3 December. \\
+\textbf{R-09 Old ROS 1 bridge.} The Ridgeback could only be reached through a bridge. & Ridgeback migrated to ROS 2 Jazzy on 9 November; closed on 16 November. \\
+\textbf{R-10 Arm hitting the platform} (the only critical risk). On 2 December the unpowered arm fell onto the plate. & The arm folds before every drive, the platform only drives when the arm is folded, and the software checks that the arm really arrived. No contact in any run; closed on 7 December. A collision model of the plate is still missing. \\
+\textbf{R-11 Load on the robot computer.} Everything runs on one computer. & On 3 December it ran both robots for 45 tasks in 30 minutes with stable memory; the small timing overruns had no visible effect. Closed on 7 December. \\
+\textbf{R-12 Lack of time} (occurred at all three reviews). & Non-essential tasks removed with the supervisors and the plan re-baselined on 2 December; O-5 was still reached. Still open: the bolt-torque record and a rebuild by a non-author. \\
+\textbf{R-13 Inaccurate inherited documents.} 13 errors in the guides, an unsafe start-up script and undocumented packages. & Found in the review of the inherited system; the unsafe parts were removed. Closed on 3 December. \\
+\textbf{R-14 / R-15 Late deliveries.} Router and mounting plate. & Router installed on 17 November; plate fitted on 25 November (week 48), as replanned. Closed on 3 December. \\
+\textbf{R-16 Cables and power of the arm.} A loose network plug at the arm base caused lost messages on 1 December. & Plug reseated, cables strain-relieved and the Kinova control box fixed in place; the Kinova runs on the Ridgeback battery. Closed on 7 December. \\
+\textbf{R-18 Simulation not matching reality.} On the robot, the controller reported success while the Kinova was in fault, which the simulation cannot show. & Since 3 December the software checks that the arm really arrived; the floor test with external measurement passed (at least 8 of 10). Closed on 7 December. \\
+\end{longtable}
+
+The lab tests also showed problems that were not in the first analysis. They were added to the register on 3 December:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{R-21 Kinova faults (open, low).} Four faults on 1 and 2 December stopped both 30-minute runs on 2 December. The cause is still unknown, and no fault occurred after 3 December. The recovery steps are part of the handover.\\
+\item
+  \textbf{R-22 False success reports (closed).} On 2 December a task was reported as done with an error of 0.37 m and 55°. Since 3 December an arm move only succeeds when the measured joints are within 2° of the goal; 10 of 10 tasks and 45 tasks in the 30-minute test passed.\\
+\item
+  \textbf{R-23 Slow safety stop (closed).} Two stops took 1.02 to 1.16 s instead of less than 1 s, and a lost arm link ended as an ordinary failure. The fix was verified on 3 December, but one series passed only 7 of 10 times. SR-5 is therefore reported as partly met and passed on to the next team.\\
+\item
+  \textbf{R-20 Physical validation not reached by 8 December (closed)} once the floor test passed.\\
+\item
+  \textbf{R-24 Handover not reproducible by a non-author (open, high).}
+\end{itemize}
+
+At the final review R-25 was added: the bolt torque of the mounting was not recorded (gate G8), although the robot had already run on the floor. Eight risks remain open after the final review; the highest is R-24 (score 32), because a rebuild by someone who did not write the guides is not planned. Appendix G lists all risks with their measures.
+
+\section{7.4 Changes since the Specification Document}
+
+The specification was signed as version 1.3 on 23 September (M1). Physical work was conditional in that version and became binding when the clients confirmed it at the kick-off. Version 1.4 of 16 November works this out and reworks the milestones at the supervisors\textquotesingle{} request; it adds no new objective. Its most important change is where accuracy is judged: no longer at the base, but only at the end of the arm. The software recomputes the arm\textquotesingle s goal from where the base actually stopped, so the arm makes up for the base\textquotesingle s error, and the accuracy that matters is that of the end of the arm. Table x lists the changes.
+
+\emph{Table x. Changes since the signed specification}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Topic
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Signed version 1.3 (23 Sep)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Version 1.4 (16 Nov) and later decisions
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Physical work & Still open & Included, with the manufacture of the plate; mounted robot by 8 December, plate in week 48, final review moved to the end (M9) \\
+Where the software runs & Open & On the Ridgeback\textquotesingle s own computer, which controls both robots; the laptop only sends targets \\
+Reference point for targets & Front tip of the platform & The floor below the platform\textquotesingle s turning centre at the start of the task \\
+Accuracy of the base & Its own tolerance & No separate tolerance; the base reports where it stopped and only the end of the arm is judged \\
+Turning speed & Not set & Limited so that the tip of the stretched arm moves at most 0.1 m/s \\
+Direction of the tool & Not set & Within 5°, checked with the arm angles and a phone compass \\
+After 24 November & -- & Position of the arm on the plate fixed, MoveIt on the robot, a rest pose, the collision check switched off on the robot, a drive-only mode for moving between stations, the arrival check and a faster stop after connection loss \\
+\end{longtable}
+
+The floor test of 3 December took place while some safety gates were still open, with the agreement of the technical supervisors (Appendix R9.5).
+
+\section{7.5 Team Organisation and Knowledge Transfer}
+
+Each member owned one area of the work, and each requirement had one owner. Two members shared the project management, and two shared the coordination software and the Digital Twin. Changes to the software were made in pull requests named after the work package and the requirement, and reviewed by the owners of the parts they touched.
+
+Knowledge was kept in the repository rather than only in people\textquotesingle s heads: a project context file, records of every important design decision, decision logs, a dated record of every lab session and a list of recommendations. AI assistants (Claude Pro, Section 3.5) were used for code, reviews and documents. Short training sessions came before each phase that needed a new tool, such as Git or the AI assistant; decisions that affected everyone, such as where the software runs, were taken together; and members with a relevant background were consulted on specific topics, such as whether the plate needed a stress calculation, or where the software should run.
+
+The knowledge is handed over to the LGP through this report and its guides. The Docker image contains every file of the team\textquotesingle s repository, so the next team can extract it and choose which files to take into its own repository; access to the GitHub repository itself is not handed over.
+
