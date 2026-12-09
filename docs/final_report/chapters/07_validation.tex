@@ -1,0 +1,62 @@
+\chapter{\texorpdfstring{\textbf{6. Overall Validation}}{6. Overall Validation}}
+
+Every requirement was tested first in the Digital Twin and then on the real robot, with exactly the same software version. For the software, one script ran all repeatable tests ten times: on 2 December in the Digital Twin and on 3 December on the mounted robot. A test passes when it succeeds at least 8 times out of 10. All results are recorded in the verification report (Appendix M). This chapter summarises them in two ways: per requirement (Section 6.1) and per objective and completion plan (Section 6.2).
+
+\section{6.1 Requirements Verification Matrix}
+
+The specification contains 28 requirements. On 8 December, 18 of them are met, 5 are partly met and 5 are still open. Figure 6.1 shows how they are spread over the six groups of requirements. The full matrix, with the test method and the evidence for every requirement, is given in Appendix M.
+
+\includegraphics{figures/image26.png}
+
+\emph{Figure 6.1. Status of the 28 requirements per group on 8 December 2026. Appendix M lists the requirements of each group by number.}
+
+\textbf{What works.} The software does what it was designed to do, both in the Digital Twin and on the mounted robot. The operator gives one target point; the robot folds its arm, drives to the right spot and reaches with the arm, and it reports its progress at least once per second. It refuses commands that are faster than the safety limits, stops both robots within one second when the operator cancels, and only drives when the arm is folded. On the floor, the mounted robot completed ten out of ten coordinated tasks and ran 45 tasks in 30 minutes without a crash or a lost connection. All computers and both robots work on one router-based network. The plate is fitted, the arm is mounted on it, and the robot drives with the arm on top.
+
+\textbf{What is only partly met.} Five requirements were tested but not fully passed or not fully proven:
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{Stopping after a lost connection.} When the operator\textquotesingle s laptop loses its link, the platform must stop within one second. In 3 of 10 trials this took 1.03 to 1.09 s, just above the limit.\\
+\item
+  \emph{Accuracy of the mounted robot.} The end of the arm must stop within 10 cm of the target, measured from outside the robot with marks on the floor. In the Digital Twin the largest error was 1.5 cm. On the real robot this external measurement was not done; the robot\textquotesingle s own estimate, based on its wheels and arm angles, is not independent proof.\\
+\item
+  \emph{Collision check of arm movements.} This "should" requirement works in the simulation. On the robot it is switched off, because the arm\textquotesingle s rest pose touches the plate in the robot model; a check in the session script takes its place.\\
+\item
+  \emph{Cables and power.} The cables are routed with strain relief, but there is no record of the battery measurement before the arm was first connected.\\
+\item
+  \emph{Guides.} The user and developer guides are written, but have not yet been checked by someone who did not write them.
+\end{itemize}
+
+\textbf{What is still open.} Three mounting-plate requirements are missing their documents: the strength and tipping calculations of the plate and the record of the bolt tightening torques. The calculations still have to be added to the project documents; the torque check needs the robot and a torque wrench. Two further requirements belong to the handover on 17 December: a person outside the team setting up the software on a new computer, and the complete handover package (Appendix M.5).
+
+The signed verification report is given in Appendix M, and the drawing of the mounting plate in Appendix O.
+
+\section{6.2 Comparison with Objectives and Plan Achieved}
+
+Measured against the six objectives of Section 2.3, the result is as follows:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Verified inherited system (O-1): met.} The three tests of the previous team were repeated and passed (Kinova 10/10, Ridgeback 10/10, simulation 20/20); their logs are in the Fall 2026 Test \& Verification Report V0.1 (Appendix M). Only the approval of the proposed simulation criteria and of the inherited-state assessment is pending.\\
+\item
+  \textbf{Common ROS 2 environment (O-2): met}, about two and a half weeks later than planned. The Ridgeback now runs ROS 2 Jazzy and both robots accept commands at the same time.\\
+\item
+  \textbf{Coordination software (O-3): met.} Validated in the Digital Twin on 19 November and repeated with the robot\textquotesingle s software version on 2 December.\\
+\item
+  \textbf{Digital Twin (O-4): met.} Ten out of ten coordinated tasks within 1.5 cm, and 30 minutes of repeated tasks without a crash.\\
+\item
+  \textbf{Physically integrated system (O-5): largely met.} Ten out of ten tasks and 45 tasks in 30 minutes on the floor; the external accuracy measurement and the plate documents are missing.\\
+\item
+  \textbf{Documentation and handover (O-6): in progress}, to be completed with this report (10 December) and the handover (17 December).
+\end{itemize}
+
+\includegraphics{figures/image27.png}
+
+\emph{Figure 6.2. Completion plans reached. Every step is reached; for A.2 and A.3 one point is still missing.}
+
+Figure 6.2 shows how far the project got on the ladder of completion plans from Section 2.7. Plans C and B are reached in full. Step A.1, the robot computer controlling both robots while they stand apart, was reached in Test \#6 on 23 November. Step A.2 is done: the plate is fitted, and the arm is connected to the robot computer and powered by the platform battery. The team did not carry out plate calculations, because the loads are small compared to the dimensions and material of the plate. Step A.3, validating the mounted robot, is reached with one restriction: the mounted robot passed every software test on the floor, but its accuracy was not measured from outside.
+
+Plan A was therefore reached with one restriction. The external accuracy measurement is handed over to the next team (Chapter 9).
+

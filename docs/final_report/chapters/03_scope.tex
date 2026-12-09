@@ -1,0 +1,339 @@
+\chapter{\texorpdfstring{\textbf{2. Scope of the Project}}{2. Scope of the Project}}
+
+This chapter defines the scope of the project. It is based on the Specification Document, which was signed as version 1.3 on 23 September 2026 (milestone M1) and detailed in version 1.4 of 16 November 2026; Section 7.4 explains what changed between the two versions. The chapter first explains what a mobile manipulator is used for and why it matters, and then covers the problem, the needs and objectives, the stakeholders, the deliverables and milestones, the completion plans, the requirements and the boundaries of the work.
+
+\section{2.1 Project Context: Why a Mobile Manipulator?}
+
+\textbf{From a fixed robot to a mobile manipulator.} Most industrial robot arms are bolted to the floor. They are fast and precise, but they only reach what lies within about one arm\textquotesingle s length, so parts and machines have to be brought to them. A mobile manipulator turns this around: the arm sits on a mobile base and brings itself to the work. One robot can then serve several machines or workstations, and it can be moved to a new task when production changes, without building a new robot cell. A review of industrial mobile manipulators names these advantages: a larger workspace, more flexibility, quick reconfiguration of production lines, and taking over dull, dirty or dangerous work (Ghodsian et al., 2023).
+
+\textbf{What it is used for.} Table X shows the main application areas found in the literature and in industry.
+
+\emph{Table X. Typical applications of mobile manipulators}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Area
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What the robot does
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Example
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Logistics & Transports parts and feeds them to production lines and workstations & The largest group in the review of Ghodsian et al. (2023), about half of the applications studied \\
+Machine tending & Loads and unloads machine tools, fetches and changes tools & Pilot of KUKA and the machine-tool maker HELLER (started 2021): a mobile robot fetches tools from storage and loads them into CNC machines, so operators no longer walk from machine to machine (KUKA, 2022) \\
+Inspection and quality control & Brings a sensor to a large part instead of moving the part to a fixed robot & Aerospace components, tested with the KUKA KMR iiwa (Hifi et al., 2024) \\
+Assembly and process work & Pre-assembly, fastening and sealing on large structures & Automotive, aerospace and shipbuilding examples (Ghodsian et al., 2023) \\
+Maintenance and service & Maintenance, repair and cleaning; support tasks in warehouses and hospitals & Ghodsian et al. (2023); A3 (n.d.) \\
+\end{longtable}
+
+\textbf{Why it is not used everywhere yet.} The robot industry association A3 describes a growing market for mobile manipulators, driven mainly by labour shortages. It also notes that arms and mobile bases usually come from different manufacturers with different software, which makes it difficult to let them work as one system (A3, n.d.). A second difficulty is accuracy: a fixed robot knows exactly where it stands, a mobile base does not. A study of a commercial mobile manipulator found repeatability errors below 7 mm only once the robot located itself with a map (Hifi et al., 2024). CENTAURUS faces both problems on a smaller scale: two robots from two manufacturers (Kinova and Clearpath) must work as one, and the base knows its position only from its wheels and its motion sensor.
+
+\textbf{Industry 5.0.} The European Commission describes Industry 5.0 as an addition to Industry 4.0 that aims at an industry that is human-centric, sustainable and resilient, in which technology supports workers instead of replacing them (Breque, De Nul and Petridis, 2021). A mobile manipulator fits this idea when it takes over repetitive fetching and carrying, while people keep the tasks that need judgement and stay in control. In CENTAURUS this shows in the roles: an operator gives the goal and can stop the robot at any moment, a safety person holds the emergency stop, and the robot moves slowly (at most 0.1 m/s) inside a marked zone.
+
+\textbf{Why at the LGP.} The LGP is a multidisciplinary laboratory whose research includes robotics, automation and production sciences (LGP, n.d.), and CENTAURUS is part of its ECOSYSPRO project. For the laboratory, CENTAURUS is a research and teaching project, not a product. The robot runs on open ROS 2 software, so students and researchers can inspect and change every part, and each EPS team builds on the work of the previous one.
+
+\textbf{What this project adds.} This project does not build one of these applications yet. It builds the basis that all of them need: with one command, the end of the arm is brought to a point in the room, while the platform and the arm move one after the other, safely, and in the same way in the simulation and on the real robot. Section 2.2 describes the problem that had to be solved for this.
+
+\section{2.2 Problem Statement and Needs (N1--N7)}
+
+After two EPS semesters, the Kinova Gen3 and the Clearpath Ridgeback both worked, but only as two separate robots. The previous team set itself the goal of controlling both from one ROS 2 environment, but did not reach it. At the start of this project, five obstacles stood between the inherited system and a working mobile manipulator:
+
+\begin{itemize}
+\tightlist
+\item
+  The Ridgeback still ran ROS 1 and could only reach the ROS 2 environment through a bridge.\\
+\item
+  The Ridgeback was reached over an ESP32 Wi-Fi access point, whose connection drops caused both failed tests of the previous team.\\
+\item
+  There was no software that coordinates the base and the arm.\\
+\item
+  The arm was not physically connected to the platform.\\
+\item
+  The safety guidelines covered each robot separately, not the combined system.
+\end{itemize}
+
+The problem addressed by this project is therefore:
+
+\emph{How can the Kinova Gen3 and the Clearpath Ridgeback be made to operate safely and reliably as one coordinated mobile manipulator, first in a Digital Twin and then physically with the arm mounted on the platform, in a way that future teams can build on?}
+
+In this report, the Digital Twin is the Gazebo and RViz simulation of the Kinova mounted on the Ridgeback, which runs the same software with the same settings as the real robot (Section 4.6). At the kick-off meeting on 23 September 2026, the technical supervisors confirmed that the physical work, including the mounting plate, is part of the scope. Table X lists the seven needs that follow from the problem and from the work of the previous teams.
+
+\emph{Table X. Project needs}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Need
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Description
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+N1 & One system & The Kinova and the Ridgeback work as one robot, not as two separate ones. \\
+N2 & Coordinated movement & Base and arm move together to complete a task as one mobile manipulator. \\
+N3 & Reliable communication & All parts of the system communicate reliably during operation. At the start, the mix of ROS 1 and ROS 2 and the unstable ESP32 access point limited this. \\
+N4 & Visible status & The user can see whether a task has started, is running, is finished or has failed. \\
+N5 & Safe operation & The combined system is safe to test and demonstrate, and the safety rules of each robot still apply. \\
+N6 & Reusable environment & The existing development and test environment stays usable, so new work builds on it instead of starting over. \\
+N7 & Path to the final system & The project leaves a validated basis for the next steps, including the move from simulation to the physical robot with the arm mounted on the platform. \\
+\end{longtable}
+
+\section{2.3 Objectives (O-1 to O-6)}
+
+\textbf{Main objective.} By the final presentation on 17 December 2026, the Kinova Gen3 and the Ridgeback operate as one coordinated mobile manipulator: a target pose is given once, and the platform and the arm move one after the other until the end of the arm has reached it, within 10 cm in at least 8 of 10 trials. The system is validated first in the Digital Twin and then on the physical robot, with the arm mounted on the platform.
+
+The main objective is broken down into six project objectives that build on each other, from checking the inherited system (O-1) to preparing the handover to the next team (O-6) (Table X).
+
+Together, O-2 to O-4 cover the previous team\textquotesingle s Objective 4, and O-5 corresponds to their Objective 5. The threshold of 8 successful trials out of 10 is the same 80 \% criterion the previous team used, so the results of both semesters can be compared.
+
+\emph{Table X. Project objectives}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Measured by
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Target date
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+O-1 & Verify the inherited system & The robot tests of the previous team pass in at least 8 of 10 trials; the simulation test is repeated 3 times; errors in the inherited guides are listed & 23 October \\
+O-2 & Establish a common environment & The Ridgeback runs ROS 2 without the bridge, after an approved migration plan with a full backup; both robots carry out different commands at the same time, 5 times in a row without a crash, first in the Digital Twin and then on the real robots standing apart & 6 November \\
+O-3 & Enable coordinated operation & Each function passes in at least 8 of 10 trials in the Digital Twin; commands above the safety limits are always refused; a cancel stops both robots within 1 s & 20 November \\
+O-4 & Validate the combined system in the Digital Twin & The end of the arm reaches the target within 10 cm and 5° in at least 8 of 10 trials; 30 minutes of repeated tasks without a crash & 27 November \\
+O-5 & Validate the combined system physically & Plate at least twice as strong as needed; extended safety guidelines approved before the first combined movement; target reached within 10 cm and 5° in at least 8 of 10 trials; no connection loss during 30 minutes & Plate fitted in week 48; validation by 8 December \\
+O-6 & Document and prepare for future development & Someone outside the team rebuilds the environment on two computers; every guide is checked by a non-author; every "Must" requirement has a test record & full handover on 17 December \\
+\end{longtable}
+
+The full SMART description of each objective is given in Appendix B.
+
+\section{2.4 Stakeholders and Clients}
+
+The clients of the project are UTTOP--LGP, represented by the technical supervisors Thierry Louge and Mourad Benoussaad. Table X lists everyone who affects the project or is affected by it.
+
+\emph{Table X. Stakeholders}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Stakeholder
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Interest and involvement
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Clients UTTOP--LGP (Thierry Louge, Mourad Benoussaad) & Set the expectations, confirmed the scope at the kick-off, approve conditional work and safety extensions, sign the specification and accept the results \\
+Management supervisor (Beth Newick) & Supervises planning, documentation and organisation, signs the specification and assesses the EPS deliverables \\
+Project-management teacher (Philippe Fillatreau) & Teaches the project-management methods used in this project \\
+CENTAURUS autumn 2026 team & Carries out the project and is assessed on its deliverables \\
+ENIT and the EPS programme & Host the programme and set the calendar and the official deadlines \\
+ENIT workshop & Manufactures the mounting plate; its capacity is a condition for the physical integration \\
+Home universities (Ostfalia, Antwerp, Celaya, Saxion) & Recognise the semester in the students\textquotesingle{} studies \\
+LGP laboratory staff and other users & Give access to the robots and the test area, which are also used for teaching \\
+Future EPS teams & Continue CENTAURUS from the handover package, the repository and the guides \\
+Previous teams (BOB, CENTAURUS spring 2026) & Authors of the inherited software and documents; answer questions on the inherited work \\
+ECOSYSPRO project & The research context of which this work is part \\
+Kinova and Clearpath Robotics & Manufacturers of the robots; provide documentation and support \\
+\end{longtable}
+
+\section{2.5 Main Deliverables (D1--D8)}
+
+The deliverables follow the Work Breakdown Structure of Section 3.1. D1 and D2 are the project-management and EPS documents. D3 to D8 are the technical deliverables, and each of them closes exactly one objective; Chapter 5 follows the same structure, with one section per deliverable.
+
+\emph{Table X. Main deliverables}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Deliverable
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What is handed over
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Objective
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Milestone
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+D1 & Project management documents & Specification document, WBS, Gantt chart, 5M risk analysis, cost estimate, monitoring records & -- & M1, M2 \\
+D2 & EPS documents & Intermediate report and presentation, final report and presentation with demonstration & -- & M2, M9 \\
+D3 & Verified inherited system & Test records of the Kinova, the Ridgeback and the simulation; assessment of the inherited state with a register of open items & O-1 & M3 \\
+D4 & Common ROS 2 environment & Ridgeback running ROS 2 Jazzy, migration plan with backup, router-based laboratory network, check record & O-2 & M4 \\
+D5 & Coordination software & ROS 2 packages, architecture and interface specification, repository with build instructions & O-3 & M6 \\
+D6 & Digital Twin & Simulation model of the Kinova mounted on the Ridgeback, one start-up for simulation and real robot, validation record & O-4 & M7 \\
+D7 & Physically integrated system & Mounting plate design with calculations, extended safety guidelines, electrical and computing concept, mounted robot, test records & O-5 & M5, M8 \\
+D8 & Documentation and handover package & Setup guide, operator guide, test and verification report, virtual machine and Docker image of the environment, backlog and known issues & O-6 & M9 \\
+\end{longtable}
+
+\section{2.6 Milestones (M1--M9)}
+
+Nine milestones mark the progress of the project (Figure 2.1). Each milestone closes only when all of its exit criteria are met; the criteria are listed in Appendix F. The software and robot work follows one chain, from the verified inherited system (M3) to the validated mounted robot (M8). The mounting plate follows a second chain in parallel: its drawings are released to the workshop together with the extended safety guidelines (M5), and the plate is fitted in week 48. The mounted robot (M8) needs both chains. Compared with version 1.3 of the specification, the final review moved from M3 to M9.
+
+\includegraphics{figures/image10.png}
+
+\emph{Figure 2.1. Planned milestones M1 to M9: the work leading to each milestone, its target date and its main exit criterion. The full exit criteria are listed in Appendix F.}
+
+\section{2.7 Priorities (Plans A, B, C)}
+
+To keep the project manageable when problems occur, three levels of completion were defined (Table X):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Plan C (minimum viable)} guarantees that the inherited system is reproduced and handed over in a better-documented state.\\
+\item
+  \textbf{Plan B (realistic)} adds the ROS 2 migration, control from one computer, the router-based network and a coordinated task validated in the Digital Twin.\\
+\item
+  \textbf{Plan A (optimistic)} adds the physical integration. It is split into three steps so that partial success stays visible: A.1 coordinated control of the real robots standing apart, A.2 mechanical and electrical integration, and A.3 validation of the mounted system.
+\end{itemize}
+
+The basic safety requirements (the guidelines in every session, the speed limits and the stop after a cancel) apply at every level. The plan finally reached is discussed in Section 6.2.
+
+\emph{Table X. Completion plans}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Plan
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Description
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Delivers
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A -- optimistic & Mechanical integration (plate, cables, counterweight) and coordinated control & O-1 to O-6; arm mounted on the platform \\
+A.1 -- onboard control & The Ridgeback\textquotesingle s computer controls both robots, standing apart; the target is sent from a laptop & O-1 to O-4; coordinated task on the real robots standing apart \\
+A.2 -- mechanical and electrical integration & Plate fitted, cables routed, power supply checked, Kinova connected to the Ridgeback\textquotesingle s computer & O-5 in part; mounting requirements verified \\
+A.3 -- validation of the mounted system & Extended safety guidelines approved; coordinated task within 10 cm and 5° on the mounted robot & O-1 to O-6; arm mounted on the platform \\
+B -- realistic & ROS 2 on the Ridgeback, control from one computer, Wi-Fi router & O-1 to O-4 and O-6; both robots controlled from one ROS 2 environment; coordinated task validated in the Digital Twin \\
+C -- minimum viable & Results of the previous team reproduced; each robot controlled separately in the Digital Twin and on the hardware & O-1 and O-6; the basic safety requirements remain Must \\
+\end{longtable}
+
+\section{2.8 Requirements (overview)}
+
+The needs and objectives are translated into 28 verifiable requirements in six groups (Table X). 26 are "Must" requirements; the two "Should" requirements are collision-free arm planning and the stiffness of the mounting. Each requirement has one owner and a test procedure. The full wording of every requirement, with its priority, owner, test method and objective, is given in Appendix C.
+
+\emph{Table X. Overview of requirements}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Group
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Number
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it covers
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner(s)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Functional & 8 & Control of both robots from the robot computer, the same software for simulation and robot, splitting the target, base and arm motion, collision-free arm planning, the order of the steps, status and cancel & Hof, Lartey \\
+Mechanical & 6 & Use of the existing mounting points, strength, position of the arm and tipping stability, securing the bolts, stiffness, cables and power & Gielen \\
+Safety & 6 & Safety guidelines in every session and for the combined system, speed limits in software, emergency stop, behaviour after a lost connection, transport posture of the arm & Rico, Hof, Lartey \\
+Non-functional & 3 & Set-up on two computers, a 30-minute run, one router-based network & Lartey, Hof \\
+Verification & 2 & Digital Twin before hardware, written test procedures, pass rate and accuracy of the end of the arm & Rico \\
+Documentation & 3 & Setup and operator guide, repository with READMEs, handover package & Rico, Lartey \\
+\end{longtable}
+
+The most important pass criterion is the accuracy of the end of the arm: in at least 8 of 10 trials it must stop within 10 cm of the target. While doing so, the robots must stay within the safety limits, such as a maximum platform speed of 0.1 m/s. How a target is defined, and all thresholds, are given in Appendix C.
+
+\section{2.9 Inclusions and Exclusions}
+
+In short, the project includes everything needed to go from the inherited system to a mounted, coordinated robot: re-testing the inherited system, migrating the Ridgeback to ROS 2, a router-based network, the coordination software and its tests in the Digital Twin, the mounting plate with its cables and power supply, tests on the real robots first standing apart and then mounted, the safety measures, the handover to the LGP and the EPS deliverables.
+
+\textbf{Conditionally included.} Three items are carried out only if a condition is met and the technical supervisors confirm it in writing (Table X).
+
+\emph{Table X. Conditionally included items}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Item
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Condition
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Manufacturing and fitting the mounting plate & The ENIT workshop confirms its capacity \\
+Combined movement of both real robots, side by side and mounted & The technical supervisors approve the extended safety guidelines \\
+Mounting the router on the robot & The network concept shows that the router has to move with the robot; it is then fixed like the other cables and parts \\
+\end{longtable}
+
+\textbf{Excluded.} The following are outside the scope:
+
+\begin{itemize}
+\tightlist
+\item
+  repairing Ridgeback R100-0136\\
+\item
+  navigation with Nav2 or the LiDAR, and obstacle avoidance\\
+\item
+  repairing the gripper or using a second Kinova, so no objects are grasped\\
+\item
+  grasping objects while the platform is moving\\
+\item
+  object detection and SLAM\\
+\item
+  changes to robot firmware, except the ROS 2 migration of the Ridgeback\\
+\item
+  testing outside the laboratory\\
+\item
+  moving from the virtual machine to a native Ubuntu computer\\
+\item
+  buying an extra computer to control the arm
+\end{itemize}
+

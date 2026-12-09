@@ -1,0 +1,168 @@
+\chapter{\texorpdfstring{\textbf{1. Introduction}}{1. Introduction}}
+
+\section{1.1 EPS Context}
+
+The European Project Semester (EPS) is a one-semester programme offered by several European universities. Students from different countries and fields of study work together in small teams on a real engineering project. Alongside the project they follow courses in project management, communication and the local language. The aim is to develop technical skills together with teamwork, intercultural communication and structured project management.
+
+This project was carried out within the EPS programme of ENIT (École Nationale d'Ingénieurs de Tarbes), part of UTTOP (Université de Technologie Tarbes Occitanie Pyrénées), during the fall semester of 2026 (September to December). The technical work took place in the Laboratoire Génie de Production (LGP), which provided the robots, the test area and technical support.
+
+The project belongs to collaborative robotics in the context of Industry 5.0 and is part of the ECOSYSPRO project of the LGP. Section 2.1 explains what a mobile manipulator is used for and why it matters.
+
+\section{1.2 Project Name}
+
+The team decided to keep the name \textbf{CENTAURUS}, which was introduced by the previous EPS team (spring 2026). This makes the continuity of the project visible to the supervisors and to future teams, and it keeps all existing documentation, file names and references consistent.
+
+The name refers to the centaur, the mythological creature that is half human and half horse. The Clearpath Ridgeback mobile platform stands for the horse: it provides stability, mobility and strength. The Kinova Gen3 robotic arm stands for the human part: it provides precision, dexterity and control. Together they form one collaborative mobile manipulator.
+
+\section{1.3 Team}
+
+The team consists of four students from 4 different countries with backgrounds in different fields. This mix of disciplines was useful because the project combines robot software (ROS 2), networking and system administration, mechanical design (the mounting plate) and project management.
+
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\centering\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\centering
+Joshua Lartey
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Jean Gielen
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Melanie Hof
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Manuel Rico
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{\includegraphics{figures/image1.png}} & \textbf{\includegraphics{figures/image2.png}} & \textbf{\includegraphics{figures/image3.png}} & \textbf{\includegraphics{figures/image4.png}} \\
+\textbf{Ostfalia University of Applied Sciences} & \textbf{University of Antwerp} & \textbf{Saxion University of Applied Sciences} & \textbf{Instituto Tecnológico de Celaya} \\
+\textbf{Mechatronic Engineering} & \textbf{Product Development} & \textbf{Applied Computer Science} & \textbf{Industrial Engineering} \\
+\textbf{Motion of base and arm, coordination software, Digital Twin, repository} & \textbf{Mechanical and electrical integration (mounting plate); project management and monitoring, risk, communication} & \textbf{ROS 2 migration, network and router, Digital Twin, coordination software} & \textbf{Safety, verification and testing, documentation; project management and monitoring; measurement tools} \\
+\includegraphics{figures/image5.png} & \includegraphics{figures/image6.png} & \includegraphics{figures/image7.png} & \includegraphics{figures/image8.png} \\
+\textbf{joshua.lartey@etudiant.uttop.fr} & \textbf{jean.gielen@etudiant.uttop.fr} & \textbf{melanie.hof@etudiant.uttop.fr} & \textbf{manuel.rico\_flores@etudiant.uttop.fr} \\
+\end{longtable}
+
+\section{1.4 Supervisors}
+
+\textbf{Technical supervisors}
+
+Thierry Louge and Mourad Benoussaad are the technical supervisors of the project. They are also its clients: they set the technical expectations and approve the results.
+
+\emph{Table X. Technical supervisors}
+
+\begin{longtable}[]{@{}cc@{}}
+\toprule\noalign{}
+Name & Email \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Thierry LOUGE & thierry.louge@uttop.fr \\
+Mourad BENOUSSAAD & mourad.benoussaad@uttop.fr \\
+\end{longtable}
+
+\emph{Table X. Management supervisor}
+
+\begin{longtable}[]{@{}cc@{}}
+\toprule\noalign{}
+Name & Email \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Elizabeth (Beth) NEWICK & newickbeth@gmail.com \\
+\end{longtable}
+
+\emph{Table X. EPS coordinator and project management teacher}
+
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\centering\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\centering\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\centering
+Role
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Name
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Email
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+EPS Coordinator & Mourad BENOUSSAAD & mourad.benoussaad@uttop.fr \\
+Project Management Teacher & Philippe FILLATREAU & philippe.fillatreau@uttop.fr \\
+\end{longtable}
+
+\section{1.5 Project Background (BOB, Autumn 2025; CENTAURUS, Spring 2026)}
+
+Combining a Kinova Gen3 arm and a Clearpath Ridgeback platform into one collaborative mobile manipulator is too large for a single EPS semester. The project is therefore carried out by successive EPS teams, each building on the results of the one before (Figure 1.1). This report covers the third semester.
+
+\includegraphics{figures/image9.png}
+
+\emph{Figure 1.1. The three EPS teams that worked on the project. This team reached Plan A with one restriction (Section 6.2).}
+
+\textbf{BOB (autumn 2025)} set up a first ROS-based software architecture on a native Ubuntu computer and simulated and controlled the Kinova. The Ridgeback was under maintenance at the time, so this team never had access to it.
+
+\textbf{CENTAURUS (spring 2026)} gave the project its name and moved the development environment to a portable VirtualBox virtual machine with Ubuntu 24.04 and ROS 2 Jazzy. This team validated both robots, but separately, in simulation and on the real hardware. Because the Ridgeback still ran ROS 1, it was connected to ROS 2 through a bridge program. The team reached their objectives 1 to 3 (virtual machine, Kinova, Ridgeback). Coordinated control of both robots (objective 4) was started but not finished, and the physical integration (objective 5) did not go beyond a first concept of a mounting plate. The team left a final report, a set-up guide, a report on each robot, safety guidelines and a test report. Their objectives 4 and 5 are where this project started.
+
+\section{1.6 Starting Point: Inherited State (June 2026)}
+
+At the start of the semester, the team received the system as the previous team had documented it in June 2026 (Table X). Because these results had to be checked again before the team could build on them (Section 5.1), they are listed here as the starting point, not as confirmed facts.
+
+\emph{Table X. Inherited system state (June 2026)}
+
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\centering\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\centering
+Part
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+Inherited state
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Development environment & VirtualBox virtual machine with Ubuntu 24.04 and ROS 2 Jazzy, handed over as one disk image \\
+Simulation & Gazebo and RViz, with the Kinova already mounted on the Ridgeback in the model; very slow: 10 to 24 \% of real time, depending on the computer \\
+Kinova Gen3 & Works over Ethernet and is controlled with joint angles; passed 9 of 10 tests; gripper unusable (missing pin); MoveIt not configured; occasional time-outs of its driver inside the virtual machine \\
+Ridgeback R100-0135 & Works; its computer still ran Ubuntu 20.04 with ROS 1 and was reached over Wi-Fi through an ESP32 access point and a bridge; only speed commands, no driving to a position; passed 8 of 10 tests, both failures caused by the Wi-Fi \\
+Ridgeback R100-0136 & Does not start (boot fault); repair out of scope \\
+Combined system & No coordination software; robots not connected; only a first concept of a mounting plate \\
+Safety & Guidelines for each robot separately (safety zone, Ridgeback at most 0.1 m/s, Kinova at least 8 s per movement, one person only at the emergency stop, two-person rule for commands); none for the combined system \\
+\end{longtable}
+
+The previous team recommended coordinating both robots with ROS 2 nodes, configuring MoveIt, migrating the Ridgeback to ROS 2, replacing the ESP32 with a router, designing the mounting plate and deciding which computer controls the arm. Most of these became objectives of this project; navigation with the LiDAR and the repair of the second Ridgeback stayed out of scope. Based on this starting point, the team redefined the scope in a new specification document (V1.3, signed by the clients), with six objectives from verifying the inherited system up to physical integration and a handover package. Chapter 2 presents them.
+
+\section{1.7 Structure of this Report}
+
+The report is organised as follows:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Chapter 2} explains what a mobile manipulator is used for and why, and defines the scope of the project: the problem statement and needs, the SMART objectives, stakeholders, deliverables, milestones, priorities (Plans A to C), requirements, and inclusions and exclusions.\\
+\item
+  \textbf{Chapter 3} describes the project management: WBS, roles and workload, Gantt chart and critical path, 5M risk analysis, budget, and communication.\\
+\item
+  \textbf{Chapter 4} gives the technical background: the development environment, ROS 2, the Kinova Gen3 and the Clearpath Ridgeback, coordinating platform and arm, the Digital Twin and the digital shadow, software verification, and safety in human--robot collaboration.\\
+\item
+  \textbf{Chapter 5} presents the technical work, one section per objective and deliverable.\\
+\item
+  \textbf{Chapter 6} verifies the results against the requirements and objectives.\\
+\item
+  \textbf{Chapter 7} evaluates the project monitoring: planned versus actual schedule and workload, risks that occurred, and changes since the specification document.\\
+\item
+  \textbf{Chapter 8} discusses the technical achievements, limitations and lessons learned.\\
+\item
+  \textbf{Chapter 9} concludes the report and gives recommendations for the next team.
+\end{itemize}
+
+The appendices contain the supporting documents: the signed specification, detailed planning, risk tables, guides, test reports and design drawings.
+

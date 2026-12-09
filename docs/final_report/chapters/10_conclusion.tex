@@ -1,0 +1,80 @@
+\chapter{\texorpdfstring{\textbf{9. Conclusion and Future Work}}{9. Conclusion and Future Work}}
+
+This chapter answers the problem statement of Section 2.2, gives the recommendations for the next team and closes with the team\textquotesingle s view of where the project can go.
+
+\section{9.1 Conclusion}
+
+The problem was how the Kinova Gen3 and the Clearpath Ridgeback could work safely and reliably as one coordinated mobile manipulator, first in a Digital Twin and then with the arm mounted on the platform, in a way that future teams can build on (Section 2.2).
+
+The answer of this project is largely yes. The two robots now work as one system: the Ridgeback runs ROS 2 without the old bridge, one router network replaces the unstable access point, and the robot\textquotesingle s own computer controls both robots while a 3D view on the laptop shows them live. The coordination software passed all its tests in the Digital Twin. With the same software version, the mounted robot completed ten out of ten coordinated tasks and 45 tasks in 30 minutes on the floor, without a crash or a lost connection; it refused every command above the safety limits and stopped on every cancel. For future teams, all code, decisions and test records are in one repository, together with the guides and a verification script that can be run again.
+
+Three points remain open: the accuracy of the mounted robot has not been measured from outside, the stop after a lost laptop link was slightly too slow in 3 of 10 trials, and the strength and tipping calculations of the plate are missing. Plan A was therefore reached with one restriction (Section 6.2). These three points are the first tasks for the next team.
+
+\section{9.2 Recommendations for the Next Team}
+
+Figure 9.1 sorts the most important recommendations by when they should be done. The complete list, with effort estimates and references to the files in the repository, is given in Appendix P.
+
+\includegraphics{figures/image32.png}
+
+\emph{Figure 9.1. Recommendations for the next team, in order of priority. The complete list is in Appendix P.}
+
+\textbf{Finish first.} The first column closes the gaps of this semester. A procedure for the external accuracy measurement is ready: ten targets, marks on the floor and a tape measure, about two and a half hours with three people. The cause of the Kinova faults should be found before long test runs, and the stop after a lost connection can be made faster once the Wi-Fi gaps are known to stay short. With the plate in the collision model, the collision check can stay switched on on the robot as well.
+
+\textbf{Next steps.} The second column makes the system more robust. A shadow of the real robot in Gazebo, fed one way from the robot, and replaying recorded runs in the simulation show how far simulation and reality differ. A live two-way link between Gazebo and the robot is not recommended as a near-term goal: the simulation runs slower than real time and falls 7 to 8 seconds behind every minute. The model should be allowed to stop a motion, but never to command one.
+
+\textbf{Longer term.} The third column adds new capabilities: navigation with a map, a camera and obstacle detection, grasping once the gripper is repaired, and base and arm moving at the same time. Moving both together first needs a tipping analysis of the mounted robot and new safety rules approved by the supervisors.
+
+\section{9.3 Project Vision}
+
+A mobile manipulator that brings a precise arm to any place on the shop floor and works next to people. This semester laid the base: one computer, one software for simulation and robot, and safety built in layers. The next steps make the robot perceive its surroundings, move base and arm together and take over handling tasks, so that it becomes a colleague rather than a machine behind a fence.
+
+For all of us, CENTAURUS will remain a good memory: a challenging task, many long hours, a lot of learning and just as much fun. We are thankful that we had the chance to work on it together, and we hope that future teams will feel the same joy in carrying the project vision forward.
+
+Bibliography
+
+\begin{itemize}
+\tightlist
+\item
+  BOB team (2025) Final report and set-up guide, European Project Semester, autumn 2025. Tarbes: ENIT.\\
+\item
+  CENTAURUS team (2026a) Final report and supporting documents, European Project Semester, spring 2026. Tarbes: ENIT.\\
+\item
+  CENTAURUS team (2026b) Specification Document, version 1.3, signed 23 September 2026. Tarbes: ENIT.\\
+\item
+  CENTAURUS team (2026c) Intermediate Report, version 1.4, October 2026. Tarbes: ENIT.\\
+\item
+  CENTAURUS team (2026d) Specification Document, version 1.4, 16 November 2026. Tarbes: ENIT.\\
+\item
+  Clearpath Robotics (2026) Ridgeback documentation and the clearpath\_config and clearpath\_manipulators packages, versions 2.9.6 to 2.9.15. Available at: https://docs.clearpathrobotics.com (Accessed: November 2026).\\
+\item
+  International Organization for Standardization (2016) ISO/TS 15066:2016 Robots and robotic devices: collaborative robots. Geneva: ISO.\\
+\item
+  International Organization for Standardization ({[}OPEN{]} year) ISO 10218-1 and ISO 10218-2 Robots and robotic devices: safety requirements for industrial robots. Geneva: ISO.\\
+\item
+  Kinova (n.d.) Kinova Gen3 Ultra lightweight robot user guide, revision R07. Boisbriand: Kinova.\\
+\item
+  Kinova (2026) ros2\_kortex, commit cafe348. Available at: https://github.com/Kinovarobotics/ros2\_kortex (Accessed: November 2026).\\
+\item
+  Kritzinger, W., Karner, M., Traar, G., Henjes, J. and Sihn, W. (2018) \textquotesingle Digital Twin in manufacturing: a categorical literature review and classification\textquotesingle, IFAC-PapersOnLine, 51(11), pp. 1016--1022.\\
+\item
+  MoveIt (2026) MoveIt 2 documentation. Available at: https://moveit.picknik.ai (Accessed: November 2026).\\
+\item
+  Open Robotics (2026a) ROS 2 Jazzy Jalisco documentation. Available at: https://docs.ros.org/en/jazzy (Accessed: November 2026).\\
+\item
+  Open Robotics (2026b) Gazebo documentation. Available at: https://gazebosim.org/docs (Accessed: November 2026).\\
+\item
+  \textbf{{[}OPEN{]}} Add every source cited in Chapters 3 to 9 in the same Harvard style and check the access dates.\\
+\item
+  A3, Association for Advancing Automation (n.d.) \emph{The rise of mobile manipulators: AI-enabled robots find place in more applications}. Available at: https://www.automate.org/industry-insights/the-rise-of-mobile-manipulators-ai-enabled-robots-find-place-in-more-applications (Accessed: 8 December 2026).\\
+\item
+  Breque, M., De Nul, L. and Petridis, A. (2021) \emph{Industry 5.0: towards a sustainable, human-centric and resilient European industry}. Luxembourg: Publications Office of the European Union.\\
+\item
+  Ghodsian, N., Benfriha, K., Olabi, A., Gopinath, V. and Arnou, A. (2023) \textquotesingle Mobile manipulators in Industry 4.0: a review of developments for industrial applications\textquotesingle, \emph{Sensors}, 23(19), 8026.\\
+\item
+  Hifi, A. et al. (2024) \textquotesingle A quantitative investigation for deployment of mobile collaborative robots in high-value manufacturing\textquotesingle, arXiv:2406.06353.\\
+\item
+  KUKA (2022) \emph{Mobile robots: next-level automation for machine tools}. Available at: https://www.kuka.com/mobile-robotic-machine-tending (Accessed: 8 December 2026).\\
+\item
+  LGP, Laboratoire Génie de Production (n.d.) \emph{The Production Engineering Laboratory}. Available at: https://www.lgp.enit.fr/en/index.html (Accessed: 8 December 2026).
+\end{itemize}
+

@@ -1,0 +1,72 @@
+\chapter{\texorpdfstring{\textbf{8. Discussion}}{8. Discussion}}
+
+This chapter looks back on what the system can do, where it stops, and what the team learned.
+
+\section{8.1 Technical Achievements and Limitations}
+
+Figure 8.1 gives an overview; the paragraphs below explain it.
+
+\includegraphics{figures/image31.png}
+
+\emph{Figure 8.1. What the system can do and where it stops, on 3 December 2026.}
+
+\textbf{What the project achieved.} The Kinova and the Ridgeback now work in one ROS 2 environment, without the old bridge. The coordination software is built in three layers (coordinator, arm and base) with fixed interfaces, so that a part such as the way the base is positioned can be replaced later without touching the rest. In the Digital Twin the robot met its accuracy target and ran 30 minutes without a crash, and these results were repeated with exactly the software version that runs on the robot. The same software controls the mounted robot from its own computer: on 3 December it completed 55 tasks on the floor in one scripted run, without a crash. A live 3D view on the laptop shows both robots. The safety functions refuse unsafe commands, watch the connections and stop the robots. The whole environment can be rebuilt from the Git repository, where every change is built and tested automatically.
+
+\textbf{Where the system stops.}
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{The simulation is too perfect.} In Gazebo the platform always knows exactly where it is; in reality the mecanum wheels slip. On short moves the slip was small: in Test \#4 (16 November) four moves of about 0.2 m agreed with a tape measure within 0.3 cm (Appendix R7.3), but the drift over a whole task was never measured. The accuracy of the real robot therefore has to be measured from outside, with marks on the floor, and this was not done.\\
+\item
+  \emph{The collision model is incomplete.} The plate and 11 parts of the Ridgeback have no collision shape, so the collision check cannot see them. In the simulation the arm also sits above the platform\textquotesingle s turning centre, while on the real robot it is 0.215 m further forward, so the target calculation with the real arm position has not been tested in simulation.\\
+\item
+  \emph{The arm controller\textquotesingle s timing.} The arm controller runs 1,000 times per second without priority from the operating system and misses its timing about once per second.\\
+\item
+  \emph{No live link from the robot to the simulation.} The Digital Twin is a model. The live 3D view shows the real robot, but no data flows from the robot into Gazebo.\\
+\item
+  \emph{The Kinova is not yet fully reliable.} It went into fault three times between its home and transport positions on 1 and 2 December, for a reason that is still unknown. Starting up the robot took about an hour on 1 December; the session script has shortened this since. On the robot the collision check is switched off.
+\end{itemize}
+
+In the floor run of 3 December the mounted robot met every software requirement except two: after a lost laptop link the platform stopped in 1.03 to 1.09 s instead of within 1 s in 3 of 10 trials, and the accuracy was not measured from outside. The false "arrived" message of the arm controller (Section 7.3) was fixed on 3 December.
+
+\section{8.2 Lessons Learned}
+
+\textbf{Working with inherited and real hardware}
+
+Working with an inherited system and real hardware taught the team to check everything before relying on it. Inherited documents must first be compared with the running system: the handover described a start-up file as simulation while it actually drove the real arm, and a script switched off the firewall. In the same way, a controller that reports success has not proven that the arm arrived, so the measured joint angles have to be checked after every move. On the robot, the start-up order also matters: the arm must have finished booting before its driver starts. The standards and interfaces of the hardware (threads, connectors, voltages) should be checked early and the parts ordered in the first weeks; the Ridgeback\textquotesingle s mounting holes take 5/8"-11 UNC bolts, an American size, and for a moment it was unclear whether they could be found in time. Finally, a set-up that works on only one laptop is a risk, as the virtual machine on the ARM laptop and the missing graphics card showed.
+
+\textbf{Software and testing}
+
+On the software side, a request that is too fast or unsafe should be refused with a reason instead of being quietly reduced, so that the operator always knows why nothing moved. Running everything in the Digital Twin first, with the same software version and settings, paid off: every problem of the first long test run, such as a joint that turned half a circle too far, was found and fixed in the simulation and not on the robot. Writing the tests before the code kept 412 automatic tests green over many small changes, and leaving unverified robot names and measurements empty made the software refuse to start instead of running on a guess. Finally, one script that runs every test in a fixed order, records the evidence and asks for a typed "yes" before each motion made the last lab sessions repeatable: the problems found on 2 December were fixed, tested in the simulation and verified on the robot within a day.
+
+\textbf{Organisation}
+
+In the organisation of the project, approvals should be confirmed in writing when they are given, with a short e-mail that states what was agreed, and evidence such as roles, checklists, terminal output and photos should be recorded while it happens, because rebuilding it afterwards costs more. Safety gates should be in proportion to the risk: gates written before the hardware existed were partly stricter than needed and should be reviewed once the real system is known. Giving every member an area they own drove motivation more than any schedule. Editing rules for shared documents should be agreed from the start, just as for code. Finally, workshop capacity should be arranged early and lab time planned around the classes that also use the laboratory, because outside delays, such as those of the router and the plate, were among the largest.
+
+\section{8.3 Reflection on the Team}
+
+At the start, the technical strengths of the team lay mainly with two members, while the other two brought strengths in organisation and project management. This was no problem while the management documents were set up. The team then saw that the project could only succeed if the technical knowledge was spread, and invested time on purpose in teaching each other. Members learned fields that were new to them so well that in the end they knew more about them than the member who had first introduced them. This technical growth is one of the results the team is proudest of.
+
+Early in the semester there was a moment when not every member had a task that really engaged them or an area they owned. The team discussed it openly and redistributed the work, so that each member owns an area they feel responsible for. Keeping every member motivated was treated as a goal in its own right, not left to chance. The result was a highly motivated team; without it, the amount of work done in one short semester, which at times surprised the supervisors, would not have been possible.
+
+The team learned to work on the same code in parallel through GitHub, with branches, pull requests and reviews, without conflicts. The same problem came back while this report was written in Google Docs, which was chosen so that the management supervisor could comment: parallel edits and comment threads collided in the same way. At first this cost time; over the semester the team found working rules for it: one owner per section, comments instead of overwriting, and one person who merges the changes.
+
+The AI assistants made code, reviews and documentation faster, but every result had to be checked against the real system, as the false "arrived" messages of the arm controller showed (Section 8.2). For the LGP, the added value of the project is the first mounted and coordinated system, one repository that holds all code and decisions, and a verification script that the next team can run again.
+
+The following paragraphs were written by each member individually. They describe what each of us takes away from CENTAURUS, both technically and personally, and are meant to complement the team view above with four individual perspectives.
+
+\textbf{Jean Gielen:} I started this European Project Semester as a product developer with two goals: to learn how I function in a group, and to experience what working on a project inside a company feels like. CENTAURUS gave me both.
+
+My biggest lesson was project management. I learned how to get a process started: defining a scope, writing SMART objectives, breaking the work down in a WBS, planning it in a Gantt chart and thinking ahead about risks. I saw that this structure is not paperwork. It is what keeps a team with different backgrounds moving in the same direction.
+
+I also learned that my knowledge of making products is useful outside my own field. In a robotics project dominated by software, I could contribute by thinking about the physical side: how the mounting plate connects the Kinova arm to the Ridgeback, which loads it has to carry, and how to verify it safely.
+
+What I will remember is that good teamwork starts with clear agreements, and that a designer\textquotesingle s way of thinking has a place in every technical team.
+
+\textbf{Joshua Lartey:} I joined the project with a strong technical background and some experience in teaching. What was new for me was teaching practical, technical topics to teammates from other fields: working with GitHub, the structure of ROS 2, the question of where the computation should run, and how to use AI assistants sensibly in a project like this. Keeping one repository as the single source of truth paid off, because code and decisions stayed traceable for everyone. As someone who feels highly responsible for the whole team, I often brought us together, to define where we stand and where we are heading next. I am most productive when the next step is clear, and applying this mindset to the team led to good results.
+
+\textbf{Melanie Hof.} I came into this project from applied computer science, with little experience of robots or hardware. My main tasks were the migration of the Ridgeback to ROS 2, the laboratory network and the coordination of the task sequence. Migrating a robot that other people depend on taught me to prepare carefully: a full backup, a written plan and a test of every step before going on. Working with real hardware taught me that software that works in simulation is only the beginning. A Wi-Fi setting, a loose cable or the order in which devices start can decide whether the robot moves at all. I also learned how much safety shapes the design: every limit and every stop had to be thought through before the robot was allowed to move. Finally, I learned a lot about working in an international team and about documenting work so that someone else can continue it. I take away the confidence to work on a system that combines software, networks and hardware, and to keep going when it does not work the first time.
+
+\textbf{(OPEN) MANUELS PART IS MISSING}
+
