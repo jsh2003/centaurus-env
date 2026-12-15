@@ -2696,7 +2696,7 @@ body.editing .slide.active [contenteditable="true"]:hover { outline: 2px dashed 
     </aside>
 </section>
 
-<section class="slide night x12lv" data-part="6" data-speaker="Lartey" data-steps="5">
+<section id="s-tests" class="slide night x12lv" data-part="6" data-speaker="Lartey" data-steps="5">
     <div class="head reveal"><span class="p">O3 · How We Tested</span><span class="k">Every change passes Git and four test levels before it reaches the robot</span></div>
     <div class="x7mini"><span class="d">O1</span><span class="d">O2</span><span class="c">O3</span><span class="">O4</span><span class="">O5</span><span class="">O6</span></div>
     <div class="x6p" style="left:195px;top:270px"><div class="n st" data-s="1" style=""><div class="ci"><svg class="ic"><use href="#i-git"/></svg></div><b>Branch</b><span>tests first</span></div><div class="ar st" data-s="2"><svg class="ic"><use href="#i-arrow"/></svg></div><div class="n st" data-s="2" style=""><div class="ci"><svg class="ic"><use href="#i-people"/></svg></div><b>Pull request</b><span>one approval</span></div><div class="ar st" data-s="3"><svg class="ic"><use href="#i-arrow"/></svg></div><div class="n st" data-s="3" style="--c:var(--ok)"><div class="ci"><svg class="ic"><use href="#i-check"/></svg></div><b>CI</b><span>628 tests</span></div><div class="ar st" data-s="4"><svg class="ic"><use href="#i-arrow"/></svg></div><div class="n st" data-s="4" style=""><div class="ci"><svg class="ic"><use href="#i-cloud"/></svg></div><b>Digital Twin</b><span>2 Dec</span></div><div class="gate st" data-s="5"><i></i></div><div class="n st" data-s="5" style="--c:var(--coral)"><div class="ci"><svg class="ic"><use href="#i-robot"/></svg></div><b>Robot</b><span>3 Dec</span></div></div>
@@ -3332,7 +3332,7 @@ body.editing .slide.active [contenteditable="true"]:hover { outline: 2px dashed 
 <section id="backup" class="slide night" data-part="b">
     <div class="bk-title"><span class="k">Backup</span><span class="p">Likely questions and where the answer is</span></div>
     <div class="qgrid" style="top:236px;height:740px;grid-template-rows:repeat(5,1fr);gap:14px">
-        <button class="qbtn" data-goto="b-octdec"><span class="q">How did code reach the robot?</span><span class="a">Commit → review → CI → twin → robot</span><span class="f"><span class="av R">MR</span>→ Pipeline</span></button>
+        <button class="qbtn" data-goto="s-tests"><span class="q">How did code reach the robot?</span><span class="a">Commit → review → CI → twin → robot</span><span class="f"><span class="av R">MR</span>→ Pipeline</span></button>
         <button class="qbtn" data-goto="b-findings"><span class="q">What did the real robot teach you?</span><span class="a">Four findings, each became a check</span><span class="f"><span class="av L">JL</span>→ Findings</span></button>
         <button class="qbtn" data-goto="b-octdec"><span class="q">What happened to the October cases?</span><span class="a">All closed cases in one table</span><span class="f"><span class="av G">JG</span>→ Oct vs Dec</span></button>
         <button class="qbtn" data-goto="b-hours"><span class="q">Documents took twice the planned hours. Why?</span><span class="a">534 h instead of 270 h; per person and per deliverable</span><span class="f"><span class="av G">JG</span>→ Hours</span></button>
