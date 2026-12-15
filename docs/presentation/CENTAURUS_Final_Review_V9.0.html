@@ -3246,6 +3246,56 @@ body.editing .slide.active [contenteditable="true"]:hover { outline: 2px dashed 
 </section>
 
 <section class="slide night" data-part="10" data-speaker="Rico">
+    <div class="head reveal"><span class="p">Cost Breakdown</span><span class="k">Where the +€6,003 (+20 %) come from</span></div>
+    <div class="x40bar reveal" style="--d:1"><div style="flex:2698;background:#A9C2EA">+2,698 · supervision</div><div style="flex:2647;background:#F0A0B0">+2,647 · 80 extra hours</div><div style="flex:658;background:#F2D08A">+658</div></div>
+    <div class="x40c reveal" style="--d:2">
+        <div class="c" style="--lc:#A9C2EA"><div class="t">Supervision and reviews</div><div class="v">+€2,698</div><div class="w">not counted in October · added in Specification V1.4</div>
+            <div class="r"><span>Management supervision · 10 h</span><b>710</b></div>
+            <div class="r"><span>Technical supervision · 2 × 4 h</span><b>568</b></div>
+            <div class="r"><span>Intermediate and final review · 5 assessors</span><b>1,420</b></div>
+            <div class="f">all at €71 per hour</div></div>
+        <div class="c" style="--lc:#F0A0B0"><div class="t">Team labour</div><div class="v">+€2,647</div><div class="w">80 h more than planned: 1,004 h instead of 924 h</div>
+            <div class="r"><span>Planned · 924 h</span><b>30,554</b></div>
+            <div class="r"><span>Logged · 1,004.25 h</span><b>33,201</b></div>
+            <div class="r"><span>Mostly project and EPS documents</span><b>D1, D2</b></div>
+            <div class="f">€31.23 to €35.41 per hour</div></div>
+        <div class="c" style="--lc:#F2D08A"><div class="t">Material, workshop, AI, server</div><div class="v">+€658</div><div class="w">October counted only the router (about €100)</div>
+            <div class="r"><span>AI subscriptions and API</span><b>349.71</b></div>
+            <div class="r"><span>Plate: aluminium €155 + about 2 h workshop</span><b>275.00</b></div>
+            <div class="r"><span>Bolts 24.70 · cloud server 18.78</span><b>43.48</b></div>
+            <div class="f">router €89.50 instead of about €100</div></div>
+    </div>
+    <div class="x40k reveal" style="--d:3"><div><b>+11 %</b><span>without the supervision October did not count (+€3,305)</span></div><div><b>+8 %</b><span>against the V1.4 estimate, which counted it (+€2,822)</span></div></div>
+    <style>
+    .x40bar { position: absolute; left: 96px; top: 250px; width: 1728px; height: 72px; display: flex; gap: 6px; }
+    .x40bar div { border-radius: 14px; color: #121214; font: 700 24px var(--font); display: flex; align-items: center; padding-left: 20px; white-space: nowrap; overflow: hidden; }
+    .x40c { position: absolute; left: 96px; top: 352px; width: 1728px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .x40c .c { background: var(--card); border-radius: 20px; padding: 18px 24px 14px; box-shadow: inset 0 6px 0 var(--lc); }
+    .x40c .t { margin-top: 6px; font-size: 24px; font-weight: 700; color: var(--lc); }
+    .x40c .v { font-size: 54px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+    .x40c .w { font-size: 19px; color: #C9C9D8; margin-bottom: 8px; line-height: 1.25; min-height: 48px; }
+    .x40c .r { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1.5px solid var(--hair); font-size: 20px; }
+    .x40c .r b { white-space: nowrap; }
+    .x40c .f { padding-top: 9px; border-top: 1.5px solid var(--hair); font-size: 18px; color: #C9C9D8; }
+    .x40k { position: absolute; left: 96px; top: 800px; width: 1728px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .x40k div { display: flex; align-items: center; gap: 18px; border: 1.5px solid var(--hair); border-radius: 16px; padding: 12px 20px; font-size: 21px; color: #C9C9D8; }
+    .x40k b { font-size: 40px; color: var(--snow); letter-spacing: -0.02em; }
+    </style>
+    <div class="x9src">Source: Final report §3.5, App. H (Tables H.1, H.2); +11 % calculated from App. H</div>
+    <aside class="notes">
+        <ul>
+            <li><b>Rico · about 40 s.</b> The bar is the whole difference of €6,003 between the October estimate and the final cost, in three parts.</li>
+            <li><b>Supervision and reviews, +€2,698</b> → the October estimate did not count the time of our supervisors and assessors at all. Specification V1.4 (16 Nov) added it: management supervision 10 h × €71 = €710, technical supervision 4 h × 2 supervisors × €71 = €568, intermediate and final review 5 assessors × 2 h × 2 reviews × €71 = €1,420. This is not extra work, it was missing from the first estimate.</li>
+            <li><b>Team labour, +€2,647</b> → 1,004.25 h logged instead of 924 h planned, about 80 h or 9 % more; mostly for the project and EPS documents (D1 and D2, §7.2). Hourly costs €31.23 to €35.41.</li>
+            <li><b>Material, workshop, AI, server, +€658</b> → October counted only the router (about €100). Final: AI subscriptions €349.71 (incl. €6.71 API), plate €275 (aluminium €155 + about 2 h ENIT workshop × €60), bolts €24.70, cloud server €18.78, router €89.50.</li>
+            <li><b>Honest reading</b> → without the supervision that October forgot, the final cost is €3,305 or about 11 % above October (our calculation from App. H). Against the V1.4 estimate, which already counted supervision, it is €2,822 or 8 % (report App. H).</li>
+            <li>All amounts net, excl. VAT. Sources: final report §3.5, App. H.</li>
+        </ul>
+    </aside>
+    <div class="x10ch" style="background:#F2D08A"><svg class="ic"><use href="#i-scale"/></svg>Management &amp; Monitoring</div>
+</section>
+
+<section class="slide night" data-part="10" data-speaker="Rico">
     <div class="head reveal"><span class="p">Risk Reduction</span><span class="k">From 548 to 143 total risk score · no critical risk left</span></div>
     <div class="lab" style="position:absolute;left:96px;top:236px;color:var(--coral)">Top risks · score → measure → status</div>
     <div class="x11rk x12rk" style="left:96px;top:274px;width:900px"><div class="r"><span class="id">R-10</span><span class="sc" style="background:#F0A0B0">60</span><div><div class="nm">Arm hits the platform</div><div class="ms">→ fold before drive · interlock · arrival check</div></div><span class="st" style="background:#9FD8A8">closed</span></div><div class="r"><span class="id">R-12</span><span class="sc" style="background:#F0A0B0">40</span><div><div class="nm">Lack of time</div><div class="ms">→ plans A/B/C · re-baseline 2 Dec</div></div><span class="st" style="background:#F2D08A">managed</span></div><div class="r"><span class="id">R-09</span><span class="sc" style="background:#F2D08A">36</span><div><div class="nm">Old ROS 1 bridge</div><div class="ms">→ migration to ROS 2, 9 Nov</div></div><span class="st" style="background:#9FD8A8">closed</span></div><div class="r"><span class="id">R-11</span><span class="sc" style="background:#F2D08A">36</span><div><div class="nm">One computer for everything</div><div class="ms">→ 45 tasks in 30 min, memory stable</div></div><span class="st" style="background:#9FD8A8">closed</span></div><div class="r"><span class="id">R-05</span><span class="sc" style="background:#F2D08A">32</span><div><div class="nm">Unstable Wi-Fi</div><div class="ms">→ lab router · power save off</div></div><span class="st" style="background:#9FD8A8">closed</span></div><div class="r"><span class="id">R-24</span><span class="sc" style="background:#F2D08A">32</span><div><div class="nm">Handover rebuild</div><div class="ms">→ rebuild by a non-author</div></div><span class="st" style="background:#A2A2BA">open</span></div></div>
