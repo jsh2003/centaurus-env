@@ -3017,37 +3017,44 @@ body.editing .slide.active [contenteditable="true"]:hover { outline: 2px dashed 
     </aside>
 </section>
 
-<section class="slide night loop" data-part="10" data-speaker="Rico" data-steps="4">
-    <div class="head reveal"><span class="p">Management and Monitoring</span><span class="k">How we steered: the same loop, every week</span></div>
-    
-    <svg class="abs reveal" style="left:0;top:0;--d:1" width="1920" height="1080" viewBox="0 0 1920 1080" aria-hidden="true">
-        <defs><marker id="ahl6" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="20" refX="16" refY="10" orient="auto"><path d="M0,0 L20,10 L0,20 z" fill="#A9C2EA"/></marker></defs>
-        <ellipse cx="960" cy="520" rx="560" ry="230" fill="none" stroke="rgba(169,194,234,0.35)" stroke-width="4" stroke-dasharray="10 10"/>
-        <path d="M640 330 Q760 290 880 290" fill="none" stroke="#A9C2EA" stroke-width="4" marker-end="url(#ahl6)"/>
-        <path d="M1280 330 Q1400 360 1450 420" fill="none" stroke="#A9C2EA" stroke-width="4" marker-end="url(#ahl6)"/>
-        <path d="M1280 710 Q1160 750 1040 750" fill="none" stroke="#A9C2EA" stroke-width="4" marker-end="url(#ahl6)"/>
-        <path d="M640 710 Q520 680 470 620" fill="none" stroke="#A9C2EA" stroke-width="4" marker-end="url(#ahl6)"/>
-    </svg>
-    <div class="node st" data-s="1" style="left:845px;top:212px;--c:#F8F8F8"><div class="ci"><svg class="ic"><use href="#i-clock"/></svg></div><b>Log</b><span>hours, every half day</span></div><div class="node st" data-s="2" style="left:1420px;top:400px;"><div class="ci"><svg class="ic"><use href="#i-scale"/></svg></div><b>Compare</b><span>every week</span></div><div class="node st" data-s="3" style="left:845px;top:610px;--c:var(--coral)"><div class="ci"><svg class="ic"><use href="#i-warn"/></svg></div><b>Warn</b><span>> 20 % off plan</span></div><div class="node st" data-s="4" style="left:270px;top:400px;"><div class="ci"><svg class="ic"><use href="#i-refresh"/></svg></div><b>Re-plan</b><span>change log</span></div>
-    <div class="reveal" style="position:absolute;left:700px;top:545px;width:520px;display:flex;align-items:center;justify-content:center;gap:14px;--d:2"><div style="display:inline-grid;grid-template-columns:repeat(3,14px);gap:4px"><span style="width:14px;height:14px;border-radius:3px;background:#9FD8A8"></span><span style="width:14px;height:14px;border-radius:3px;background:#9FD8A8"></span><span style="width:14px;height:14px;border-radius:3px;background:#F2D08A"></span><span style="width:14px;height:14px;border-radius:3px;background:#9FD8A8"></span><span style="width:14px;height:14px;border-radius:3px;background:#F0A0B0"></span><span style="width:14px;height:14px;border-radius:3px;background:#9FD8A8"></span><span style="width:14px;height:14px;border-radius:3px;background:#9FD8A8"></span><span style="width:14px;height:14px;border-radius:3px;background:#F2D08A"></span><span style="width:14px;height:14px;border-radius:3px;background:#9FD8A8"></span></div><span style="font-size:24px;font-weight:700">15 RAG sheets</span><span style="font-size:20px;color:#C9C9D8">wk 37–51</span></div>
-    <div class="x6c reveal" style="left:96px;top:800px;--d:3"><svg class="ic"><use href="#i-refresh"/></svg>Biggest correction: re-baseline 2 Dec</div>
-    
+<section class="slide night xmm" data-part="10" data-speaker="Rico" data-steps="4">
+    <div class="head reveal"><span class="p">Management and Monitoring</span><span class="k">How we steered: the same loop every week, straight from our tracker</span></div>
+    <div class="row"><div class="stp st" data-s="1" style="--c:#F8F8F8"><div class="sh0"><div class="ci"><svg class="ic"><use href="#i-clock"/></svg></div><div><b>1 · Log</b><span>every half day</span></div></div><div class="sh"><div class="tab"><svg class="ic"><use href="#i-db"/></svg>Weekly sheet 46 · 9–15 Nov</div><div class="tr th" style="grid-template-columns:112px 40px 1fr"><span>Who</span><span>h</span><span>Task (WBS)</span></div><div class="tr " style="grid-template-columns:112px 40px 1fr"><span>Melanie</span><span>3</span><span>T4.3.c Install ROS 2 Jazzy on the Ridgeback</span></div><div class="tr " style="grid-template-columns:112px 40px 1fr"><span>Josh</span><span>3</span><span>T5.1.b Build the code skeleton, tests first</span></div><div class="tr " style="grid-template-columns:112px 40px 1fr"><span>Jean</span><span>3</span><span>T4.3.e Verify the Ridgeback functions</span></div></div><div class="tk">Every block: hours, deliverable, WBS task, one sentence</div></div><svg class="ar" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 20H30M22 12l8 8-8 8" fill="none" stroke="#A9C2EA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="stp st" data-s="2" style="--c:#A9C2EA"><div class="sh0"><div class="ci"><svg class="ic"><use href="#i-scale"/></svg></div><div><b>2 · Compare</b><span>every week</span></div></div><div class="sh"><div class="tab"><svg class="ic"><use href="#i-db"/></svg>Dashboard · planned vs logged</div><div class="tr th" style="grid-template-columns:1fr 1fr 1fr"><span>Week</span><span>Planned</span><span>Logged</span></div><div class="tr " style="grid-template-columns:1fr 1fr 1fr"><span>W42</span><span>115 h</span><span>93 h</span></div><div class="tr bad" style="grid-template-columns:1fr 1fr 1fr"><span>W43</span><span>101 h</span><span>73 h</span></div><div class="tr " style="grid-template-columns:1fr 1fr 1fr"><span>W45</span><span>101 h</span><span>87 h</span></div></div><div class="tk">Week 43: 28 % below the Gantt plan</div></div><svg class="ar" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 20H30M22 12l8 8-8 8" fill="none" stroke="#A9C2EA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="stp st" data-s="3" style="--c:#F0A0B0"><div class="sh0"><div class="ci"><svg class="ic"><use href="#i-warn"/></svg></div><div><b>3 · Warn</b><span>&gt; 20 % off plan</span></div></div><div class="sh"><div class="tab"><svg class="ic"><use href="#i-db"/></svg>Dashboard · alerts</div><div class="tr th" style="grid-template-columns:1fr 78px"><span>Alert</span><span>Status</span></div><div class="tr bad" style="grid-template-columns:1fr 78px"><span>D1 PM documents<br>287 h logged / 170 h planned</span><span>over</span></div><div class="tr bad" style="grid-template-columns:1fr 78px"><span>M6 Coordination software<br>validated · due 20 Nov</span><span>delay</span></div></div><div class="tk">Red cells go to the weekly meeting</div></div><svg class="ar" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 20H30M22 12l8 8-8 8" fill="none" stroke="#A9C2EA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="stp st" data-s="4" style="--c:#9FD8A8"><div class="sh0"><div class="ci"><svg class="ic"><use href="#i-refresh"/></svg></div><div><b>4 · Re-plan</b><span>change log</span></div></div><div class="sh"><div class="tab"><svg class="ic"><use href="#i-db"/></svg>WBS_Changes · 1–2 Dec</div><div class="tr th" style="grid-template-columns:150px 1fr"><span>Change</span><span>Why</span></div><div class="tr " style="grid-template-columns:150px 1fr"><span>Delete SD7.5</span><span>duplicated SD4.4, 0 h logged</span></div><div class="tr " style="grid-template-columns:150px 1fr"><span>Merge tasks</span><span>128 → 100 tasks</span></div><div class="tr ok" style="grid-template-columns:150px 1fr"><span>Re-baseline v7</span><span>plan set to the 924 h budget</span></div></div><div class="tk">Every change with reason and date</div></div></div>
+    <div class="loopback reveal" style="--d:2"><svg class="ic"><use href="#i-refresh"/></svg>15 weekly sheets (weeks 37–51) · every hour booked on a WBS task</div>
+    <style>
+    .xmm .row { position: absolute; left: 96px; top: 250px; width: 1728px; display: grid; grid-template-columns: 1fr 40px 1fr 40px 1fr 40px 1fr; gap: 12px; align-items: start; }
+    .xmm .ar { width: 40px; height: 40px; margin-top: 30px; }
+    .xmm .stp { display: grid; gap: 16px; }
+    .xmm .sh0 { display: flex; align-items: center; gap: 14px; }
+    .xmm .ci { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--card); box-shadow: inset 0 0 0 3px var(--c); flex: none; }
+    .xmm .ci .ic { width: 32px; height: 32px; color: var(--c); }
+    .xmm .sh0 b { display: block; font-size: 32px; line-height: 1.1; }
+    .xmm .sh0 span { display: block; font-size: 21px; color: #C9C9D8; margin-top: 2px; }
+    .xmm .sh { background: #F4F5F7; color: #1B1F24; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 3px var(--c); }
+    .xmm .tab { display: flex; align-items: center; gap: 8px; background: #DDE3EA; padding: 9px 14px; font: 700 17px var(--font); color: #3A4250; }
+    .xmm .tab .ic { width: 18px; height: 18px; }
+    .xmm .tr { display: grid; gap: 10px; padding: 10px 14px; border-top: 1px solid #D3D8DF; font-size: 19px; line-height: 1.25; align-items: center; }
+    .xmm .tr.th { border-top: 0; background: #E9ECF0; font: 700 15px var(--font); letter-spacing: 0.05em; text-transform: uppercase; color: #5A6270; padding: 7px 14px; }
+    .xmm .tr.bad { background: #F8D4DA; font-weight: 700; }
+    .xmm .tr.ok { background: #D4EFD8; font-weight: 700; }
+    .xmm .tr span:last-child { min-width: 0; }
+    .xmm .tk { font-size: 24px; font-weight: 600; line-height: 1.3; color: var(--snow); border-left: 4px solid var(--c); padding-left: 14px; }
+    .xmm .loopback { position: absolute; left: 96px; top: 900px; display: flex; align-items: center; gap: 12px; font-size: 22px; color: #C9C9D8; }
+    .xmm .loopback .ic { width: 26px; height: 26px; color: #A9C2EA; }
+    </style>
     <aside class="notes">
         <ul>
-            <li><b>Rico · about 60 s. Four clicks, one per step of the loop.</b></li>
-            <li><b>The loop from October</b> → We showed this loop on 15 October as a plan. It ran every week of the semester.</li>
-            <li>[click 1] <b>"Log · every half day"</b> → everyone books hours per half day on a WBS task.</li>
-            <li>[click 2] <b>"Compare · every week"</b> → logged against planned hours, per work package.</li>
-            <li>[click 3] <b>"Warn · &gt; 20 % off plan"</b> → a work package more than 20 % off turns amber or red on the RAG sheet.</li>
-            <li>[click 4] <b>"Re-plan · change log"</b> → the weekly meeting decides, the decision goes into the minutes and the change log. The stamp flips: the loop ran for 15 weeks.</li>
-            <li><b>"15 RAG sheets"</b> → one red-amber-green sheet per week, weeks 37 to 51; minutes with decisions and action items within two days. The coloured squares are a pictogram of a RAG sheet, not real data.</li>
-            <li><b>"Re-baseline 2 Dec"</b> → the loop's biggest correction (slide 11).</li>
-            <li>[VERIFY] If you want to show one real sheet: take the week in which M4 turned amber or red (App. I) and put it in the backup.</li>
-            <li>Sources: final report §3.6, §7, App. I and I.1; October deck slide 18.</li>
+            <li><b>Rico · about 60 s. Four clicks, one per step. Every excerpt is a real cell of our tracker (CENTAURUS_WBS_Tracker_v7).</b></li>
+            <li>[click 1] <b>Log</b> → each of us books every half day on the weekly sheet: hours, deliverable, WBS task and one sentence. Example week 46 (9–15 Nov): Melanie installed ROS 2 Jazzy on the Ridgeback (T4.3.c), Josh built the code skeleton with the tests written first (T5.1.b), Jean ran the Ridgeback function tests (T4.3.e), 3 h each.</li>
+            <li>[click 2] <b>Compare</b> → the dashboard puts the logged team hours next to the Gantt plan, every week. Week 43 (19–25 Oct): 73 h logged against 101 h planned, 28 % below plan; weeks 42 and 45 were also below (93 of 115 h, 87 of 101 h).</li>
+            <li>[click 3] <b>Warn</b> → more than 20 % off turns a cell red. Two real alerts: the project-management documents (D1) took 287 h against 170 h planned, and milestone M6 (coordination software validated, 20 Nov) showed "Delay" because 3 of its 15 tasks were still open. Red cells were on the agenda of the weekly meeting.</li>
+            <li>[click 4] <b>Re-plan</b> → decisions go into the change log of the tracker, with reason and date. On 1–2 December: SD7.5 deleted (it duplicated the test of SD4.4 and had 0 h logged), tasks merged from 128 to 100, and the plan re-baselined to the 924 h budget (version 7). That is the re-baseline of 2 December.</li>
+            <li><b>Bottom line</b> → 15 weekly sheets, weeks 37 to 51; 1,004 h logged, all on a WBS task.</li>
+            <li>Sources: CENTAURUS_WBS_Tracker_v7 (sheets 46, Dashboard §1, §8, §9, WBS_Changes #13–#24); final report §3.6, §7, App. I.</li>
         </ul>
     </aside>
     <div class="x10ch" style="background:#F2D08A"><svg class="ic"><use href="#i-scale"/></svg>Management &amp; Monitoring</div>
-    <div class="x9src">Source: Final report §3.6, §7, App. I</div>
+    <div class="x9src">Source: WBS tracker v7 (sheet 46, Dashboard, WBS_Changes); final report App. I</div>
 </section>
 
 <!-- =========================================================
