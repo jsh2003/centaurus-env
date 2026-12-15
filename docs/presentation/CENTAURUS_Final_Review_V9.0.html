@@ -3441,6 +3441,82 @@ body.editing .slide.active [contenteditable="true"]:hover { outline: 2px dashed 
     </aside>
     <div class="x10ch" style="background:#F2D08A"><svg class="ic"><use href="#i-scale"/></svg>Management &amp; Monitoring</div>
 </section>
+<section id="s-decisions" class="slide night fdec fdec2 hub" data-part="10" data-speaker="Hof" data-steps="1" data-final="0" style="--zx:1398px;--zy:418px">
+    <div class="zw"><div class="zo-w">
+    <div class="cards"><div class="dc reveal" style="--c:#9FD8A8;--d:1.0">
+            <div class="dt"><b>3 Nov</b><span class="chip">Risk R-09 · score 36</span></div>
+            <div class="sg"><span class="k">Signal</span><span>No official bridge between ROS 1 Noetic and ROS 2 Jazzy</span></div>
+            <div class="de"><span class="k">Decision</span><span><b>Migrate the Ridgeback to ROS 2 Jazzy</b>, approved in writing</span></div>
+            <div class="ef"><span class="k">Effect</span><span>Done 9 Nov, risk closed 16 Nov</span></div>
+        </div><div class="dc hl reveal" style="--c:#F0A0B0;--d:1.4">
+            <div class="dt"><b>Nov</b><span class="chip">Risks R-14, R-15</span></div>
+            <div class="sg"><span class="k">Signal</span><span>Router and plate late; both on the critical path</span></div>
+            <div class="de"><span class="k">Decision</span><span><b>Keep validating in the digital model</b>; tests over a cable until the router came</span></div>
+            <div class="ef"><span class="k">Effect</span><span>M6 and M7 early, on 19 Nov</span></div>
+        </div><div class="dc reveal" style="--c:#8EC5F0;--d:1.8">
+            <div class="dt"><b>2 Dec</b><span class="chip">Tracker check</span></div>
+            <div class="sg"><span class="k">Signal</span><span>150 tasks no longer matched the work; errors in the WBS table</span></div>
+            <div class="de"><span class="k">Decision</span><span><b>Re-baseline:</b> 100 tasks, still 924 h; non-essential tasks dropped with the supervisors</span></div>
+            <div class="ef"><span class="k">Effect</span><span>Plan and log compare again</span></div>
+        </div><div class="dc reveal" style="--c:#F5B567;--d:2.2">
+            <div class="dt"><b>2–3 Dec</b><span class="chip">Lab logs</span></div>
+            <div class="sg"><span class="k">Signal</span><span>A task reported "done" 0.37 m short; Kinova faults</span></div>
+            <div class="de"><span class="k">Decision</span><span><b>Arrival check</b> (joints within 2°); 5 new risks in the register</span></div>
+            <div class="ef"><span class="k">Effect</span><span>10/10 tasks on the floor on 3 Dec</span></div>
+        </div></div>
+    </div></div>
+    <div class="head reveal"><span class="p">From Signal to Decision</span><span class="k">Four moments where the monitoring changed the plan</span></div>
+    <style>
+    .fdec2 .cards { top: 236px; grid-template-columns: 1fr 1fr; grid-template-rows: 364px 364px; gap: 20px 24px; }
+    .fdec2 .dc { padding: 22px 30px; }
+    .fdec2 .dc .dt b { font-size: 38px; }
+    .fdec2 .dc .dt .chip { font-size: 21px; }
+    .fdec2 .dc .sg, .fdec2 .dc .de, .fdec2 .dc .ef { grid-template-columns: 140px 1fr; font-size: 27px; line-height: 1.25; padding: 11px 0; }
+    .fdec2 .dc span.k { font-size: 20px; }
+    .fdec2 .dc { border: 2px solid color-mix(in srgb, var(--c) 45%, transparent); border-top: 12px solid var(--c); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 20%, #15151C) 0%, #15151C 62%); }
+    .fdec2 .dc .dt .chip { background: var(--c); color: #12171D; font-weight: 700; border: 0; }
+    .fdec2 .dc .sg, .fdec2 .dc .de, .fdec2 .dc .ef { border-top: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+    .fdec2 .dc .sg span.k { color: #F2D08A; }
+    .fdec2 .dc .de span.k { color: #F0A0B0; }
+    .fdec2 .dc .ef span.k { color: #9FD8A8; }
+    .fdec2 .dc .de b { color: #FFFFFF; }
+    .fdec2 .dc .dt b { font-size: 26px; color: #C9C9D8; font-weight: 600; }
+    .fdec2 .dc .dt .chip { font-size: 18px; padding: 5px 11px; }
+    .fdec2 .dc .sg { margin-top: 6px; }
+    .fdec2 .dc .sg, .fdec2 .dc .de { font-size: 30px; line-height: 1.2; padding: 10px 0; }
+    .fdec2 .dc .sg > span:last-child { font-weight: 600; color: #FFFFFF; }
+    .fdec2 .dc .sg span.k, .fdec2 .dc .de span.k { font-size: 22px; }
+    .fdec2 .dc .ef { font-size: 27px; color: #E6E6EE; padding: 10px 0; }
+    .fdec2 .dc .ef span.k { font-size: 21px; }
+    .fdec2 .dc.hl { box-shadow: 0 0 0 4px var(--c), 0 0 60px color-mix(in srgb, var(--c) 45%, transparent); }
+    </style>
+    <div class="x9src">Source: Final report §3.3, §7.1, §7.3, §7.4; WBS_Changes; R2.1</div>
+    <div class="x10ch" style="background:#F2D08A"><svg class="ic"><use href="#i-scale"/></svg>Management &amp; Monitoring</div>
+    <aside class="notes"><ul>
+        <li><b>Hof · about 50 s.</b> Monitoring only matters if it changes something. Here are four moments where a signal from the weekly monitoring led to a decision. Read each card from top to bottom: signal, decision, effect.</li>
+        <li>1. On 3 November: no official bridge between ROS 1 and ROS 2 Jazzy (risk R-09) → we migrated the Ridgeback, with written approval; done on 9 November. 2. In November the router and the plate were late, both on the critical path → zoom in on the next slide. 3. On 2 December the tracker no longer matched the work → re-baseline to 100 tasks, still 924 h. 4. The lab logs of 2 and 3 December showed a task reported as done 0.37 m short → since 3 December a move only counts as done when the joints are within 2° of the goal.</li>
+        <li>[click] zooms into the router and plate card (the one with the glow) and opens the next slide by itself.</li>
+        <li>Sources: final report §3.3, §7.1, §7.3, §7.4; WBS_Changes; R2.1.</li>
+    </ul></aside>
+</section>
+<section id="s-critical" class="slide night ocv" data-part="10" data-speaker="Hof" style="--zx:1398px;--zy:418px">
+    <div class="zin">
+    <div class="head reveal"><span class="p">Router and Plate Late: Both on the Critical Path</span><span class="k">How we kept the project moving while two deliveries waited</span></div>
+    <svg class="abs" style="left:96px;top:226px" width="1728" height="430" viewBox="0 0 1728 430" aria-hidden="true"><text x="0" y="22" font-size="19" font-weight="700" fill="#A2A2BA" letter-spacing="2">CRITICAL PATH</text><rect x="0" y="150" width="250" height="86" rx="16" fill="#101010" stroke="#B0C0E0" stroke-width="3"/><text x="125" y="188" text-anchor="middle" font-size="25" font-weight="700" fill="#F8F8F8">O1</text><text x="125" y="216" text-anchor="middle" font-size="18" fill="#C9C9D8">inherited system</text><path d="M250 193L280 193" stroke="#F8F8F8" stroke-width="4" /><path d="M278 184L292 193L278 202Z" fill="#F8F8F8"/><rect x="292" y="150" width="250" height="86" rx="16" fill="#101010" stroke="#B0C0E0" stroke-width="3"/><text x="417" y="188" text-anchor="middle" font-size="25" font-weight="700" fill="#F8F8F8">O2</text><text x="417" y="216" text-anchor="middle" font-size="18" fill="#C9C9D8">ROS 2 + network</text><path d="M542 193L572 193" stroke="#F8F8F8" stroke-width="4" /><path d="M570 184L584 193L570 202Z" fill="#F8F8F8"/><rect x="584" y="150" width="250" height="86" rx="16" fill="#101010" stroke="#9FD8A8" stroke-width="3"/><text x="709" y="188" text-anchor="middle" font-size="25" font-weight="700" fill="#F8F8F8">O3</text><text x="709" y="216" text-anchor="middle" font-size="18" fill="#C9C9D8">software</text><path d="M834 193L864 193" stroke="#F8F8F8" stroke-width="4" /><path d="M862 184L876 193L862 202Z" fill="#F8F8F8"/><rect x="876" y="150" width="250" height="86" rx="16" fill="#101010" stroke="#9FD8A8" stroke-width="3"/><text x="1001" y="188" text-anchor="middle" font-size="25" font-weight="700" fill="#F8F8F8">O4</text><text x="1001" y="216" text-anchor="middle" font-size="18" fill="#C9C9D8">digital model</text><path d="M1126 193L1156 193" stroke="#F8F8F8" stroke-width="4" /><path d="M1154 184L1168 193L1154 202Z" fill="#F8F8F8"/><rect x="1168" y="150" width="250" height="86" rx="16" fill="#101010" stroke="#F0A0B0" stroke-width="3"/><text x="1293" y="188" text-anchor="middle" font-size="25" font-weight="700" fill="#F8F8F8">O5</text><text x="1293" y="216" text-anchor="middle" font-size="18" fill="#C9C9D8">mounted robot</text><path d="M1418 193L1448 193" stroke="#F8F8F8" stroke-width="4" /><path d="M1446 184L1460 193L1446 202Z" fill="#F8F8F8"/><rect x="1460" y="150" width="250" height="86" rx="16" fill="#101010" stroke="#B0C0E0" stroke-width="3"/><text x="1585" y="188" text-anchor="middle" font-size="25" font-weight="700" fill="#F8F8F8">O6</text><text x="1585" y="216" text-anchor="middle" font-size="18" fill="#C9C9D8">handover</text><rect x="292" y="34" width="250" height="86" rx="16" fill="#2A2410" stroke="#F2D08A" stroke-width="3"/><text x="417" y="72" text-anchor="middle" font-size="25" font-weight="700" fill="#F8F8F8">Router</text><text x="417" y="100" text-anchor="middle" font-size="18" fill="#C9C9D8">delivery · outside the team</text><path d="M417 120V150" stroke="#F2D08A" stroke-width="4"/><path d="M408 138L417 150L426 138Z" fill="#F2D08A"/><rect x="820" y="326" width="320" height="86" rx="16" fill="#2A2410" stroke="#F2D08A" stroke-width="3"/><text x="980" y="364" text-anchor="middle" font-size="25" font-weight="700" fill="#F8F8F8">Plate</text><text x="980" y="392" text-anchor="middle" font-size="18" fill="#C9C9D8">ENIT workshop · outside the team</text><path d="M1140 369H1293V248" fill="none" stroke="#F2D08A" stroke-width="4"/><path d="M1284 260L1293 246L1302 260Z" fill="#F2D08A"/><text x="0" y="372" font-size="19" font-weight="700" fill="#A2A2BA" letter-spacing="2">PARALLEL CHAIN</text><text x="0" y="400" font-size="19" fill="#C9C9D8">design → drawing → workshop → fitted</text><g><rect x="560" y="44" width="250" height="40" rx="20" fill="#F0A0B0"/><text x="685" y="71" text-anchor="middle" font-size="20" font-weight="700" fill="#12171D">late · installed 17 Nov</text></g><g><rect x="1160" y="384" width="290" height="40" rx="20" fill="#F0A0B0"/><text x="1305" y="411" text-anchor="middle" font-size="20" font-weight="700" fill="#12171D">late · fitted 25 Nov (wk 48)</text></g><path d="M584 268H1126" stroke="#9FD8A8" stroke-width="6" stroke-linecap="round"/><text x="855" y="300" text-anchor="middle" font-size="21" font-weight="700" fill="#9FD8A8">kept going in the digital model → M6 + M7 reached 19 Nov, early</text></svg>
+    <div style="position:absolute;left:96px;top:676px;width:1728px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px"><div class="card" style="padding:20px 26px;box-shadow:inset 0 6px 0 #F2D08A"><div style="display:flex;align-items:center;gap:14px"><svg class="ic" style="width:40px;height:40px;color:#F2D08A"><use href="#i-search"/></svg><b style="font-size:36px">Watch</b></div><ul style="list-style:none;margin:12px 0 0;padding:0"><li style="font-size:24px;line-height:1.3;margin-top:10px;padding-left:24px;position:relative"><span style="position:absolute;left:0;top:11px;width:11px;height:11px;border-radius:3px;background:#F2D08A"></span>Both depended on people outside the team</li><li style="font-size:24px;line-height:1.3;margin-top:10px;padding-left:24px;position:relative"><span style="position:absolute;left:0;top:11px;width:11px;height:11px;border-radius:3px;background:#F2D08A"></span>Checked at every weekly meeting</li><li style="font-size:24px;line-height:1.3;margin-top:10px;padding-left:24px;position:relative"><span style="position:absolute;left:0;top:11px;width:11px;height:11px;border-radius:3px;background:#F2D08A"></span>Risks R-14 and R-15 in the register</li></ul></div><div class="card" style="padding:20px 26px;box-shadow:inset 0 6px 0 var(--coral)"><div style="display:flex;align-items:center;gap:14px"><svg class="ic" style="width:40px;height:40px;color:var(--coral)"><use href="#i-swap"/></svg><b style="font-size:36px">Decide</b></div><ul style="list-style:none;margin:12px 0 0;padding:0"><li style="font-size:24px;line-height:1.3;margin-top:10px;padding-left:24px;position:relative"><span style="position:absolute;left:0;top:11px;width:11px;height:11px;border-radius:3px;background:var(--coral)"></span>Do not wait: keep validating in the digital model</li><li style="font-size:24px;line-height:1.3;margin-top:10px;padding-left:24px;position:relative"><span style="position:absolute;left:0;top:11px;width:11px;height:11px;border-radius:3px;background:var(--coral)"></span>Test over a cable until the router came</li><li style="font-size:24px;line-height:1.3;margin-top:10px;padding-left:24px;position:relative"><span style="position:absolute;left:0;top:11px;width:11px;height:11px;border-radius:3px;background:var(--coral)"></span>Plate fitting re-planned to week 48</li></ul></div><div class="card" style="padding:20px 26px;box-shadow:inset 0 6px 0 var(--ok)"><div style="display:flex;align-items:center;gap:14px"><svg class="ic" style="width:40px;height:40px;color:var(--ok)"><use href="#i-check"/></svg><b style="font-size:36px">Effect</b></div><ul style="list-style:none;margin:12px 0 0;padding:0"><li style="font-size:24px;line-height:1.3;margin-top:10px;padding-left:24px;position:relative"><span style="position:absolute;left:0;top:11px;width:11px;height:11px;border-radius:3px;background:var(--ok)"></span>Software and digital model done on 19 Nov, before their dates</li><li style="font-size:24px;line-height:1.3;margin-top:10px;padding-left:24px;position:relative"><span style="position:absolute;left:0;top:11px;width:11px;height:11px;border-radius:3px;background:var(--ok)"></span>Router 17 Nov · plate 25 Nov, as re-planned</li><li style="font-size:24px;line-height:1.3;margin-top:10px;padding-left:24px;position:relative"><span style="position:absolute;left:0;top:11px;width:11px;height:11px;border-radius:3px;background:var(--ok)"></span>Both risks closed on 3 Dec</li></ul></div></div>
+    </div>
+    <div class="x9src">Source: Final report §3.3, §7.1, Table 7.1 (R-14, R-15), App. F</div>
+    <div class="x10ch" style="background:#F2D08A"><svg class="ic"><use href="#i-scale"/></svg>Management &amp; Monitoring</div>
+    <aside class="notes"><ul>
+        <li><b>Hof · about 60 s.</b></li>
+        <li><b>Critical path</b> → the technical chain O1 to O6: a delay anywhere on it delays the end of the project. The plate runs as a second chain in parallel (design, drawing, workshop, fitted); the mounted robot (O5) needs both chains. Two steps depended on people outside the team: the delivery of the router and the manufacture of the plate.</li>
+        <li><b>Watch</b> → because they were outside our control, both were checked at every weekly meeting and tracked as risks R-14 and R-15.</li>
+        <li><b>Decide</b> → when both came late in November, we did not wait: we kept validating the software in the digital model, tested over a cable until the router came, and re-planned the plate fitting to week 48.</li>
+        <li><b>Effect</b> → the software and the digital model were finished on 19 November, before their target dates (M6 and M7 early). The router was installed on 17 November, the plate fitted on 25 November as re-planned; both risks were closed on 3 December.</li>
+        <li>Sources: final report §3.3, §7.1, Table 7.1, App. F.</li>
+    </ul></aside>
+</section>
+
 
 
 <section class="slide night" data-part="11" data-speaker="Lartey,Hof,Gielen,Rico">
