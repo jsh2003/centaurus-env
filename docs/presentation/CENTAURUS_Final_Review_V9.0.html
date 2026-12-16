@@ -3034,6 +3034,48 @@ body.editing .slide.active [contenteditable="true"]:hover { outline: 2px dashed 
 .x11req b[style*="font-size:26px"] { font-size: 34px !important; }
 </style>
 </section>
+<section class="slide night xacc" data-part="9" data-speaker="Lartey">
+    <style>
+    .xacc .tl { position: absolute; left: 96px; top: 236px; width: 1728px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px; }
+    .xacc .tl::before { content: ""; position: absolute; left: 10px; right: 300px; top: 63px; height: 3px; background: linear-gradient(90deg, var(--ok), var(--coral)); opacity: .55; }
+    .xacc .n { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+    .xacc .n .dt { font: 700 28px var(--font); color: var(--snow); height: 44px; }
+    .xacc .n i { width: 26px; height: 26px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 6px #0b0b10; margin: 4px 0 18px; }
+    .xacc .n.now i { background: var(--coral); }
+    .xacc .n b { font-size: 28px; line-height: 1.2; min-height: 68px; }
+    .xacc .n .s { font-size: 21px; color: #C9C9D8; line-height: 1.3; margin-top: 8px; min-height: 82px; }
+    .xacc .n .tg { margin-top: 12px; font: 600 19px var(--font); color: var(--ok); border: 1.5px solid rgba(159,216,168,.55); border-radius: 999px; padding: 4px 14px; }
+    .xacc .n.now .tg { color: var(--coral); border-color: rgba(232,106,122,.6); }
+    .xacc .mt { position: absolute; left: 96px; top: 600px; width: 1728px; background: var(--card); border-radius: 20px; padding: 26px 32px; display: grid; grid-template-columns: 430px 1fr 1fr; gap: 32px; align-items: start; }
+    .xacc .mt .h { display: flex; gap: 16px; align-items: flex-start; }
+    .xacc .mt .h svg { width: 44px; height: 44px; color: var(--coral); flex: none; }
+    .xacc .mt .h b { display: block; font-size: 28px; line-height: 1.2; }
+    .xacc .mt .h span { display: block; font-size: 21px; color: #C9C9D8; margin-top: 6px; line-height: 1.3; }
+    .xacc .mt .e { border-left: 3px solid var(--hair); padding-left: 24px; }
+    .xacc .mt .e .k { font: 700 18px var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--coral); }
+    .xacc .mt .e b { display: block; font-size: 25px; line-height: 1.25; margin-top: 8px; }
+    .xacc .mt .e span { display: block; font-size: 20px; color: #C9C9D8; margin-top: 6px; line-height: 1.3; }
+    .xacc .msg { position: absolute; left: 96px; top: 878px; font-size: 26px; color: var(--snow); }
+    .xacc .msg b { color: var(--ok); }
+    </style>
+    <div class="head reveal"><span class="p">Client Acceptance</span><span class="k">Close contact with the clients, from the signed specification to the handover</span></div>
+    <div class="x7mini"><span class="d">O1</span><span class="d">O2</span><span class="d">O3</span><span class="d">O4</span><span class="d">O5</span><span class="c">O6</span></div>
+    <div class="tl reveal" style="--d:1"><div class="n ok"><span class="dt">23 Sep</span><i></i><b>Specification signed</b><span class="s">V1.3 · clients and management supervisor</span><span class="tg">signed</span></div><div class="n ok"><span class="dt">3 Nov</span><i></i><b>Migration plan approved</b><span class="s">ROS 2 migration with a full backup · technical supervisors</span><span class="tg">in writing</span></div><div class="n ok"><span class="dt">3 Dec</span><i></i><b>Floor run</b><span class="s">mounted robot on the floor · technical supervisor present</span><span class="tg">in person</span></div><div class="n ok"><span class="dt">10 Dec</span><i></i><b>Acceptance meeting</b><span class="s">report, repository and guides handed over · questions answered</span><span class="tg">signed verification report</span></div><div class="n now"><span class="dt">17 Dec</span><i></i><b>Final review</b><span class="s">today</span><span class="tg">today</span></div></div>
+    <div class="mt reveal" style="--d:2">
+        <div class="h"><svg class="ic" style="width:44px;height:44px;color:var(--coral)"><use href="#i-people"/></svg><div><b>Regular meetings with the supervisors</b><span>progress shown · focus agreed together</span></div></div>
+        <div class="e"><span class="k">Focus agreed</span><b>Explain the software architecture in the handover appendix</b><span>more time for it, so the next team can follow the code</span></div>
+        <div class="e"><span class="k">Priority when time got short</span><b>Live shadow in RViz first</b><span>shadow in Gazebo: we explained why not on the current hardware → next team</span></div>
+    </div>
+    <div class="msg reveal" style="--d:3">No surprises at the end: <b>every priority was agreed before we relied on it.</b></div>
+    <div class="x9src">Source: Final report §2.4, §3.6, App. G, App. M; acceptance meeting 10 Dec</div>
+    <aside class="notes"><ul>
+        <li>Lartey · about 45 s. This slide answers: who accepted what, and how we kept the clients informed.</li>
+        <li>Timeline → 23 Sep: the specification V1.3 was signed by the clients and the management supervisor (M1). 3 Nov: the technical supervisors approved the migration of the Ridgeback to ROS 2, with a full backup, in writing. 3 Dec: a technical supervisor was present at the floor run of the mounted robot. 10 Dec: acceptance meeting; we handed over the final report, the repository and the guides, explained which appendices and guides are in the handover and what each is for, answered questions on technical content of the report; the signed verification report is part of the delivered documents. Today: the final review.</li>
+        <li>Meetings → we presented our progress regularly and agreed the focus with the supervisors. Two examples: more time to explain the software architecture in the appendix for the handover; and when time became critical at the end, we gave priority to the live shadow in RViz and explained why a live shadow in Gazebo is not feasible on the current hardware; it is a recommendation for the next team.</li>
+        <li>Say this → "No surprises at the end: every priority was agreed before we relied on it."</li>
+        <li>Sources: final report §2.4 (stakeholders), §3.6 (communication), App. G (migration approved in writing), App. M (verification report); acceptance meeting of 10 December.</li>
+    </ul></aside>
+</section>
 
 <section class="slide sky hub zo" data-part="9" data-speaker="Rico" style="--zx:960px;--zy:540px;--px:1634px;--py:660px">
     
